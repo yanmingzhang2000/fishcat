@@ -60,13 +60,28 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   box-shadow:0 6px 20px rgba(0,0,0,.4); }
 #catmenu .mi { color:var(--cat-text); font-size:13px; padding:8px 12px; border-radius:6px; cursor:pointer; }
 #catmenu .mi:hover { background:var(--cat-hover); color:#fff; }
+@media (max-width: 640px) {
+  #hero { top:12px; padding:0 12px; }
+  #hero h1 { font-size:22px; letter-spacing:1px; }
+  #hero p { font-size:11px; line-height:1.5; margin-top:4px; }
+  #dl { margin-top:8px; padding:8px 16px; font-size:12px; }
+  #hud { top:132px; left:10px; right:10px; width:auto; padding:8px 10px; font-size:11px; }
+  #hud h3 { font-size:12px; margin-bottom:4px; }
+  .bar-row { margin:4px 0; }
+  .bar-label { width:46px; }
+  #tip { font-size:10px; line-height:1.5; }
+  #bar { height:58px; padding:0 8px; gap:6px; overflow-x:auto; overflow-y:hidden; }
+  .btn { flex:0 0 auto; padding:7px 10px; font-size:12px; }
+  .skin { flex:0 0 24px; width:24px; height:24px; }
+  #clock,#szS,#szM,#szL { display:none; }
+}
 </style>
 </head>
 <body>
 <div id="hero">
   <h1>摸鱼喵 FishCat</h1>
   <p>把一只赛博猫养在你的电脑里 · 它看你敲键盘，陪你摸鱼，还会闹脾气</p>
-  <a id="dl" href="#">⬇ 下载桌面版（4.6 MB · 双击即用）</a>
+  <a id="dl" href="./FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（4.6 MB · 双击即用）</a>
 </div>
 <canvas id="scene"></canvas>
 <div id="hud">
@@ -98,9 +113,10 @@ let W = 0, H = 0;
 function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
 addEventListener('resize', resize); resize();
 
-const GROUND_PAD = 54, S = 6;
+const GROUND_PAD = 78, S = 6;
 let sizeScale = 1;
 const C = { body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5', eye:'#2b1c10', white:'#fff8ee', dark:'#3a2a1a' };
+const SKIN_NAMES = { orange:'小橘', grey:'小灰', calico:'三花', black:'煤球', cow:'奶牛', cyber:'赛博咪咪' };
 const SKINS = {
   orange: { body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5', eye:'#2b1c10', white:'#fff8ee' },
   grey:   { body:'#b9bcc9', stripe:'#8f93a6', light:'#dfe2ec', pink:'#f2a7b8', eye:'#23283b', white:'#f4f6fb' },
@@ -158,6 +174,7 @@ function applySkin(id, silent){
   rs.setProperty('--cat-hover', v.body);
   rs.setProperty('--cat-text', v.eye);
   document.querySelectorAll('.skin').forEach(function(el){ el.classList.toggle('on', el.dataset.skin===id); });
+  document.querySelector('#hud h3').textContent = '🐱 ' + (SKIN_NAMES[id] || '猫咪') + ' · 状态';
   if (!silent){ say(pick(T.skinOk)); spawnParticle(cat.x, cat.y-110, '✨'); saveNow(); }
 }
 
@@ -261,9 +278,11 @@ const catMenu = document.getElementById('catmenu');
 cv.addEventListener('contextmenu', function(e){
   if (!overCat(e.clientX,e.clientY)) return;
   e.preventDefault();
-  catMenu.style.left = Math.min(e.clientX, innerWidth-130)+'px';
-  catMenu.style.top = Math.min(e.clientY, innerHeight-90)+'px';
   catMenu.style.display='block';
+  var mw = catMenu.offsetWidth, mh = catMenu.offsetHeight;
+  var barTop = document.getElementById('bar').getBoundingClientRect().top;
+  catMenu.style.left = Math.max(8, Math.min(e.clientX, innerWidth-mw-8))+'px';
+  catMenu.style.top = Math.max(8, Math.min(e.clientY, barTop-mh-6))+'px';
 });
 addEventListener('pointerdown', function(e){
   var mi = e.target && e.target.closest ? e.target.closest('.mi') : null;
