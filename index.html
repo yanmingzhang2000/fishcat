@@ -80,7 +80,7 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 <body>
 <div id="hero">
   <h1>摸鱼喵 FishCat</h1>
-  <p>把一只赛博猫养在你的电脑里 · 它看你敲键盘，陪你摸鱼，还会闹脾气</p>
+  <p>把一只赛博猫养在你的电脑里 · 猫猫小队轮流陪你敲键盘、发呆，还会闹脾气</p>
   <a id="dl" href="./FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（4.6 MB · 双击即用）</a>
 </div>
 <canvas id="scene"></canvas>
@@ -126,6 +126,14 @@ const SKINS = {
   cyber: { body:'#ff9ecf', stripe:'#b0509a', light:'#ffc9e5', pink:'#ff5ca8', eye:'#6b2fb3', white:'#ffe3f2' }
 };
 
+const DECO_CATS = [
+  { skin:'grey',    xr:.11, mxr:.09, dir:1,  phase:.2, pose:'walk', name:'小灰' },
+  { skin:'calico',  xr:.21, mxr:.21, dir:-1, phase:1.1, pose:'sit',  name:'三花' },
+  { skin:'black',   xr:.31, mxr:.67, dir:1,  phase:2.0, pose:'walk', name:'煤球' },
+  { skin:'cow',     xr:.69, mxr:.79, dir:-1, phase:2.9, pose:'sit',  name:'奶牛' },
+  { skin:'cyber',   xr:.79, mxr:.91, dir:1,  phase:3.8, pose:'walk', name:'赛博咪咪' },
+  { skin:'orange',  xr:.89, mxr:.91, dir:-1, phase:4.7, pose:'sit',  name:'小橘' }
+];
 const cat = { x: Math.round(innerWidth*0.5), y: 0, dir: 1, pose:'sit', poseT:0, target:null,
   blink:false, blinkT:1500, bubble:null, bubbleT:0, happy:0, dodgeT:0,
   danceEnd:0, eatEnd:0, stretchEnd:0, peekUntil:0,
@@ -462,6 +470,58 @@ function drawCat(now){
   ctx.restore();
 }
 
+function drawMiniCat(now, d){
+  var p = SKINS[d.skin];
+  var sc = W <= 640 ? 2.65 : 3.35;
+  var x = W*((W <= 640 && d.mxr!==undefined) ? d.mxr : d.xr), y = H-GROUND_PAD;
+  var t = now/1000 + d.phase;
+  var walking = d.pose==='walk';
+  var bob = walking ? Math.abs(Math.sin(t*1.8))*1.3 : Math.sin(t*.75)*.35;
+  var blink = Math.floor(t*.5)%10===0;
+  ctx.fillStyle='rgba(0,0,0,.17)';
+  ctx.beginPath();
+  ctx.ellipse(x,y+5,13*sc,3*sc,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x,y-bob);
+  ctx.scale(d.dir*sc,sc);
+  var sway = Math.sin(t*1.15);
+  for(var i=0;i<4;i++) r(-7-i*1.1,-7-i*1.25+sway*.45,2,2,i===3?p.stripe:p.body);
+  if (walking){
+    r(-6,-8,12,6,p.body);
+    r(-6,-8,12,1,p.light);
+    r(1,-14,7,6,p.body);
+    r(1,-15,2,2,p.body); r(6,-15,2,2,p.body);
+    r(1.5,-14,1,1,p.pink); r(6.5,-14,1,1,p.pink);
+    if (blink){ r(2,-12,2,1,p.eye); r(5.5,-12,2,1,p.eye); }
+    else { r(2,-12,1.3,2,p.eye); r(5.5,-12,1.3,2,p.eye); }
+    var step = Math.floor(t*3)%2;
+    r(-5+(step?1:0),-3,2,3,p.body); r(2+(step?0:1),-3,2,3,p.body);
+  } else {
+    r(-6,-8,12,7,p.body);
+    r(-6,-8,4,1,p.light);
+    r(-5,-1,3,2,p.stripe); r(1,-1,3,2,p.stripe);
+    r(1,-15,8,7,p.body);
+    r(1,-17,2.5,3,p.body); r(6.5,-17,2.5,3,p.body);
+    r(1.6,-16.5,1,1.5,p.pink); r(7.1,-16.5,1,1.5,p.pink);
+    r(3,-16,3,1,p.stripe);
+    if (blink){ r(2.5,-12,2,1,p.eye); r(5.7,-12,2,1,p.eye); }
+    else { r(2.7,-13,1.3,2,p.eye); r(5.7,-13,1.3,2,p.eye); }
+    r(4.3,-10,1.5,.8,p.eye);
+    r(.8,-11,1,1,p.pink); r(8.2,-11,1,1,p.pink);
+    r(-3,-1,2.5,2,p.body); r(2,-1,2.5,2,p.body);
+  }
+  ctx.restore();
+  if (W > 640){
+    ctx.font='11px "Microsoft YaHei"';
+    ctx.fillStyle='rgba(255,238,207,.62)';
+    ctx.textAlign='center';
+    ctx.fillText(d.name,x,y-74);
+  }
+}
+function drawDecoCats(now){
+  for (var i=0;i<DECO_CATS.length;i++){ if (W <= 640 && DECO_CATS[i].skin==='orange') continue; drawMiniCat(now, DECO_CATS[i]); }
+}
 function drawBubble(){
   if (!cat.bubble || cat.bubbleT<=0) return;
   var txt = cat.bubble;
@@ -591,10 +651,12 @@ function update(now){
 }
 
 function draw(){
+  var now = performance.now();
   ctx.clearRect(0,0,W,H);
   if (!hidden){
-    drawBowl(performance.now());
-    drawCat(performance.now());
+    drawDecoCats(now);
+    drawBowl(now);
+    drawCat(now);
     drawBubble();
     drawStats();
   }
