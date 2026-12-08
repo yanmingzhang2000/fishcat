@@ -40,6 +40,10 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 #hungerFill { background:linear-gradient(90deg,#ff9f43,#ffd76e); }
 #moodFill { background:linear-gradient(90deg,#ff6b9d,#ffa8c9); }
 #backBtn { margin-top:8px; font-size:12px; color:#8fd0ff; cursor:pointer; display:none; }
+#companionLine { margin-top:7px; color:#8fd0ff; font-size:11px; line-height:1.5; }
+#unlockLine { margin-top:3px; color:#ffd76e; font-size:10px; line-height:1.5; opacity:.9; }
+#quietBtn { margin-top:8px; width:100%; padding:5px 8px; color:#dfe6ff; background:rgba(43,58,107,.74); border:1px solid #56679f; border-radius:7px; cursor:pointer; font:inherit; font-size:11px; }
+#quietBtn:hover { background:#3a4d8a; }
 
 
 
@@ -88,6 +92,9 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   <h3>🐱 小橘 · 状态</h3>
   <div class="bar-row"><div class="bar-label">饱食度</div><div class="bar-track"><div class="bar-fill" id="hungerFill"></div></div></div>
   <div class="bar-row"><div class="bar-label">心情</div><div class="bar-track"><div class="bar-fill" id="moodFill"></div></div></div>
+  <div id="companionLine">第 1 天 · Lv.1 初见 · 今天 0 分钟</div>
+  <div id="unlockLine">下个动作：爱心蹭蹭</div>
+  <button id="quietBtn">🌙 安静 30 分钟</button>
   <div id="tip">🖐 按住轻晃=摸摸 · 拖远=挪窝<br>👆 单击=戳 · 右键=菜单<br>⌨ 在页面打字=猫猫来围观</div>
   <div id="backBtn">🐱 把猫叫回来</div>
 </div>
@@ -141,15 +148,29 @@ const cat = { x: Math.round(innerWidth*0.5), y: 0, dir: 1, pose:'sit', poseT:0, 
 cat.y = H - GROUND_PAD;
 
 const stats = { hunger: 80, mood: 70 };
+const BOND_LEVELS = [0, 4, 10, 20, 35, 55, 80, 115, 155, 200];
+const BOND_NAMES = ['初见', '认得你', '会蹭手', '小跟班', '默契搭子', '贴贴搭档', '死党', '守护猫', '灵魂搭子', '家人猫'];
+const BOND_UNLOCKS = [
+  {level:0,name:'眨眼与摇尾巴'},{level:1,name:'爱心蹭蹭'},{level:2,name:'探头偷看'},
+  {level:3,name:'小跟班散步'},{level:4,name:'键盘点头'},{level:5,name:'伸懒腰迎接'},
+  {level:6,name:'开心转圈舞'},{level:7,name:'跑来找你'},{level:8,name:'贴贴呼噜'},{level:9,name:'家人猫默契'}
+];
+const companion = {
+  firstSeen: Date.now(), lastSeen: Date.now(), totalActiveMs: 0,
+  today: '', todayActiveMs: 0, interactions: 0, bond: 0, quietUntil: 0
+};
+let companionGapMs = 0, pendingGreetingAt = 0;
 let lastMouse = { x: W/2, y: H/2 };
-let lastUserActivity = performance.now(), lastTyping = 0;
+let lastUserActivity = performance.now(), lastTyping = 0, lastPlayfulActivity = 0;
 let curMode = 'normal', quietSettled = false;
-let attentionNext = 40000, freqMult = 1;
+let attentionNext = 0, fishNext = 0, freqMult = 1;
 let overCatNow = false, petting = false, petTick = 0, petMoves = 0, moving = false, dragStart = null;
 let bowl = null, feedPhase = 0, feedStandX = null;
+let feedPhaseStartedAt = 0, feedCooldownUntil = 0, pendingFeed = false;
 let turnedUntil = 0, whineUntil = 0, lastWhine = 0;
+let manualSleep = false;
 let hidden = false;
-let lastFrame = performance.now();
+let lastFrame = performance.now(), lastDrawAt = 0, lastHudAt = 0;
 
 const hearts = [];
 function spawnParticle(x,y,txt){ hearts.push({x,y,vy:-0.8,life:1,txt}); }
@@ -159,9 +180,60 @@ function clampX(x){ return Math.max(70, Math.min(W-70,x)); }
 function clampDragY(y){ return Math.max(150, Math.min(H-GROUND_PAD,y)); }
 function overCat(px,py){ const bw=80*sizeScale, bh=115*sizeScale; return px>cat.x-bw && px<cat.x+bw && py>cat.y-bh && py<cat.y+10; }
 
+function dateKey(d){
+  var x = d || new Date();
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+}
+function syncCompanionDate(){
+  var today = dateKey();
+  if (companion.today !== today){
+    if (companion.today) companion.todayActiveMs = 0;
+    companion.today = today;
+  }
+}
+function companionDay(){
+  var a = new Date(companion.firstSeen || Date.now()), b = new Date();
+  a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+  return Math.max(1, Math.floor((b-a)/86400000)+1);
+}
+function bondLevel(){
+  var level = 0;
+  for (var i=1;i<BOND_LEVELS.length;i++) if (companion.bond >= BOND_LEVELS[i]) level = i;
+  return level;
+}
+function bondUnlock(level){ return BOND_UNLOCKS[Math.max(0,Math.min(level,BOND_UNLOCKS.length-1))]; }
+function bondLevelMessage(level){ return '亲密度 Lv.'+(level+1)+' · '+BOND_NAMES[level]+' · 解锁「'+bondUnlock(level).name+'」'; }
+function addBond(amount){
+  var before = bondLevel();
+  companion.bond = Math.max(0, Math.min(200, companion.bond + amount));
+  var after = bondLevel();
+  if (after > before && curMode !== 'quiet'){
+    say(bondLevelMessage(after), 3000);
+    spawnParticle(cat.x, cat.y-112, '✨');
+  }
+}
+function formatDuration(ms){
+  var mins = Math.floor(Math.max(0, ms || 0)/60000);
+  if (mins < 60) return mins+' 分钟';
+  var h = Math.floor(mins/60), m = mins%60;
+  return h+' 小时'+(m?' '+m+' 分':'');
+}
+function modeLabel(mode){
+  return ({quiet:'专注陪伴',typing:'打字陪伴',fish:'摸鱼时间',rest:'休息中',away:'离开中',normal:'安静陪着'})[mode] || '安静陪着';
+}
+function quietLeftMin(){ return Math.max(0, Math.ceil((companion.quietUntil-Date.now())/60000)); }
+function toggleQuiet(){
+  if (companion.quietUntil > Date.now()) companion.quietUntil = 0;
+  else companion.quietUntil = Date.now()+30*60000;
+  quietSettled = false;
+  say(companion.quietUntil ? '好，我安静陪你一会儿' : '我回来啦', 1800);
+  saveNow();
+}
+
 const T = {
   poke:['喵？','干嘛呀','(=ↀωↀ=)','喵呜~','别戳了啦','想我了？'],
   attention:['在忙吗？','陪我玩会儿嘛','你好久没看我了…','(=ＴェＴ=)'],
+  tease:['在摸鱼？我看见了哦','别刷啦，猫都看饿了','这个有猫好看吗','工作五分钟，摸鱼一整天喵'],
   hungry:['好饿…','饭！饭！','肚子在叫…'],
   danceOk:['喵呜~♪','看我的！'],
   danceNo:['没心情跳…先摸摸我'],
@@ -189,33 +261,64 @@ function applySkin(id, silent){
 function setPose(p){ cat.pose=p; cat.poseT=0; }
 function walkTo(x){ cat.target=clampX(x); if (Math.abs(cat.target-cat.x)>10) setPose('walk'); }
 function saveNow(){
+  syncCompanionDate();
+  companion.lastSeen = Date.now();
   try { localStorage.setItem('moyu_web_v1', JSON.stringify({
-    hunger:stats.hunger, mood:stats.mood, cx:cat.x/W, sz:sizeScale, sk:currentSkin, fq:freqMult, t:Date.now()
+    hunger:stats.hunger, mood:stats.mood, cx:cat.x/W, sz:sizeScale, sk:currentSkin, fq:freqMult,
+    companion:Object.assign({}, companion), t:Date.now()
   })); } catch(e){}
 }
 let currentSkin = 'orange';
 
-function feed(){
-  if (feedPhase) return;
-  if (cat.pose==='sleep'){ say('呼噜…被饭香弄醒了'); wakeFromSleep(); }
-  if (stats.hunger>92){ say(pick(T.full)); return; }
-  const side = cat.dir>0?1:-1;
-  const bx = clampX(cat.x + side*100);
+function clearFeed(){
+  bowl = null; feedStandX = null; feedPhase = 0; pendingFeed = false;
+  cat.walkTimer = (8000+Math.random()*5000)*freqMult;
+}
+function placeFood(now){
+  if (stats.hunger > 92){ pendingFeed = false; say(pick(T.full)); return; }
+  cat.y = H-GROUND_PAD;
+  cat.target = null;
+  var side = cat.dir>=0 ? 1 : -1;
+  var bx = clampX(cat.x + side*54*sizeScale);
+  var foodDir = bx>=cat.x ? 1 : -1;
   bowl = { x:bx, y:cat.y+18, t0:0 };
-  feedStandX = clampX(bx - side*55);
+  feedStandX = clampX(bowl.x - foodDir*31*sizeScale);
   feedPhase = 1;
+  feedPhaseStartedAt = now;
   cat.walkTimer = 999999;
   walkTo(feedStandX);
-  setTimeout(function(){ if (feedPhase===1){ feedPhase=0; bowl=null; } }, 8000);
+  lastPlayfulActivity = now;
 }
-function wakeFromSleep(){ setPose('stretch'); cat.stretchEnd = performance.now()+1300; }
+function feed(){
+  if (feedPhase || pendingFeed) return;
+  if (stats.hunger>92){ say(pick(T.full)); return; }
+  if (performance.now() < feedCooldownUntil){ say('刚吃完，等一小会儿再喂嘛',1800); return; }
+  lastPlayfulActivity = performance.now();
+  if (cat.pose==='sleep'){
+    pendingFeed = true;
+    say('呼噜…被饭香弄醒了',1600);
+    wakeFromSleep();
+    return;
+  }
+  placeFood(performance.now());
+}
+function wakeFromSleep(){
+  manualSleep = false;
+  setPose('stretch'); cat.stretchEnd = performance.now()+1300;
+}
 function dance(){
   if (cat.pose==='sleep'){ say('（睡眼惺忪）Zzz…'); return; }
+  if (feedPhase){ say('先让我把饭吃完嘛'); return; }
   if (stats.hunger<15){ say(pick(T.hungryNo)); return; }
   if (stats.mood<40){ say(pick(T.danceNo)); return; }
+  lastPlayfulActivity = performance.now();
   setPose('dance'); cat.danceEnd = performance.now()+4200; say(pick(T.danceOk));
 }
-function sleepCmd(){ if (cat.pose!=='sleep'){ setPose('sleep'); say('Zzz…',1500); } }
+function sleepCmd(){
+  pendingFeed = false;
+  if (feedPhase) clearFeed();
+  if (cat.pose!=='sleep'){ manualSleep = true; setPose('sleep'); say('Zzz…',1500); }
+}
 function setSize(v,key){
   sizeScale=v; say(T.sizeL[key]||''); saveNow();
 }
@@ -229,6 +332,9 @@ function poke(){
     say(pick(T.ignored),2000); return;
   }
   stats.mood = Math.min(100, stats.mood+1);
+  companion.interactions++;
+  addBond(0.1);
+  lastPlayfulActivity = performance.now();
   cat.happy = 600;
   say(pick(T.poke),1400);
   spawnParticle(cat.x+(Math.random()*40-20), cat.y-110, '');
@@ -268,16 +374,19 @@ cv.addEventListener('pointermove', function(e){
     petTick=now; petMoves++;
     if (stats.hunger<12){ say('（饿得没心情被摸）'); return; }
     stats.mood = Math.min(100, stats.mood+1.5);
+    addBond(0.025);
+    lastPlayfulActivity = now;
     cat.happy=800;
-    spawnParticle(cat.x+(Math.random()*50-25), cat.y-105, Math.random()<0.75?'♥':'✨');
+    spawnParticle(cat.x+(Math.random()*50-25), cat.y-105, bondLevel()>=1?(Math.random()<0.75?'♥':'✨'):(Math.random()<0.5?'✨':'·'));
     if (petMoves>14){ petting=false; dragStart=null; dodge('摸！够！啦！'); }
   }
 });
 addEventListener('pointerup', function(e){
   if (!petting) return;
   petting=false;
-  if (moving){ moving=false; dragStart=null; saveNow(); return; }
+  if (moving){ moving=false; dragStart=null; addBond(0.08); saveNow(); return; }
   if (petMoves===0 && overCat(e.clientX,e.clientY)) poke();
+  else if (petMoves>0) companion.interactions++;
   petMoves=0; dragStart=null;
 });
 
@@ -313,6 +422,7 @@ document.getElementById('backBtn').addEventListener('click', function(){
 document.getElementById('feedBtn').addEventListener('click', feed);
 document.getElementById('danceBtn').addEventListener('click', dance);
 document.getElementById('sleepBtn').addEventListener('click', sleepCmd);
+document.getElementById('quietBtn').addEventListener('click', toggleQuiet);
 document.getElementById('szS').addEventListener('click', function(){ setSize(0.75,'s'); });
 document.getElementById('szM').addEventListener('click', function(){ setSize(1,'m'); });
 document.getElementById('szL').addEventListener('click', function(){ setSize(1.5,'l'); });
@@ -375,7 +485,7 @@ function drawCat(now){
 
   var blink = cat.blink;
   var tailSway = Math.sin(t*1.5);
-  var typingBob = (curMode==='typing' && cat.pose==='sit') ? Math.sin(now/160)*0.6 : 0;
+  var typingBob = (bondLevel()>=4 && curMode==='typing' && cat.pose==='sit') ? Math.sin(now/160)*0.6 : 0;
 
   if (cat.pose==='sleep'){
     r(-6,-8,12,7,C.body); r(-6,-9,10,2,C.body); r(-7,-6,2,2,C.body);
@@ -460,7 +570,7 @@ function drawCat(now){
       else r(4.5,hy+4,1.2,0.8,C.eye);
       r(0.8,hy+3.5,1,1,C.pink); r(8,hy+3.5,1,1,C.pink);
       r(-3,-1,2.5,2,C.body); r(2,-1,2.5,2,C.body);
-      if (curMode==='typing' && Math.floor(t*6)%2===0) r(2,-3,2.5,2,C.stripe);
+      if (bondLevel()>=4 && curMode==='typing' && Math.floor(t*6)%2===0) r(2,-3,2.5,2,C.stripe);
     } else {
       r(2,hy+2,6,4,C.stripe);
       r(-3,-1,2.5,2,C.body); r(2,-1,2.5,2,C.body);
@@ -544,16 +654,19 @@ function drawBubble(){
 function drawStats(){
   if (!overCatNow || cat.pose==='peek' || hidden) return;
   var txt = '饱食 ' + Math.round(stats.hunger) + '%   心情 ' + Math.round(stats.mood) + '%';
+  var relation = '第 ' + companionDay() + ' 天 · ' + modeLabel(curMode) + ' · Lv.' + (bondLevel()+1) + ' ' + BOND_NAMES[bondLevel()];
   ctx.font='12px "Microsoft YaHei"';
-  var w = ctx.measureText(txt).width + 20;
+  var w = Math.max(ctx.measureText(txt).width, ctx.measureText(relation).width) + 20;
   var x = cat.x - w/2;
-  var y = cat.y - 178*sizeScale;
-  ctx.fillStyle='rgba(20,26,44,.9)';
-  roundRect(x,y,w,26,8); ctx.fill();
+  var y = cat.y - 190*sizeScale;
+  ctx.fillStyle='rgba(20,26,44,.92)';
+  roundRect(x,y,w,43,8); ctx.fill();
   ctx.strokeStyle='#56679f'; ctx.lineWidth=1;
-  roundRect(x,y,w,26,8); ctx.stroke();
-  ctx.fillStyle='#ffe9b8'; ctx.textAlign='center';
-  ctx.fillText(txt,cat.x,y+17);
+  roundRect(x,y,w,43,8); ctx.stroke();
+  ctx.fillStyle='#ffe9b8'; ctx.textAlign='center'; ctx.font='12px "Microsoft YaHei"';
+  ctx.fillText(txt,cat.x,y+16);
+  ctx.fillStyle='#aeb9e0'; ctx.font='11px "Microsoft YaHei"';
+  ctx.fillText(relation,cat.x,y+33);
 }
 
 function drawBowl(now){
@@ -570,77 +683,179 @@ function drawBowl(now){
 }
 
 function computeMode(now){
+  var idle = now-lastUserActivity;
   if (document.hidden || hidden) return 'away';
-  if (now - lastTyping < 2500) return 'typing';
-  if (now - lastUserActivity > 40000) return 'rest';
+  if (idle > 300000) return 'away';
+  if (companion.quietUntil > Date.now()) return 'quiet';
+  if (now-lastTyping < 2500) return 'typing';
+  if (now-lastPlayfulActivity < 120000) return 'fish';
+  if (idle > 120000) return 'rest';
   return 'normal';
 }
 
+function onModeChange(prev,next,now){
+  if (next==='quiet'){
+    quietSettled = false;
+    cat.bubble = null; cat.bubbleT = 0;
+  }
+  if (next==='rest') attentionNext = now + (90000+Math.random()*60000)*freqMult;
+  if (next==='fish') fishNext = now + (120000+Math.random()*120000)*freqMult;
+  if (next==='away'){
+    pendingFeed = false;
+  } else if (prev==='away'){
+    pendingGreetingAt = now+2200;
+    attentionNext = now + (90000+Math.random()*60000)*freqMult;
+    if (cat.pose==='sleep') wakeFromSleep();
+  }
+  if (prev==='quiet' || next==='quiet') quietSettled = false;
+}
+
+function updateCompanion(dt,now){
+  syncCompanionDate();
+  var active = now-lastUserActivity<120000 && curMode!=='away' && curMode!=='rest';
+  if (!active) return;
+  companion.totalActiveMs += dt;
+  companion.todayActiveMs += dt;
+  var before = bondLevel();
+  var rate = curMode==='fish' ? 0.15 : 1;
+  companion.bond = Math.min(200, companion.bond + dt/3600000*rate);
+  if (bondLevel()>before && curMode!=='quiet'){
+    say(bondLevelMessage(bondLevel()),3000);
+    spawnParticle(cat.x,cat.y-112,'✨');
+  }
+}
+
+function finishMeal(now){
+  stats.hunger = Math.min(100, stats.hunger+30);
+  stats.mood = Math.min(100, stats.mood+8);
+  companion.interactions++;
+  addBond(1);
+  bowl = null; feedStandX = null;
+  feedPhase = 3; feedPhaseStartedAt = now;
+  feedCooldownUntil = now+6000;
+  cat.target = null;
+  setPose('sit');
+  cat.happy = 1200;
+  if (curMode!=='quiet') say(pick(T.eatDone));
+  saveNow();
+}
+
+function updateFeed(now){
+  if (pendingFeed && !feedPhase && cat.pose!=='sleep' && cat.pose!=='stretch'){
+    pendingFeed = false;
+    placeFood(now);
+  }
+  if (feedPhase===1){
+    if (!bowl || feedStandX===null){ clearFeed(); return; }
+    if (Math.abs(cat.x-feedStandX)<12){
+      cat.x = feedStandX;
+      cat.target = null;
+      cat.dir = bowl.x>=cat.x ? 1 : -1;
+      setPose('eat');
+      feedPhase = 2;
+      feedPhaseStartedAt = now;
+      cat.eatEnd = now+3600;
+      if (bowl) bowl.t0 = now;
+    } else if (now-feedPhaseStartedAt>12000){
+      clearFeed();
+      if (curMode!=='quiet') say('饭盆跑偏了，再喂一次吧',1800);
+    }
+  }
+  if (feedPhase===2){
+    if (now>=cat.eatEnd || now-feedPhaseStartedAt>7000) finishMeal(now);
+  } else if (feedPhase===3 && now-feedPhaseStartedAt>3500){
+    feedPhase = 0; feedStandX = null;
+    cat.walkTimer = (8000+Math.random()*6000)*freqMult;
+  }
+}
+
 function update(now){
-  var dt = Math.min(50, now - lastFrame);
+  var dt = Math.min(50, now-lastFrame);
   lastFrame = now;
   cat.poseT += dt; cat.bubbleT -= dt;
   if (cat.happy>0) cat.happy -= dt;
   if (cat.dodgeT>0){ cat.dodgeT -= dt; if (cat.dodgeT<=0) setPose('sit'); }
 
-  curMode = computeMode(now);
+  var prevMode = curMode;
+  var nextMode = computeMode(now);
+  if (nextMode!==curMode){ curMode = nextMode; onModeChange(prevMode,nextMode,now); }
+  updateCompanion(dt,now);
 
   var dec = cat.pose==='sleep' ? 0.5 : 1;
-  stats.hunger = Math.max(0, stats.hunger - dt * (100/18000000) * dec);
-  stats.mood = Math.max(0, stats.mood - dt * (100/21600000) * dec);
+  stats.hunger = Math.max(0, stats.hunger - dt*(100/18000000)*dec);
+  stats.mood = Math.max(0, stats.mood - dt*(100/21600000)*dec);
 
   cat.blinkT -= dt;
   if (cat.blinkT<=0){ cat.blink=!cat.blink; cat.blinkT = cat.blink?150:2200+Math.random()*2500; }
 
   if (cat.pose==='stretch' && now>cat.stretchEnd) setPose('sit');
   if (cat.pose==='peek' && now>cat.peekUntil) setPose('sit');
+  if (cat.pose==='dance' && now>cat.danceEnd){
+    setPose('sit');
+    stats.mood = Math.min(100, stats.mood+5);
+    addBond(0.3);
+  }
 
   if (curMode==='away'){
-    if (cat.pose!=='sleep' && cat.pose!=='peek') setPose('sleep');
-  } else if (cat.pose==='sleep'){
+    if (!feedPhase && !pendingFeed && cat.pose!=='sleep'){
+      manualSleep = false;
+      setPose('sleep');
+    }
+  } else if (cat.pose==='sleep' && !manualSleep){
     wakeFromSleep();
   }
 
-  if (curMode==='normal' && cat.pose==='sit' && !feedPhase){
+  if (cat.pose==='walk' && cat.target!==null){
+    var dx = cat.target-cat.x;
+    if (Math.abs(dx)<6){ setPose('sit'); cat.target=null; }
+    else { cat.dir = dx>0?1:-1; cat.x += Math.sign(dx)*Math.min(Math.abs(dx),0.045*dt); }
+  }
+
+  updateFeed(now);
+
+  if (pendingGreetingAt && now>=pendingGreetingAt && curMode!=='quiet' && curMode!=='away'){
+    pendingGreetingAt = 0;
+    var warm = bondLevel()>=2;
+    say(warm ? pick(['你回来啦！我一直在这儿','终于等到你了喵','先伸个懒腰，再陪你一会儿']) : pick(['你回来啦','刚刚在打盹…','喵，继续一起吧']),2800);
+    cat.happy = 1100;
+    if (bondLevel()>=5){ setPose('stretch'); cat.stretchEnd=now+1300; }
+    if (bondLevel()>=7) walkTo(lastMouse.x);
+  }
+
+  if (curMode==='quiet' && !quietSettled && !feedPhase && (cat.pose==='sit' || cat.pose==='stretch')){
+    quietSettled = true;
+    walkTo(cat.x<W/2 ? 70 : W-70);
+  }
+
+  if ((curMode==='normal' || curMode==='fish') && cat.pose==='sit' && !feedPhase){
     cat.walkTimer -= dt;
     if (cat.walkTimer<=0){
-      cat.walkTimer = (10000 + Math.random()*12000) * freqMult;
-      walkTo(cat.x + (Math.random()*300-150));
+      cat.walkTimer = (10000+Math.random()*12000)*freqMult;
+      var followCursor = bondLevel()>=3 && Math.random()<0.38;
+      walkTo(followCursor ? lastMouse.x+(Math.random()*80-40) : cat.x+(Math.random()*300-150));
     }
   }
 
-  if (feedPhase===1 && cat.pose==='sit' && feedStandX!==null && Math.abs(cat.x-feedStandX)<8){
-    feedPhase=2;
-    if (bowl) bowl.t0=now;
-    cat.dir = (bowl && bowl.x>cat.x) ? 1 : -1;
-    setPose('eat');
-    cat.eatEnd = now+3200;
-  }
-  if (feedPhase===2 && cat.pose==='eat' && now>cat.eatEnd){
-    stats.hunger = Math.min(100, stats.hunger+30);
-    stats.mood = Math.min(100, stats.mood+8);
-    setPose('sit');
-    feedPhase=0; feedStandX=null; bowl=null; cat.walkTimer = 8000;
-    cat.happy=1000;
-    say(pick(T.eatDone));
-  }
-
-  if (cat.pose==='walk' && cat.target!==null){
-    var dx = cat.target - cat.x;
-    if (Math.abs(dx)<6){ setPose('sit'); cat.target=null; }
-    else {
-      cat.dir = dx>0?1:-1;
-      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.045*dt);
+  if (curMode==='rest' && cat.pose==='sit' && !feedPhase && now>=attentionNext){
+    attentionNext = now + (90000+Math.random()*60000)*freqMult;
+    cat.happy = 800;
+    if (bondLevel()>=6 && stats.mood>=40 && Math.random()<0.4){
+      setPose('dance'); cat.danceEnd=now+2600; say('解锁动作：围着你转一圈 ♪',2400);
+    } else {
+      say(pick(T.attention),2600); walkTo(lastMouse.x);
+      if (bondLevel()>=8) spawnParticle(lastMouse.x,lastMouse.y-20,'♥');
     }
   }
 
-  if (curMode==='rest' && cat.pose==='sit' && !feedPhase){
-    if (now - lastUserActivity > attentionNext){
-      attentionNext = (60000 + Math.random()*40000) * freqMult;
-      say(pick(T.attention),2600);
-      cat.happy=800;
-      walkTo(lastMouse.x);
-    }
+  if (curMode==='fish' && cat.pose==='sit' && !feedPhase && now>=fishNext){
+    fishNext = now + (120000+Math.random()*120000)*freqMult;
+    if (bondLevel()<2 || Math.random()<0.58) say(pick(T.tease),2400);
+    else { cat.x = clampX(lastMouse.x+(Math.random()*180-90)); setPose('peek'); cat.peekUntil=now+3200; }
+  }
+
+  if (stats.hunger<15 && now-lastWhine>300000 && cat.pose==='sit' && !feedPhase &&
+      (curMode==='normal' || curMode==='fish') && cat.bubbleT<=0 && Math.random()<0.001){
+    lastWhine = now; whineUntil = now+2500; say(pick(T.hungry));
   }
 
   for (var i=hearts.length-1;i>=0;i--){
@@ -649,7 +864,6 @@ function update(now){
     if (p.life<=0) hearts.splice(i,1);
   }
 }
-
 function draw(){
   var now = performance.now();
   ctx.clearRect(0,0,W,H);
@@ -673,24 +887,46 @@ function loadSave(){
   try {
     var s = JSON.parse(localStorage.getItem('moyu_web_v1')||'null');
     if (s){
-      var mins = Math.max(0,(Date.now()-(s.t||Date.now()))/60000);
+      var savedAt = s.t ? (s.t<1000000000000 ? s.t*1000 : s.t) : Date.now();
+      var mins = Math.max(0,(Date.now()-savedAt)/60000);
       stats.hunger = Math.max(40, Math.min(100,(s.hunger!==undefined?s.hunger:80) - mins*0.2));
       stats.mood = Math.max(40, Math.min(100,(s.mood!==undefined?s.mood:70) - mins*0.2));
       if (typeof s.cx==='number'){ cat.x = clampX(s.cx*innerWidth); cat.y = H-GROUND_PAD; }
       if (typeof s.sz==='number') sizeScale = s.sz;
       if (typeof s.fq==='number' && s.fq>0) freqMult = s.fq;
       if (typeof s.sk==='string' && SKINS[s.sk]) currentSkin = s.sk;
+      if (s.companion && typeof s.companion==='object'){
+        Object.assign(companion,s.companion);
+        var lastSeen = Number(companion.lastSeen || savedAt);
+        companionGapMs = Math.max(0,Date.now()-lastSeen);
+        if (companionGapMs > 2*3600000) pendingGreetingAt = performance.now()+2800;
+      }
+      companion.firstSeen = Number(companion.firstSeen) || Date.now();
+      companion.bond = Math.max(0,Math.min(200,Number(companion.bond)||0));
+      companion.totalActiveMs = Math.max(0,Number(companion.totalActiveMs)||0);
+      companion.todayActiveMs = Math.max(0,Number(companion.todayActiveMs)||0);
+      companion.interactions = Math.max(0,Number(companion.interactions)||0);
+      companion.quietUntil = Number(companion.quietUntil)||0;
+      syncCompanionDate();
     }
   } catch(e){}
   applySkin(currentSkin, true);
   setInterval(saveNow,5000);
 }
 loadSave();
+addEventListener('beforeunload',saveNow);
 
 // HUD 数值条
 setInterval(function(){
   document.getElementById('hungerFill').style.width = stats.hunger+'%';
   document.getElementById('moodFill').style.width = stats.mood+'%';
+  document.getElementById('companionLine').textContent =
+    '第 '+companionDay()+' 天 · Lv.'+(bondLevel()+1)+' '+BOND_NAMES[bondLevel()]+
+    ' · 今天 '+formatDuration(companion.todayActiveMs);
+  var nextUnlock = bondLevel()<9 ? bondUnlock(bondLevel()+1) : null;
+  document.getElementById('unlockLine').textContent = nextUnlock ? '下个动作：'+nextUnlock.name : '关系动作已全部解锁';
+  var qm = quietLeftMin();
+  document.getElementById('quietBtn').textContent = qm ? '🌙 结束安静（剩 '+qm+' 分）' : '🌙 安静 30 分钟';
 },500);
 
 // 星星
@@ -705,7 +941,12 @@ for (var si=0;si<60;si++){
 // 记事本拖动
 
 
-function loop(now){ update(now); draw(); requestAnimationFrame(loop); }
+function loop(now){
+  update(now);
+  var interval = (curMode==='quiet' || curMode==='away') ? 66 : 33;
+  if (now-lastDrawAt>=interval){ lastDrawAt=now; draw(); }
+  requestAnimationFrame(loop);
+}
 requestAnimationFrame(loop);
 })();
 </script>
