@@ -42,8 +42,33 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 #backBtn { margin-top:8px; font-size:12px; color:#8fd0ff; cursor:pointer; display:none; }
 #companionLine { margin-top:7px; color:#8fd0ff; font-size:11px; line-height:1.5; }
 #unlockLine { margin-top:3px; color:#ffd76e; font-size:10px; line-height:1.5; opacity:.9; }
+#relationBook { margin-top:7px; padding:7px 8px; color:#dfe6ff; background:rgba(43,58,107,.5); border:1px solid #3c4a78; border-radius:7px; font-size:10px; }
+#relationBook summary { display:flex; align-items:center; gap:6px; cursor:pointer; list-style:none; }
+#relationBook summary::-webkit-details-marker { display:none; }
+#relationBook summary::before { content:'▸'; color:#ffd76e; }
+#relationBook[open] summary::before { content:'▾'; }
+#relationBook summary span { flex:1; }
+#relationBook summary b { color:#ffd76e; font-weight:600; white-space:nowrap; }
+#relationList { display:grid; gap:4px; max-height:168px; overflow:auto; margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); }
+.relation-item { padding:4px 0; opacity:.48; }
+.relation-item.on { opacity:.94; }
+.relation-main { display:flex; justify-content:space-between; gap:8px; }
+.relation-main b { color:#ffd76e; font-weight:600; white-space:nowrap; }
+.relation-item small { display:block; margin-top:2px; color:#aeb9e0; line-height:1.35; }
 #quietBtn { margin-top:8px; width:100%; padding:5px 8px; color:#dfe6ff; background:rgba(43,58,107,.74); border:1px solid #56679f; border-radius:7px; cursor:pointer; font:inherit; font-size:11px; }
 #quietBtn:hover { background:#3a4d8a; }
+
+/* 首次使用引导 */
+#onboarding { position:fixed; z-index:60; top:148px; right:18px; width:286px; display:none; padding:14px 15px 13px; color:var(--cat-text); background:var(--cat-bg); border:2px solid var(--cat-accent); border-radius:12px; box-shadow:0 10px 34px rgba(0,0,0,.42); font-size:12px; }
+#onboarding .ob-kicker { display:flex; justify-content:space-between; gap:8px; margin-bottom:6px; color:var(--cat-accent); font-size:10px; letter-spacing:.3px; }
+#onboarding .ob-title { margin-bottom:5px; font-size:16px; font-weight:700; }
+#onboarding .ob-body { min-height:42px; line-height:1.65; opacity:.88; }
+#onboarding .ob-dots { display:flex; gap:5px; margin:10px 0; }
+#onboarding .ob-dot { display:block; width:6px; height:6px; border-radius:50%; background:rgba(0,0,0,.16); }
+#onboarding .ob-dot.on { background:var(--cat-accent); }
+#onboarding .ob-actions { display:flex; justify-content:flex-end; gap:8px; }
+#onboarding button { padding:6px 11px; border:1px solid var(--cat-accent); border-radius:6px; background:transparent; color:var(--cat-text); font:inherit; font-size:11px; cursor:pointer; }
+#onboarding #obNext { background:var(--cat-accent); color:#fff; }
 
 
 
@@ -66,6 +91,8 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 #catmenu .mi:hover { background:var(--cat-hover); color:#fff; }
 @media (max-width: 640px) {
   #hero { top:12px; padding:0 12px; }
+  #hero h1 { max-width:100%; }
+  #hero p { max-width:100%; word-break:break-all; }
   #hero h1 { font-size:22px; letter-spacing:1px; }
   #hero p { font-size:11px; line-height:1.5; margin-top:4px; }
   #dl { margin-top:8px; padding:8px 16px; font-size:12px; }
@@ -73,9 +100,11 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   #hud h3 { font-size:12px; margin-bottom:4px; }
   .bar-row { margin:4px 0; }
   .bar-label { width:46px; }
+  #relationList { max-height:136px; }
+  #onboarding { top:auto; left:10px; right:10px; bottom:188px; width:auto; }
   #tip { font-size:10px; line-height:1.5; }
-  #bar { height:58px; padding:0 8px; gap:4px; overflow-x:hidden; overflow-y:hidden; }
-  .btn { flex:0 0 auto; padding:7px 10px; font-size:12px; }
+  #bar { height:58px; padding:0 6px; gap:4px; overflow:hidden; justify-content:space-between; }
+  .btn { flex:0 0 42px; width:42px; padding:7px 0; font-size:0; line-height:1; text-align:center; }.btn::before { font-size:18px; }#feedBtn::before { content:'🍚'; }#danceBtn::before { content:'🎵'; }#sleepBtn::before { content:'💤'; }
   .skin { flex:0 0 24px; width:24px; height:24px; }
   #clock,#szS,#szM,#szL { display:none; }
 }
@@ -84,8 +113,8 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 <body>
 <div id="hero">
   <h1>摸鱼喵 FishCat</h1>
-  <p>把一只赛博猫养在你的电脑里 · 猫猫小队轮流陪你敲键盘、发呆，还会闹脾气</p>
-  <a id="dl" href="./FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（4.6 MB · 双击即用）</a>
+  <p>把一只赛博猫养在你的电脑里 · 多显示器也能跟着你，叫一声就回来，专注时安静陪着</p>
+  <a id="dl" href="./FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（4.9 MB · 双击即用）</a>
 </div>
 <canvas id="scene"></canvas>
 <div id="hud">
@@ -94,14 +123,15 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   <div class="bar-row"><div class="bar-label">心情</div><div class="bar-track"><div class="bar-fill" id="moodFill"></div></div></div>
   <div id="companionLine">第 1 天 · Lv.1 初见 · 今天 0 分钟</div>
   <div id="unlockLine">下个动作：爱心蹭蹭</div>
+  <details id="relationBook"><summary><span>关系动作</span><b id="relationCount">已解锁 1/10</b></summary><div id="relationList"></div></details>
   <button id="quietBtn">🌙 安静 30 分钟</button>
   <div id="tip">🖐 按住轻晃=摸摸 · 拖远=挪窝<br>👆 单击=戳 · 右键=菜单<br>⌨ 在页面打字=猫猫来围观</div>
   <div id="backBtn">🐱 把猫叫回来</div>
 </div>
 <div id="bar">
-  <button class="btn" id="feedBtn">🍚 投喂</button>
-  <button class="btn" id="danceBtn">🎵 跳舞</button>
-  <button class="btn" id="sleepBtn">💤 睡吧</button>
+  <button class="btn" id="feedBtn" aria-label="投喂" title="投喂">🍚 投喂</button>
+  <button class="btn" id="danceBtn" aria-label="跳舞" title="跳舞">🎵 跳舞</button>
+  <button class="btn" id="sleepBtn" aria-label="睡觉" title="睡觉">💤 睡吧</button>
   <span class="skin on" data-skin="orange" style="background:#f5a742" title="橘猫"></span>
   <span class="skin" data-skin="grey" style="background:#b9bcc9" title="灰猫"></span>
   <span class="skin" data-skin="calico" style="background:#f6f1e7" title="三花"></span><span class="skin" data-skin="black" style="background:#454550" title="黑猫"></span><span class="skin" data-skin="cow" style="background:#f7f7f4" title="奶牛猫"></span><span class="skin" data-skin="cyber" style="background:#ff9ecf" title="赛博咪咪限定"></span>
@@ -111,6 +141,13 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   <div id="clock">--:--</div>
 </div>
 <div id="catmenu"><div class="mi" data-act="hide">躲起来</div></div>
+<div id="onboarding" role="dialog">
+  <div class="ob-kicker"><span id="obStep">1 / 3</span><span>第一次见面</span></div>
+  <div class="ob-title" id="obTitle"></div>
+  <div class="ob-body" id="obBody"></div>
+  <div class="ob-dots" id="obDots"></div>
+  <div class="ob-actions"><button id="obSkip">跳过</button><button id="obNext">下一步</button></div>
+</div>
 <script>
 (function(){
 'use strict';
@@ -151,15 +188,24 @@ const stats = { hunger: 80, mood: 70 };
 const BOND_LEVELS = [0, 4, 10, 20, 35, 55, 80, 115, 155, 200];
 const BOND_NAMES = ['初见', '认得你', '会蹭手', '小跟班', '默契搭子', '贴贴搭档', '死党', '守护猫', '灵魂搭子', '家人猫'];
 const BOND_UNLOCKS = [
-  {level:0,name:'眨眼与摇尾巴'},{level:1,name:'爱心蹭蹭'},{level:2,name:'探头偷看'},
-  {level:3,name:'小跟班散步'},{level:4,name:'键盘点头'},{level:5,name:'伸懒腰迎接'},
-  {level:6,name:'开心转圈舞'},{level:7,name:'跑来找你'},{level:8,name:'贴贴呼噜'},{level:9,name:'家人猫默契'}
+  {level:0,name:'眨眼与摇尾巴',hint:'待机时会眨眼、甩尾巴'},
+  {level:1,name:'爱心蹭蹭',hint:'摸摸时会冒出爱心'},
+  {level:2,name:'探头偷看',hint:'摸鱼时会探头看看你'},
+  {level:3,name:'小跟班散步',hint:'散步时会朝鼠标靠近'},
+  {level:4,name:'键盘点头',hint:'你打字时会在旁边轻轻点头'},
+  {level:5,name:'伸懒腰迎接',hint:'你回来时会伸个懒腰'},
+  {level:6,name:'开心转圈舞',hint:'休息时会主动跳一小段'},
+  {level:7,name:'跑来找你',hint:'久别回来会跑到鼠标附近'},
+  {level:8,name:'贴贴呼噜',hint:'休息时会靠近并冒出爱心'},
+  {level:9,name:'家人猫默契',hint:'全部默契动作已解锁'}
 ];
 const companion = {
   firstSeen: Date.now(), lastSeen: Date.now(), totalActiveMs: 0,
-  today: '', todayActiveMs: 0, interactions: 0, bond: 0, quietUntil: 0
+  today: '', todayActiveMs: 0, interactions: 0, bond: 0, quietUntil: 0,
+  onboardingDone: false
 };
 let companionGapMs = 0, pendingGreetingAt = 0;
+let onboardingStep = -1;
 let lastMouse = { x: W/2, y: H/2 };
 let lastUserActivity = performance.now(), lastTyping = 0, lastPlayfulActivity = 0;
 let curMode = 'normal', quietSettled = false;
@@ -203,6 +249,24 @@ function bondLevel(){
 }
 function bondUnlock(level){ return BOND_UNLOCKS[Math.max(0,Math.min(level,BOND_UNLOCKS.length-1))]; }
 function bondLevelMessage(level){ return '亲密度 Lv.'+(level+1)+' · '+BOND_NAMES[level]+' · 解锁「'+bondUnlock(level).name+'」'; }
+function demonstrateBondUnlock(level, now){
+  if (curMode==='quiet' || curMode==='away' || feedPhase || cat.pose==='sleep') return;
+  cat.happy = Math.max(cat.happy, 900);
+  if (level===1){
+    spawnParticle(cat.x-22,cat.y-110,'♥'); spawnParticle(cat.x+18,cat.y-126,'♥');
+  } else if (level===2){
+    setPose('peek'); cat.peekUntil = now+2200;
+  } else if (level===3 || level===7){
+    walkTo(level===7 ? lastMouse.x : lastMouse.x+(Math.random()*80-40));
+  } else if (level===5){
+    setPose('stretch'); cat.stretchEnd = now+1300;
+  } else if (level===6){
+    if (stats.hunger>=15 && stats.mood>=40){ setPose('dance'); cat.danceEnd=now+2200; }
+  } else if (level>=8){
+    spawnParticle(cat.x-24,cat.y-110,'♥'); spawnParticle(cat.x+24,cat.y-126,'♥');
+    spawnParticle(cat.x,cat.y-145,'✨');
+  }
+}
 function addBond(amount){
   var before = bondLevel();
   companion.bond = Math.max(0, Math.min(200, companion.bond + amount));
@@ -210,8 +274,70 @@ function addBond(amount){
   if (after > before && curMode !== 'quiet'){
     say(bondLevelMessage(after), 3000);
     spawnParticle(cat.x, cat.y-112, '✨');
+    demonstrateBondUnlock(after, performance.now());
   }
+  syncRelationBook();
 }
+function syncRelationBook(){
+  var level = bondLevel();
+  var list = document.getElementById('relationList');
+  if (list && list.dataset.ready!=='1'){
+    list.innerHTML = BOND_UNLOCKS.map(function(u,i){
+      return '<div class="relation-item" data-level="'+i+'"><div class="relation-main"><span>'+u.name+'</span><b>待熟悉</b></div><small>'+u.hint+'</small></div>';
+    }).join('');
+    list.dataset.ready = '1';
+  }
+  var unlocked = 0;
+  BOND_UNLOCKS.forEach(function(u,i){
+    var on = level>=i;
+    if (on) unlocked++;
+    var item = list && list.querySelector('[data-level="'+i+'"]');
+    if (item){
+      item.classList.toggle('on', on);
+      var state = item.querySelector('b');
+      if (state) state.textContent = on ? '已解锁' : '待熟悉';
+    }
+  });
+  var count = document.getElementById('relationCount');
+  if (count) count.textContent = '已解锁 '+unlocked+'/'+BOND_UNLOCKS.length;
+}
+
+const ONBOARDING_STEPS = [
+  {title:'先点我一下',body:'左键点我，我会喵一声回应你。以后我就住在这个页面里陪你。'},
+  {title:'按住摸一摸',body:'按住我左右移动是摸摸。拖远一点，就能把我搬到别处。'},
+  {title:'右键只有一个选项',body:'右键只有「躲起来」。投喂、跳舞、皮肤和安静陪伴都在底栏。'}
+];
+function syncOnboarding(){
+  if (onboardingStep<0) return;
+  var step = ONBOARDING_STEPS[onboardingStep];
+  document.getElementById('obStep').textContent = (onboardingStep+1)+' / '+ONBOARDING_STEPS.length;
+  document.getElementById('obTitle').textContent = step.title;
+  document.getElementById('obBody').textContent = step.body;
+  document.getElementById('obDots').innerHTML = ONBOARDING_STEPS.map(function(_,i){ return '<i class="ob-dot'+(i===onboardingStep?' on':'')+'"></i>'; }).join('');
+  document.getElementById('obNext').textContent = onboardingStep===ONBOARDING_STEPS.length-1 ? '开始摸鱼' : '下一步';
+}
+function startOnboarding(){
+  if (companion.onboardingDone) return;
+  onboardingStep = 0;
+  document.getElementById('onboarding').style.display = 'block';
+  syncOnboarding();
+}
+function advanceOnboarding(){
+  if (onboardingStep<0) return;
+  if (onboardingStep>=ONBOARDING_STEPS.length-1){ finishOnboarding(false); return; }
+  onboardingStep++;
+  syncOnboarding();
+}
+function finishOnboarding(skipped){
+  if (onboardingStep<0) return;
+  onboardingStep = -1;
+  companion.onboardingDone = true;
+  document.getElementById('onboarding').style.display = 'none';
+  saveNow();
+  if (skipped) say('好，想我时点一下就行',1800);
+}
+document.getElementById('obNext').addEventListener('click',function(){ advanceOnboarding(); });
+document.getElementById('obSkip').addEventListener('click',function(){ finishOnboarding(true); });
 function formatDuration(ms){
   var mins = Math.floor(Math.max(0, ms || 0)/60000);
   if (mins < 60) return mins+' 分钟';
@@ -338,6 +464,7 @@ function poke(){
   cat.happy = 600;
   say(pick(T.poke),1400);
   spawnParticle(cat.x+(Math.random()*40-20), cat.y-110, '');
+  if (onboardingStep===0) advanceOnboarding();
 }
 
 function dodge(text){
@@ -384,7 +511,7 @@ cv.addEventListener('pointermove', function(e){
 addEventListener('pointerup', function(e){
   if (!petting) return;
   petting=false;
-  if (moving){ moving=false; dragStart=null; addBond(0.08); saveNow(); return; }
+  if (moving){ moving=false; dragStart=null; addBond(0.08); saveNow(); if (onboardingStep===1) advanceOnboarding(); return; }
   if (petMoves===0 && overCat(e.clientX,e.clientY)) poke();
   else if (petMoves>0) companion.interactions++;
   petMoves=0; dragStart=null;
@@ -400,6 +527,7 @@ cv.addEventListener('contextmenu', function(e){
   var barTop = document.getElementById('bar').getBoundingClientRect().top;
   catMenu.style.left = Math.max(8, Math.min(e.clientX, innerWidth-mw-8))+'px';
   catMenu.style.top = Math.max(8, Math.min(e.clientY, barTop-mh-6))+'px';
+  if (onboardingStep===2) finishOnboarding(false);
 });
 addEventListener('pointerdown', function(e){
   var mi = e.target && e.target.closest ? e.target.closest('.mi') : null;
@@ -722,6 +850,7 @@ function updateCompanion(dt,now){
   if (bondLevel()>before && curMode!=='quiet'){
     say(bondLevelMessage(bondLevel()),3000);
     spawnParticle(cat.x,cat.y-112,'✨');
+    demonstrateBondUnlock(bondLevel(),now);
   }
 }
 
@@ -884,9 +1013,11 @@ function draw(){
 
 // 存档
 function loadSave(){
+  var hadSave = false;
   try {
     var s = JSON.parse(localStorage.getItem('moyu_web_v1')||'null');
     if (s){
+      hadSave = true;
       var savedAt = s.t ? (s.t<1000000000000 ? s.t*1000 : s.t) : Date.now();
       var mins = Math.max(0,(Date.now()-savedAt)/60000);
       stats.hunger = Math.max(40, Math.min(100,(s.hunger!==undefined?s.hunger:80) - mins*0.2));
@@ -907,10 +1038,13 @@ function loadSave(){
       companion.todayActiveMs = Math.max(0,Number(companion.todayActiveMs)||0);
       companion.interactions = Math.max(0,Number(companion.interactions)||0);
       companion.quietUntil = Number(companion.quietUntil)||0;
+      if (typeof companion.onboardingDone!=='boolean') companion.onboardingDone = true;
       syncCompanionDate();
     }
   } catch(e){}
   applySkin(currentSkin, true);
+  if (!companion.onboardingDone) startOnboarding();
+  syncRelationBook();
   setInterval(saveNow,5000);
 }
 loadSave();
@@ -925,6 +1059,7 @@ setInterval(function(){
     ' · 今天 '+formatDuration(companion.todayActiveMs);
   var nextUnlock = bondLevel()<9 ? bondUnlock(bondLevel()+1) : null;
   document.getElementById('unlockLine').textContent = nextUnlock ? '下个动作：'+nextUnlock.name : '关系动作已全部解锁';
+  syncRelationBook();
   var qm = quietLeftMin();
   document.getElementById('quietBtn').textContent = qm ? '🌙 结束安静（剩 '+qm+' 分）' : '🌙 安静 30 分钟';
 },500);
@@ -952,3 +1087,4 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
