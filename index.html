@@ -143,7 +143,7 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 <div id="hero">
   <h1>摸鱼喵 FishCat</h1>
   <p>把一只赛博猫养在你的电脑里 · 右键「撸一下」、双击看卡片，专注时安静陪着</p>
-  <a id="dl" href="./FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（4.7 MB · 双击即用）</a>
+  <a id="dl" href="./FishCat-portable.exe?v=20261208-hand2" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（5.4 MB · 双击即用）</a>
 </div>
 <canvas id="scene"></canvas>
 <div id="hud">
@@ -243,7 +243,7 @@ let overCatNow = false, petting = false, petTick = 0, petMoves = 0, moving = fal
 let petLastPoint = null, pointerSeen = false;
 let pointerKind = matchMedia('(pointer:fine)').matches ? 'mouse' : 'touch';
 const PIXEL_HAND = {
-  img:new Image(), ready:false, failed:false, scale:2, anchorX:24, anchorY:20,
+  img:new Image(), ready:false, failed:false, scale:0.09, anchorX:900, anchorY:610,
   strokeDir:0, strokeEnergy:0, press:0, sway:0, tilt:0, lastAt:0
 };
 let bowl = null, feedPhase = 0, feedStandX = null;
@@ -276,7 +276,7 @@ PIXEL_HAND.img.onerror = function(){
   PIXEL_HAND.ready = false;
   cv.style.cursor = 'default';
 };
-PIXEL_HAND.img.src = 'assets/pixel-hand-open.png';
+PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261208-hand2';
 
 function dateKey(d){
   var x = d || new Date();
@@ -1193,8 +1193,9 @@ function drawPixelHand(now){
   }
 
   const img=PIXEL_HAND.img;
-  const drawW=img.width*PIXEL_HAND.scale, drawH=img.height*PIXEL_HAND.scale;
-  const flipped=x<60||x>W-56;
+  const handBaseScale=PIXEL_HAND.scale*(sizeScale||1);
+  const drawW=img.width*handBaseScale, drawH=img.height*handBaseScale;
+  const flipped=x<118||x>W-118;
   const handScale=1-PIXEL_HAND.press*0.012;
   ctx.save();
   ctx.imageSmoothingEnabled=false;
@@ -1203,7 +1204,7 @@ function drawPixelHand(now){
   if (flipped) ctx.scale(-1,1);
   ctx.rotate((flipped?-1:1)*PIXEL_HAND.tilt);
   ctx.scale(handScale,handScale);
-  ctx.drawImage(img,-PIXEL_HAND.anchorX*PIXEL_HAND.scale,-PIXEL_HAND.anchorY*PIXEL_HAND.scale,drawW,drawH);
+  ctx.drawImage(img,-PIXEL_HAND.anchorX*handBaseScale,-PIXEL_HAND.anchorY*handBaseScale,drawW,drawH);
   ctx.restore();
   ctx.imageSmoothingEnabled=true;
 }
