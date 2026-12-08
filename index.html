@@ -143,7 +143,7 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 <div id="hero">
   <h1>摸鱼喵 FishCat</h1>
   <p>把一只赛博猫养在你的电脑里 · 右键「撸一下」、双击看卡片，专注时安静陪着</p>
-  <a id="dl" href="./FishCat-portable.exe?v=20261208-hand3" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（5.9 MB · 双击即用）</a>
+  <a id="dl" href="./FishCat-portable.exe?v=20261208-hand4" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（5.9 MB · 双击即用）</a>
 </div>
 <canvas id="scene"></canvas>
 <div id="hud">
@@ -244,8 +244,9 @@ let petLastPoint = null, pointerSeen = false;
 let pointerKind = matchMedia('(pointer:fine)').matches ? 'mouse' : 'touch';
 const PIXEL_HAND = {
   img:new Image(), mirror:new Image(), ready:false, failed:false,
-  scale:0.081, anchorX:900, anchorY:610, mirrorAnchorX:635,
-  strokeDir:0, strokeEnergy:0, press:0, sway:0, tilt:0, lastAt:0
+  scale:0.0648, anchorX:900, anchorY:610, mirrorAnchorX:635,
+  strokeDir:0, strokeEnergy:0, strokeX:0, strokeY:0, impactAt:0,
+  press:0, sway:0, tilt:0, lastAt:0
 };
 let bowl = null, feedPhase = 0, feedStandX = null;
 let feedPhaseStartedAt = 0, feedCooldownUntil = 0, pendingFeed = false;
@@ -253,6 +254,25 @@ let turnedUntil = 0, whineUntil = 0, lastWhine = 0;
 let manualSleep = false;
 let hidden = false;
 let lastFrame = performance.now(), lastDrawAt = 0, lastHudAt = 0;
+
+// 逗猫棒是一段完整行为：手、棒尖、猫眼、头和爪子共用同一套实时坐标。
+const WAND_PLAY_MS = 15000;
+const wandPlay = {
+  active: false,
+  startAt: 0,
+  endAt: 0,
+  homeX: 0,
+  homeY: 0,
+  side: 1,
+  contactPulseAt: 0,
+};
+
+function wpClamp01(v) { return Math.max(0, Math.min(1, v)); }
+function wpLerp(a, b, k) { return a + (b - a) * k; }
+function wpEaseInOut(v) { const k = wpClamp01(v); return k * k * (3 - 2 * k); }
+function wpEaseOut(v) { const k = wpClamp01(v); return 1 - Math.pow(1 - k, 3); }
+function wpSeg(v, a, b) { return wpClamp01((v - a) / Math.max(0.0001, b - a)); }
+
 
 const hearts = [];
 function spawnParticle(x,y,txt){ hearts.push({x,y,vy:-0.8,life:1,txt}); }
@@ -263,7 +283,7 @@ function clampDragY(y){ return Math.max(150, Math.min(H-GROUND_PAD,y)); }
 function overCat(px,py){ const bw=80*sizeScale, bh=115*sizeScale; return px>cat.x-bw && px<cat.x+bw && py>cat.y-bh && py<cat.y+10; }
 function refreshPointerUI(px,py){
   overCatNow = !hidden && !!(petting || moving || overCat(px,py));
-  const handVisible = overCatNow && pointerKind !== 'touch' && PIXEL_HAND.ready;
+  const handVisible = !wandPlay.active && overCatNow && pointerKind !== 'touch' && PIXEL_HAND.ready;
   const cursor = handVisible ? 'none' : 'default';
   if (cv.style.cursor !== cursor) cv.style.cursor = cursor;
 }
@@ -281,8 +301,8 @@ PIXEL_HAND.img.onerror = function(){
   cv.style.cursor = 'default';
 };
 PIXEL_HAND.mirror.onerror = PIXEL_HAND.img.onerror;
-PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261208-hand3';
-PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261208-hand3';
+PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261208-hand4';
+PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261208-hand4';
 
 function dateKey(d){
   var x = d || new Date();
@@ -557,6 +577,7 @@ cv.addEventListener('pointerdown', function(e){
   pointerSeen = true;
   pointerKind = e.pointerType || pointerKind;
   lastMouse = {x:e.clientX,y:e.clientY};
+  if (wandPlay.active){ say('先等我把这根抓住嘛',1000); refreshPointerUI(e.clientX,e.clientY); return; }
   if (e.button!==0 || !overCat(e.clientX,e.clientY)){
     refreshPointerUI(e.clientX,e.clientY);
     return;
@@ -566,6 +587,9 @@ cv.addEventListener('pointerdown', function(e){
   petLastPoint={x:e.clientX,y:e.clientY};
   PIXEL_HAND.strokeDir=0;
   PIXEL_HAND.strokeEnergy=0.12;
+  PIXEL_HAND.strokeX=0;
+  PIXEL_HAND.strokeY=0;
+  PIXEL_HAND.impactAt=performance.now();
   dragStart={x:e.clientX,y:e.clientY,catX:cat.x,catY:cat.y};
   cv.setPointerCapture(e.pointerId);
   refreshPointerUI(e.clientX,e.clientY);
@@ -584,6 +608,8 @@ cv.addEventListener('pointermove', function(e){
     if (moveDist>1.2){
       PIXEL_HAND.strokeDir = Math.sign(Math.abs(dx)>=Math.abs(dy)?dx:dy) || 0;
       PIXEL_HAND.strokeEnergy = Math.min(1,PIXEL_HAND.strokeEnergy*0.76+Math.min(moveDist,24)/36);
+      PIXEL_HAND.strokeX = dx;
+      PIXEL_HAND.strokeY = dy;
     }
     petLastPoint={x:e.clientX,y:e.clientY};
   }
@@ -611,6 +637,8 @@ cv.addEventListener('pointermove', function(e){
     if (petMoves>14){
       petting=false; moving=false; dragStart=null; petLastPoint=null;
       PIXEL_HAND.strokeEnergy=0;
+      PIXEL_HAND.strokeX=0;
+      PIXEL_HAND.strokeY=0;
       dodge('摸！够！啦！');
     }
   }
@@ -677,6 +705,58 @@ function placeCatMenu(x,y){
   catMenu.style.left=left+'px'; catMenu.style.top=top+'px';
 }
 function openCatMenu(x,y){ renderCatMenu(0); catMenu.style.display='block'; placeCatMenu(x,y); if(onboardingStep===2) finishOnboarding(false); }
+function finishWandPlay(now) {
+  if (!wandPlay.active) return;
+  wandPlay.active = false;
+  wandPlay.endAt = 0;
+  setPose('sit');
+  cat.happy = 1800;
+  cat.dir = (lastMouse.x >= cat.x) ? 1 : -1;
+  stats.mood = Math.min(100, stats.mood + 5.2);
+  companion.interactions++;
+  addBond(0.55);
+  lastPlayfulActivity = now;
+  cat.walkTimer = (8000 + Math.random() * 6000) * freqMult;
+  say(pick(['抓够了…舔舔爪子', '呼…这根归我了', '玩累了，靠你一会儿喵']), 2400);
+  spawnParticle(cat.x - 22, cat.y - 104 * sizeScale, '♥');
+  spawnParticle(cat.x + 24, cat.y - 118 * sizeScale, '✨');
+  saveNow();
+  refreshPointerUI(lastMouse.x, lastMouse.y);
+}
+
+function startWandPlay(now) {
+  if (wandPlay.active) return;
+  if (feedPhase) { say('先让我把饭吃完嘛', 1500); return; }
+  manualSleep = false;
+  petting = false;
+  moving = false;
+  dragStart = null;
+  petLastPoint = null;
+  PIXEL_HAND.strokeEnergy = 0;
+  PIXEL_HAND.strokeX = 0;
+  PIXEL_HAND.strokeY = 0;
+  cat.target = null;
+  cat.dodgeT = 0;
+  cat.spinEnd = 0;
+  cat.peekUntil = 0;
+  cat.walkTimer = 999999;
+  wandPlay.active = true;
+  wandPlay.startAt = now;
+  wandPlay.endAt = now + WAND_PLAY_MS;
+  wandPlay.homeX = cat.x;
+  wandPlay.homeY = cat.y;
+  // 手从离屏幕中心较远的一侧进来，避免在窗口边缘把逗猫棒截断。
+  wandPlay.side = cat.x > W * 0.58 ? -1 : 1;
+  wandPlay.contactPulseAt = 0;
+  cat.dir = wandPlay.side;
+  cat.happy = 1600;
+  lastPlayfulActivity = now;
+  cv.style.cursor = 'default';
+  setPose('wand');
+  say('盯住了…别跑', 1500);
+  refreshPointerUI(lastMouse.x, lastMouse.y);
+}
+
 function reactFromMenu(kind){
   if(cat.pose==='sleep') wakeFromSleep();
   if(feedPhase){ say('先让我把饭吃完嘛'); return; }
@@ -690,10 +770,12 @@ function reactFromMenu(kind){
   spawnParticle(cat.x+(Math.random()*50-25),cat.y-112,kind==='wand'?'★':(kind==='paw'?'!':'♥'));
 }
 function playCatMenuAction(action){
+  if(action==='hide'){ hidden=true; cat.x=-200; document.getElementById('backBtn').style.display='block'; return; }
+  if(wandPlay.active){ say('先等我把这根抓住嘛',1000); return; }
   if(action==='feed'){ feed(); return; }
   if(action==='dance'){ dance(); return; }
   if(action==='sleep'){ sleepCmd(); return; }
-  if(action==='hide'){ hidden=true; cat.x=-200; document.getElementById('backBtn').style.display='block'; return; }
+  if(action==='wand'){ startWandPlay(performance.now()); return; }
   reactFromMenu(action);
 }
 cv.addEventListener('contextmenu', function(e){
@@ -762,6 +844,593 @@ function drawEars(hy,lower){
   if (!lower){ r(1.5,hy-2,1,1.5,C.pink); r(7,hy-2,1,1.5,C.pink); }
 }
 
+// ===== 逗猫棒闭环 v9：原生扁平像素猫 + 单只手 =====
+const WP_PIVOT_X = 0.2;
+const WP_PIVOT_Y = -4.8;
+
+function wpCatScreenPoint(wf, lx, ly) {
+  const sc = S * wf.scale;
+  const a = (wf.bodyRoll || 0) * cat.dir;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const dx = lx - WP_PIVOT_X, dy = ly - WP_PIVOT_Y;
+  const rx = WP_PIVOT_X + dx * ca - dy * sa;
+  const ry = WP_PIVOT_Y + dx * sa + dy * ca;
+  return {
+    x: cat.x + wf.rootDx + cat.dir * (rx - 7) * sc,
+    y: cat.y + wf.rootDy + (ry - 1) * sc,
+  };
+}
+
+function wpCatLocalPoint(wf, sx, sy) {
+  const sc = Math.max(0.1, S * wf.scale);
+  const rx = cat.dir * (sx - cat.x - wf.rootDx) / sc + 7;
+  const ry = (sy - cat.y - wf.rootDy) / sc + 1;
+  const a = -(wf.bodyRoll || 0) * cat.dir;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const dx = rx - WP_PIVOT_X, dy = ry - WP_PIVOT_Y;
+  return {
+    x: WP_PIVOT_X + dx * ca - dy * sa,
+    y: WP_PIVOT_Y + dx * sa + dy * ca,
+  };
+}
+
+function getWandPlayFrame(now) {
+  const t = Math.max(0, Math.min(WAND_PLAY_MS / 1000, (now - wandPlay.startAt) / 1000));
+  const u = sizeScale;
+  const side = wandPlay.side;
+  const baseX = wandPlay.homeX;
+  const baseY = wandPlay.homeY;
+  let phase = 'enter';
+  let rootDx = 0, rootDy = 0;
+  let crouchK = 0, pounceK = 0, lieK = 0, kickK = 0;
+  let groomK = 0, settleK = 0, bodyRoll = 0;
+  let actorAlpha = 1, propAlpha = 1;
+  let holding = false, contactFresh = false, grip = 1;
+  let handMotion = 0, handRetreat = 0;
+  let tipX = baseX + side * 68 * u;
+  let tipY = baseY - 86 * u;
+  let tipLocal = null;
+
+  if (t < 0.9) {
+    phase = 'enter';
+    const p = wpEaseOut(wpSeg(t, 0, 0.9));
+    actorAlpha = wpSeg(t, 0.02, 0.16);
+    tipX = wpLerp(baseX + side * 174 * u, baseX + side * 68 * u, p);
+    tipY = wpLerp(baseY - 18 * u, baseY - 86 * u, p);
+    handMotion = 1 - p;
+  } else if (t < 2.25) {
+    phase = 'tease';
+    const p = wpSeg(t, 0.9, 2.25);
+    tipX = baseX + side * (60 + Math.sin(p * Math.PI * 3.2) * 24) * u;
+    tipY = baseY - (75 + Math.cos(p * Math.PI * 2.1) * 18) * u;
+    handMotion = 0.38 + Math.abs(Math.cos(p * Math.PI * 3.2)) * 0.5;
+  } else if (t < 3.0) {
+    phase = 'stalk';
+    const p = wpEaseInOut(wpSeg(t, 2.25, 3.0));
+    crouchK = p;
+    tipX = baseX + side * (38 + Math.sin(now / 80) * 4) * u;
+    tipY = baseY - (38 + Math.sin(now / 112) * 2) * u;
+    handMotion = 0.18 + Math.sin(now / 150) * 0.08;
+  } else if (t < 3.72) {
+    phase = 'pounce';
+    const p = wpSeg(t, 3.0, 3.72);
+    const e = wpEaseOut(p);
+    crouchK = 1 - wpEaseInOut(wpSeg(p, 0, 0.45));
+    pounceK = e;
+    rootDx = side * 27 * u * e;
+    rootDy = -Math.sin(p * Math.PI) * 23 * u;
+    tipX = baseX + side * (44 + 25 * e) * u;
+    tipY = baseY - (31 + 4 * e) * u;
+    handMotion = Math.sin(p * Math.PI);
+    contactFresh = p > 0.9;
+  } else if (t < 5.2) {
+    phase = t < 4.45 ? 'catch' : 'tug';
+    const p = wpSeg(t, t < 4.45 ? 3.72 : 4.45, t < 4.45 ? 4.45 : 5.2);
+    holding = true;
+    pounceK = t < 4.45 ? 1 - p * 0.34 : 0.66;
+    crouchK = 0;
+    rootDx = side * (27 + Math.sin(p * Math.PI) * 3) * u;
+    rootDy = t < 4.45 ? -Math.sin(p * Math.PI) * 4 * u : 0;
+    const tug = t < 4.45 ? Math.sin(p * Math.PI) : Math.sin(now / 92) * 0.82;
+    tipLocal = {
+      x: 7.45 + side * Math.sin(now / 105) * 0.12,
+      y: -4.35 - Math.abs(tug) * 0.22,
+    };
+    handMotion = 0.28 + Math.abs(tug) * 0.44;
+    contactFresh = contactFresh || p < 0.12;
+  } else if (t < 6.18) {
+    phase = 'roll';
+    const p = wpSeg(t, 5.2, 6.18);
+    const e = wpEaseInOut(p);
+    lieK = e;
+    pounceK = 1 - e;
+    rootDx = side * wpLerp(29, 13, e) * u;
+    rootDy = -Math.sin(p * Math.PI) * 3.5 * u;
+    bodyRoll = side * 1.34 * wpEaseOut(p);
+    holding = true;
+    tipLocal = {
+      x: wpLerp(7.45, 5.05, e),
+      y: wpLerp(-4.35, -3.9, e),
+    };
+    handMotion = 0.24 + Math.sin(p * Math.PI) * 0.34;
+    contactFresh = p < 0.13;
+  } else if (t < 7.3) {
+    phase = 'belly';
+    lieK = 1;
+    rootDx = side * (13 + Math.sin(now / 360) * 1.6) * u;
+    bodyRoll = side * (1.34 + Math.sin(now / 480) * 0.022);
+    holding = true;
+    tipLocal = {
+      x: 5.05 + Math.sin(now / 250) * 0.3,
+      y: -3.9 + Math.cos(now / 310) * 0.18,
+    };
+    handMotion = 0.2 + Math.sin(now / 210) * 0.06;
+  } else if (t < 8.6) {
+    phase = 'kick';
+    lieK = 1;
+    kickK = wpEaseOut(wpSeg(t, 7.3, 7.7));
+    rootDx = side * (13 + Math.sin(now / 120) * 2.0) * u;
+    bodyRoll = side * (1.34 + Math.sin(now / 165) * 0.018);
+    holding = true;
+    tipLocal = {
+      x: 4.95 + Math.sin(now / 78) * 0.72,
+      y: -3.95 + Math.cos(now / 94) * 0.5,
+    };
+    handMotion = 0.3 + Math.abs(Math.sin(now / 85)) * 0.45;
+  } else if (t < 9.62) {
+    phase = 'rollBack';
+    const p = wpSeg(t, 8.6, 9.62);
+    const e = wpEaseInOut(p);
+    lieK = 1;
+    kickK = 1 - wpEaseOut(wpSeg(p, 0.62, 1));
+    rootDx = side * (13 + Math.sin(p * Math.PI) * 4) * u;
+    rootDy = -Math.sin(p * Math.PI) * 4.5 * u;
+    bodyRoll = side * wpLerp(1.34, 4.94, e); // 沿背滚一圈，避免回身时从正面折返
+    holding = true;
+    tipLocal = {
+      x: wpLerp(4.95, 5.0, e),
+      y: -3.95 + Math.sin(now / 112) * 0.32,
+    };
+    handMotion = 0.38;
+  } else if (t < 10.45) {
+    phase = 'belly2';
+    lieK = 1;
+    kickK = 0.18 + Math.sin(now / 180) * 0.07;
+    rootDx = side * (13 + Math.sin(now / 390) * 1.2) * u;
+    bodyRoll = -side * (1.34 + Math.sin(now / 510) * 0.018);
+    holding = true;
+    tipLocal = {
+      x: 5.0 + Math.sin(now / 280) * 0.24,
+      y: -3.96 + Math.cos(now / 330) * 0.15,
+    };
+    handMotion = 0.18;
+  } else if (t < 11.22) {
+    phase = 'release';
+    const p = wpSeg(t, 10.45, 11.22);
+    const open = wpEaseOut(wpSeg(p, 0, 0.3));
+    lieK = 1 - wpEaseInOut(wpSeg(p, 0.12, 0.9));
+    kickK = Math.max(0, 0.18 - p * 0.2);
+    bodyRoll = -side * 1.34 * (1 - wpEaseInOut(wpSeg(p, 0.08, 0.94)));
+    rootDx = side * wpLerp(13, 5, wpEaseInOut(p)) * u;
+    holding = p < 0.42;
+    grip = 1 - open;
+    handRetreat = wpEaseInOut(wpSeg(p, 0.28, 1));
+    tipLocal = {
+      x: wpLerp(5.0, 7.2, wpEaseOut(p)),
+      y: wpLerp(-3.96, -5.0, wpEaseOut(p)),
+    };
+    propAlpha = 1 - wpEaseInOut(wpSeg(p, 0.58, 1));
+    handMotion = Math.sin(p * Math.PI);
+    contactFresh = false;
+  } else if (t < 11.95) {
+    phase = 'recover';
+    const p = wpEaseInOut(wpSeg(t, 11.22, 11.95));
+    lieK = 1 - p;
+    bodyRoll = 0;
+    rootDx = side * wpLerp(5, 0, p) * u;
+    holding = false;
+    grip = 0;
+    propAlpha = 0;
+    handRetreat = 1;
+  } else if (t < 13.5) {
+    phase = 'groom';
+    groomK = wpEaseInOut(wpSeg(t, 11.95, 12.42));
+    propAlpha = 0;
+    holding = false;
+  } else {
+    phase = 'settle';
+    groomK = 1 - wpEaseInOut(wpSeg(t, 13.5, 14.45));
+    settleK = wpEaseInOut(wpSeg(t, 13.5, 14.65));
+    propAlpha = 0;
+    holding = false;
+  }
+
+  const wf = {
+    t, phase, side, scale: u,
+    rootDx, rootDy, crouchK, pounceK, lieK, kickK, groomK, settleK,
+    bodyRoll, actorAlpha, propAlpha, holding, contactFresh, grip, handMotion, handRetreat,
+    tipX, tipY,
+  };
+  if (tipLocal) {
+    const p = wpCatScreenPoint(wf, tipLocal.x, tipLocal.y);
+    wf.tipX = p.x;
+    wf.tipY = p.y;
+  }
+  wf.gripLocal = wpCatLocalPoint(wf, wf.tipX, wf.tipY);
+
+  const handBob = Math.sin(now / 126 + side * 0.8) * (2.2 + handMotion * 4.2) * u;
+  wf.handX = wf.tipX + side * (86 + handMotion * 6 + handRetreat * 146) * u;
+  wf.handY = wf.tipY - (50 + handMotion * 7) * u + handBob + handRetreat * 32 * u;
+  wf.wristX = wf.handX - side * (12 + handMotion * 2) * u;
+  wf.wristY = wf.handY + 7 * u;
+  wf.shoulderX = side > 0 ? W + 24 : -24;
+  wf.shoulderY = Math.max(66, Math.min(H - GROUND_PAD - 36, baseY - 150 * u + handMotion * 7 * u));
+  wf.rodEndX = wf.handX + (wf.tipX - wf.handX) * 0.66;
+  wf.rodEndY = wf.handY + (wf.tipY - wf.handY) * 0.66;
+  wf.palmAngle = Math.atan2(wf.rodEndY - wf.handY, wf.rodEndX - wf.handX);
+  const rdx = wf.tipX - wf.rodEndX, rdy = wf.tipY - wf.rodEndY;
+  const rlen = Math.max(1, Math.hypot(rdx, rdy));
+  const bend = Math.sin(now / 165) * 4.5 * u + handMotion * 3.2 * u;
+  wf.ctrlX = (wf.rodEndX + wf.tipX) / 2 - rdy / rlen * bend;
+  wf.ctrlY = (wf.rodEndY + wf.tipY) / 2 + rdx / rlen * bend;
+  return wf;
+}
+
+function wpLocalSeg(x1, y1, x2, y2, width, color) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.max(0.01, Math.hypot(dx, dy));
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(Math.atan2(dy, dx));
+  r(-width * 0.12, -width / 2, len + width * 0.24, width, color);
+  ctx.restore();
+}
+
+function wpScreenSeg(x1, y1, x2, y2, width, color) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.max(0.01, Math.hypot(dx, dy));
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(Math.atan2(dy, dx));
+  r(-width * 0.12, -width / 2, len + width * 0.24, width, color);
+  ctx.restore();
+}
+
+function drawWandPadLocal(x, y, rot, flip, alpha) {
+  const padK = alpha == null ? 0 : wpClamp01(alpha);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot || 0);
+  ctx.scale(flip ? -1 : 1, 1);
+  r(-1.35, -0.92, 2.7, 1.84, C.light);
+  r(-0.98, -0.64, 1.96, 1.3, '#ffd7a6');
+  if (padK > 0.02) {
+    ctx.globalAlpha *= padK;
+    r(-0.72, 0.18, 1.44, 0.62, C.pink);
+    r(-1.05, -0.62, 0.42, 0.34, C.pink);
+    r(-0.23, -0.88, 0.42, 0.34, C.pink);
+    r(0.58, -0.7, 0.42, 0.34, C.pink);
+  }
+  ctx.restore();
+}
+
+function drawWandTailLocal(now, wf, hipX, hipY) {
+  const wag = Math.sin(now / (wf.crouchK > 0.2 ? 105 : 240)) * (0.5 + wf.crouchK * 0.45);
+  const kick = wf.kickK * Math.sin(now / 88);
+  for (let i = 0; i < 7; i++) {
+    const k = i / 6;
+    const x = hipX - 0.7 - i * (1.08 + wag * 0.08) + kick * k * 0.22;
+    const y = hipY - i * 1.22 + Math.sin(k * Math.PI) * 0.3 + wag * k * 0.45 - kick * k * 0.16;
+    const s = 1.72 - k * 0.18;
+    r(x - 0.08, y - 0.08, s + 0.16, s + 0.16, i >= 4 ? C.stripe : C.body);
+    if (i === 4 || i === 6) r(x + s * 0.24, y + s * 0.2, s * 0.52, s * 0.24, C.light);
+  }
+}
+
+function drawWandHeadLocal(now, wf, x, y, tilt, mode) {
+  const target = wf.gripLocal || { x: 8, y: -8 };
+  const gx = Math.max(-0.4, Math.min(0.4, (target.x - x) * 0.07));
+  const gy = Math.max(-0.22, Math.min(0.22, (target.y - y - 1.6) * 0.05));
+  const wide = mode === 'wide';
+  const closed = mode === 'content' || mode === 'closed';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt || 0);
+
+  r(-3.75, -4.7, 2.35, 2.9, C.body);
+  r(1.35, -4.7, 2.35, 2.9, C.body);
+  r(-3.18, -4.12, 1.15, 1.38, C.pink);
+  r(1.98, -4.12, 1.15, 1.38, C.pink);
+
+  r(-4.15, -3.0, 8.3, 6.9, C.body);
+  r(-3.82, -2.68, 7.64, 1.02, C.stripe);
+  r(-3.68, -1.46, 7.36, 4.98, C.body);
+
+  if (closed) {
+    r(-2.48 + gx * 0.25, 0.05, 1.8, 0.58, C.eye);
+    r(0.68 + gx * 0.25, 0.05, 1.8, 0.58, C.eye);
+  } else {
+    const eh = wide ? 2.56 : 2.26;
+    const ey = wide ? -0.63 : -0.48;
+    r(-2.52 + gx, ey + gy, 1.75, eh, C.eye);
+    r(0.77 + gx, ey + gy, 1.75, eh, C.eye);
+    r(-2.18 + gx, ey + 0.3 + gy, 0.46, 0.58, C.white);
+    r(1.11 + gx, ey + 0.3 + gy, 0.46, 0.58, C.white);
+  }
+
+  r(-3.5, 1.25, 1.2, 0.82, C.pink);
+  r(2.3, 1.25, 1.2, 0.82, C.pink);
+  if (wf.phase === 'catch' || wf.phase === 'belly' || wf.phase === 'kick' || wf.phase === 'belly2') {
+    r(-0.46, 2.02, 0.92, 0.7, C.pink);
+    r(-0.22, 2.33, 0.44, 0.18, '#ff7398');
+  }
+  ctx.restore();
+}
+
+function drawWandHindLegsLocal(now, wf, bodyX, bodyY) {
+  const wave = Math.sin(now / 88);
+  const lift = wf.lieK * 1.25 + wf.kickK * 1.05;
+  const farFoot = {
+    x: -4.35 + wave * wf.kickK * 0.42,
+    y: 0.08 - lift * 0.8 + wave * wf.kickK * 0.95,
+  };
+  const nearFoot = {
+    x: -1.6 - wave * wf.kickK * 0.5,
+    y: 0.02 - lift + wave * wf.kickK * 1.3,
+  };
+  const farHip = { x: bodyX - 3.25, y: bodyY + 1.4 };
+  const nearHip = { x: bodyX - 1.7, y: bodyY + 1.45 };
+  wpLocalSeg(farHip.x, farHip.y, farFoot.x, farFoot.y, 2.25, '#df955f');
+  drawWandPadLocal(farFoot.x, farFoot.y, Math.atan2(farFoot.y - farHip.y, farFoot.x - farHip.x) + Math.PI / 2, true, wf.lieK * 0.92);
+  wpLocalSeg(nearHip.x, nearHip.y, nearFoot.x, nearFoot.y, 2.5, C.body);
+  drawWandPadLocal(nearFoot.x, nearFoot.y, Math.atan2(nearFoot.y - nearHip.y, nearFoot.x - nearHip.x) + Math.PI / 2, false, wf.lieK);
+}
+
+function drawWandFrontLegsLocal(now, wf, bodyX, bodyY, farOnly) {
+  const reach = Math.max(wf.holding ? 1 : 0, wf.pounceK * 0.94);
+  const gp = wf.gripLocal || { x: 7.4, y: -4.4 };
+  const sway = Math.sin(now / 104) * 0.16 * reach;
+  const i = farOnly ? 0 : 1;
+  const shoulder = {
+    x: bodyX + (farOnly ? 2.55 : 3.52),
+    y: bodyY + (farOnly ? 0.02 : 0.28),
+  };
+  const planted = {
+    x: bodyX + (farOnly ? 3.62 : 4.72),
+    y: 0.06,
+  };
+  const target = {
+    x: gp.x + (farOnly ? -0.55 : 0.72) + sway,
+    y: gp.y + 0.8 + (farOnly ? 0.12 : 0),
+  };
+  const paw = {
+    x: wpLerp(planted.x, target.x, reach),
+    y: wpLerp(planted.y, target.y, reach),
+  };
+  wpLocalSeg(shoulder.x, shoulder.y, paw.x, paw.y, farOnly ? 2.18 : 2.48, farOnly ? '#df955f' : C.body);
+  drawWandPadLocal(paw.x, paw.y, Math.atan2(paw.y - shoulder.y, paw.x - shoulder.x) + Math.PI / 2, !farOnly, Math.max(wf.lieK, wf.pounceK * 0.62));
+}
+
+function drawWandBodyLocal(now, wf) {
+  const breathe = Math.sin(now / 410) * 0.08;
+  const crouch = wf.crouchK;
+  const pounce = wf.pounceK;
+  const bodyX = 0.25 + crouch * 0.28 + pounce * 1.55 + Math.sin(now / 510) * 0.04;
+  const bodyY = -5.15 + crouch * 0.72 - pounce * 0.48 + breathe;
+  const bodyW = 10.8 + crouch * 0.7;
+  const bodyH = 5.75 - crouch * 0.32;
+  const headX = bodyX + 4.68 + crouch * 0.25 + pounce * 0.72;
+  const headY = bodyY - 6.0 + crouch * 0.38 - pounce * 0.18;
+
+  drawWandTailLocal(now, wf, bodyX - 4.45, bodyY + 1.32);
+  drawWandHindLegsLocal(now, wf, bodyX, bodyY);
+  drawWandFrontLegsLocal(now, wf, bodyX, bodyY, true);
+
+  r(bodyX - bodyW / 2, bodyY - bodyH / 2, bodyW, bodyH, C.body);
+  r(bodyX - bodyW * 0.46, bodyY - bodyH * 0.42, bodyW * 0.92, 0.88, C.light);
+  r(bodyX - bodyW * 0.39, bodyY - bodyH * 0.02, 0.78, 2.25, C.stripe);
+  r(bodyX + bodyW * 0.24, bodyY - bodyH * 0.06, 0.7, 2.12, C.stripe);
+
+  if (wf.lieK > 0.04) {
+    ctx.save();
+    ctx.globalAlpha *= wpClamp01(wf.lieK * 1.18);
+    r(bodyX - 3.16, bodyY + 0.35, 6.32, 2.22, C.white);
+    r(bodyX - 2.75, bodyY + 0.68, 5.5, 1.58, '#fffaf0');
+    r(bodyX - 2.18, bodyY + 0.94, 0.66, 0.42, C.pink);
+    r(bodyX - 0.56, bodyY + 0.86, 0.58, 0.4, C.pink);
+    r(bodyX + 1.07, bodyY + 1.05, 0.54, 0.38, C.pink);
+    ctx.restore();
+  }
+
+  const eyeMode = wf.phase === 'pounce' || wf.phase === 'catch' || wf.holding ? 'wide' :
+    (wf.phase === 'release' || wf.phase === 'recover' ? 'content' : 'look');
+  const tilt = (wf.phase === 'stalk' || wf.phase === 'pounce') ? 0.035 : Math.sin(now / 520) * 0.015;
+  drawWandHeadLocal(now, wf, headX, headY, tilt - Math.sin(wf.bodyRoll) * 0.08, eyeMode);
+  drawWandFrontLegsLocal(now, wf, bodyX, bodyY, false);
+
+  if (wf.groomK > 0.01) {
+    const wash = wpEaseInOut(wf.groomK);
+    const settle = wf.settleK || 0;
+    const lift = wash * (1 - settle * 0.86);
+    const lick = Math.max(0, Math.sin(now / 150));
+    const shoulder = { x: bodyX + 3.3, y: bodyY - 0.25 };
+    const paw = {
+      x: wpLerp(bodyX + 4.55, headX - 2.65, lift),
+      y: wpLerp(0.0, headY + 5.42 + lick * 0.18, lift),
+    };
+    wpLocalSeg(shoulder.x, shoulder.y, paw.x, paw.y, 2.42, C.body);
+    drawWandPadLocal(paw.x, paw.y, Math.atan2(paw.y - shoulder.y, paw.x - shoulder.x) + Math.PI / 2, false, 0.82 * lift + wf.settleK * 0.1);
+    if (lift > 0.35) r(headX + 1.1, headY + 5.22, 0.9, 0.34 + lick * 0.18, C.pink);
+  }
+}
+
+function drawWandCatWorld(now, wf) {
+  const sc = S * wf.scale;
+  ctx.save();
+  ctx.globalAlpha = wpClamp01(wf.actorAlpha);
+  ctx.translate(cat.x + wf.rootDx, cat.y + wf.rootDy);
+  ctx.scale(cat.dir * sc, sc);
+  ctx.translate(-7, -1);
+  ctx.translate(WP_PIVOT_X, WP_PIVOT_Y);
+  ctx.rotate(wf.bodyRoll * cat.dir);
+  ctx.translate(-WP_PIVOT_X, -WP_PIVOT_Y);
+  drawWandBodyLocal(now, wf);
+  ctx.restore();
+}
+
+function drawWandArm(wf, now) {
+  const u = wf.scale;
+  const handWobble = Math.sin(now / 135 + wf.side * 0.7) * wf.handMotion * 0.8 * u;
+  wpScreenSeg(wf.shoulderX, wf.shoulderY, wf.wristX, wf.wristY + handWobble, 7.2 * u, '#e4a071');
+  wpScreenSeg(wf.shoulderX, wf.shoulderY - 1.15 * u, wf.wristX, wf.wristY - 1.05 * u + handWobble, 2.4 * u, '#ffd0a2');
+}
+
+function drawWandHandBack(wf, now) {
+  const u = wf.scale;
+  const open = 1 - wpClamp01(wf.grip);
+  const tilt = wf.palmAngle + Math.sin(now / 132) * 0.014 * wf.handMotion;
+  drawWandArm(wf, now);
+  ctx.save();
+  ctx.translate(wf.handX, wf.handY);
+  ctx.rotate(tilt);
+  ctx.scale(u, u);
+  r(-5.2, -4.5, 10.4, 9.0, '#e6a071');
+  r(-4.2, -3.55, 7.25, 6.15, '#f5bc8c');
+  r(-3.0, -2.7, 3.8, 1.55, '#ffd1a2');
+  r(-3.25, 2.45, 5.15, 1.25, '#d98f66');
+  if (open > 0.2) r(2.45, -2.8, 1.35, 4.8, '#edae7c');
+  ctx.restore();
+}
+
+function drawWandHandFront(wf, now) {
+  const u = wf.scale;
+  const grip = wpClamp01(wf.grip);
+  const tilt = wf.palmAngle + Math.sin(now / 132) * 0.014 * wf.handMotion;
+  ctx.save();
+  ctx.translate(wf.handX, wf.handY);
+  ctx.rotate(tilt);
+  ctx.scale(u, u);
+  if (grip > 0.08) {
+    const squeeze = 0.35 * (1 - grip);
+    r(1.25, -3.25 - squeeze, 2.65, 1.7, '#f0ae7d');
+    r(1.18, -0.15 + squeeze, 2.8, 1.58, '#f0ae7d');
+    r(-3.55, 1.55, 3.05, 1.55, '#d88f66');
+  } else {
+    r(2.0, -4.0, 1.25, 3.05, '#f2b181');
+    r(3.3, -3.2, 1.18, 3.25, '#f7bc8d');
+    r(4.5, -2.05, 1.08, 2.74, '#e9a574');
+    r(-3.6, 1.6, 3.15, 1.5, '#dc956b');
+  }
+  ctx.restore();
+}
+
+function drawWandRod(wf, now) {
+  const u = wf.scale;
+  const dx = wf.rodEndX - wf.handX;
+  const dy = wf.rodEndY - wf.handY;
+  const len = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len;
+  wpScreenSeg(wf.handX - ux * 3 * u, wf.handY - uy * 3 * u, wf.rodEndX, wf.rodEndY, 4.9 * u, '#6d4327');
+  wpScreenSeg(wf.handX, wf.handY, wf.rodEndX - ux * 1.5 * u, wf.rodEndY - uy * 1.5 * u, 2.25 * u, '#b57a49');
+  wpScreenSeg(wf.handX + ux * 1.25 * u, wf.handY + uy * 1.25 * u, wf.rodEndX - ux * 5 * u, wf.rodEndY - uy * 5 * u, 0.72 * u, '#e1ad74');
+  for (let i = 0; i < 4; i++) {
+    const d = (7 + i * 4.8) * u;
+    const x = wf.handX + ux * d, y = wf.handY + uy * d;
+    wpScreenSeg(x - uy * 2.2 * u, y + ux * 2.2 * u, x + uy * 2.2 * u, y - ux * 2.2 * u, 0.85 * u, '#744a2d');
+  }
+  ctx.save();
+  ctx.translate(wf.rodEndX, wf.rodEndY);
+  ctx.rotate(Math.atan2(dy, dx));
+  r(-1.7 * u, -1.8 * u, 3.4 * u, 3.6 * u, '#c88752');
+  r(-0.8 * u, -1.1 * u, 1.7 * u, 2.2 * u, '#e4b077');
+  ctx.restore();
+}
+
+function drawWandString(wf, now) {
+  const u = wf.scale;
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = 'rgba(93,58,34,.9)';
+  ctx.lineWidth = 1.2 * u;
+  ctx.beginPath();
+  ctx.moveTo(wf.rodEndX, wf.rodEndY);
+  ctx.quadraticCurveTo(wf.ctrlX, wf.ctrlY, wf.tipX, wf.tipY);
+  ctx.stroke();
+}
+
+function drawWandLure(wf, now) {
+  const u = wf.scale;
+  const sway = Math.sin(now / 125) * 0.22 + (wf.phase === 'tease' ? Math.sin(now / 70) * 0.2 : 0);
+  ctx.save();
+  ctx.translate(wf.tipX, wf.tipY);
+  ctx.rotate(sway);
+  ctx.scale(u, u);
+  r(-1.65, -1.65, 3.3, 3.3, '#f1c457');
+  r(-1.0, -1.0, 2.0, 2.0, '#fff1c0');
+  const feathers = [
+    [-0.48, '#ff739b', 8.4],
+    [0.0, '#ef9a3a', 10.0],
+    [0.48, '#59c7c7', 7.7],
+  ];
+  for (let i = 0; i < feathers.length; i++) {
+    const a = feathers[i][0];
+    const len = feathers[i][2];
+    const col = feathers[i][1];
+    ctx.save();
+    ctx.rotate(a);
+    r(-0.8, -1.14, len, 2.28, col);
+    r(len * 0.62, -0.62, len * 0.38, 0.64, 'rgba(255,255,255,.42)');
+    ctx.restore();
+  }
+  r(-0.55, -0.55, 1.1, 1.1, '#79502d');
+  ctx.restore();
+}
+
+function drawWandGripPaws(now, wf) {
+  if (!wf.holding || wf.grip <= 0.03) return;
+  const u = wf.scale;
+  const angle = Math.atan2(wf.tipY - wf.rodEndY, wf.tipX - wf.rodEndX) + Math.PI / 2;
+  const spread = (4.2 + (1 - wf.grip) * 4.4) * u;
+  const dx = Math.cos(angle) * spread;
+  const dy = Math.sin(angle) * spread;
+  for (const near of [false, true]) {
+    ctx.save();
+    ctx.globalAlpha *= wpClamp01(wf.actorAlpha) * wpClamp01(wf.grip * 1.2);
+    ctx.translate(wf.tipX + (near ? dx : -dx), wf.tipY + (near ? dy : -dy) + Math.sin(now / 110 + (near ? 1 : 0)) * 0.45 * u);
+    ctx.rotate(angle + (near ? 0.08 : -0.08));
+    ctx.scale(u, u);
+    r(-2.3, -1.55, 4.6, 3.1, near ? C.body : '#df955f');
+    r(-1.5, -1.0, 2.85, 1.6, C.light);
+    r(-0.42, 0.15, 0.84, 0.55, C.pink);
+    ctx.restore();
+  }
+}
+
+function drawWandPlay(now) {
+  if (!wandPlay.active) return;
+  const wf = getWandPlayFrame(now);
+  if (wf.propAlpha <= 0.005 || wf.phase === 'groom' || wf.phase === 'settle') return;
+  ctx.save();
+  ctx.globalAlpha = wpClamp01(wf.propAlpha);
+  drawWandHandBack(wf, now);
+  drawWandRod(wf, now);
+  drawWandString(wf, now);
+  drawWandHandFront(wf, now);
+  drawWandLure(wf, now);
+  drawWandGripPaws(now, wf);
+  if (wf.contactFresh) {
+    const p = wpSeg(wf.t, 3.67, 3.97);
+    ctx.globalAlpha *= 0.72 * (1 - p);
+    const u = wf.scale;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + 0.35;
+      r(wf.tipX + Math.cos(a) * (7 + p * 13) * u - 1.2 * u,
+        wf.tipY + Math.sin(a) * (7 + p * 13) * u - 1.2 * u,
+        2.4 * u, 2.4 * u, C.white);
+    }
+  }
+  ctx.restore();
+}
+
 function drawCat(now){
   var t = now/1000;
   var sc = S*sizeScale;
@@ -769,18 +1438,31 @@ function drawCat(now){
   var danceJump = cat.pose==='dance' ? Math.abs(Math.sin(t*4))*10 : 0;
   var dodgeHop = cat.dodgeT>0 ? -Math.sin((cat.dodgeT/350)*Math.PI)*8 : 0;
   var peekOff = cat.pose==='peek' ? 12 : 0;
+  var wandFrame = cat.pose==='wand' && wandPlay.active ? getWandPlayFrame(now) : null;
+  var shadowX = cat.x + (wandFrame ? wandFrame.rootDx : 0);
+  var shadowY = cat.y + (wandFrame ? wandFrame.rootDy : 0);
+  var shadowW = 46*sizeScale*(wandFrame ? 0.86+wandFrame.lieK*0.55 : 1);
 
   if (cat.pose!=='peek'){
     ctx.fillStyle='rgba(0,0,0,.25)';
     ctx.beginPath();
-    ctx.ellipse(cat.x, cat.y+6, 46*sizeScale, 9*sizeScale, 0, 0, Math.PI*2);
+    ctx.ellipse(shadowX, shadowY+6, shadowW, 9*sizeScale, 0, 0, Math.PI*2);
     ctx.fill();
   }
 
   ctx.save();
-  ctx.translate(cat.x, cat.y-bob-danceJump+dodgeHop);
+  ctx.translate(
+    cat.x + (wandFrame ? wandFrame.rootDx : 0),
+    cat.y + (wandFrame ? wandFrame.rootDy : 0)-bob-danceJump+dodgeHop
+  );
   ctx.scale(cat.dir*sc, sc);
   ctx.translate(-7, -1+peekOff);
+
+  if (wandFrame){
+    ctx.restore();
+    drawWandCatWorld(now, wandFrame);
+    return;
+  }
 
   var blink = cat.blink;
   var tailSway = Math.sin(t*1.5);
@@ -1097,6 +1779,17 @@ function update(now){
     addBond(0.3);
   }
 
+  if (wandPlay.active){
+    if (now>=wandPlay.endAt) finishWandPlay(now);
+    cat.happy = Math.max(cat.happy,240);
+    for (var wi=hearts.length-1;wi>=0;wi--){
+      var wp=hearts[wi];
+      wp.y += wp.vy*dt/16; wp.life -= dt/1400;
+      if (wp.life<=0) hearts.splice(wi,1);
+    }
+    return;
+  }
+
   if (curMode==='away'){
     if (!feedPhase && !pendingFeed && cat.pose!=='sleep'){
       manualSleep = false;
@@ -1166,7 +1859,7 @@ function update(now){
   }
 }
 function drawPixelHand(now){
-  const visible = PIXEL_HAND.ready && pointerKind !== 'touch' && overCatNow && !hidden;
+  const visible = !wandPlay.active && PIXEL_HAND.ready && pointerKind !== 'touch' && overCatNow && !hidden;
   if (!visible){
     PIXEL_HAND.press=0; PIXEL_HAND.sway=0; PIXEL_HAND.tilt=0; PIXEL_HAND.lastAt=now;
     return;
@@ -1187,14 +1880,70 @@ function drawPixelHand(now){
   PIXEL_HAND.lastAt=now;
   if (PIXEL_HAND.press<0.002) PIXEL_HAND.press=0;
 
-  if (PIXEL_HAND.press>0.03){
+  const motionX=PIXEL_HAND.strokeX||0, motionY=PIXEL_HAND.strokeY||0;
+  const motionMag=Math.hypot(motionX,motionY);
+  const dirX=motionMag>0.1?motionX/motionMag:0, dirY=motionMag>0.1?motionY/motionMag:0;
+  const trailX=touching?-dirX*(3+energy*8):0;
+  const trailY=touching?-dirY*(3+energy*8):0;
+
+  const impactAge=PIXEL_HAND.impactAt?now-PIXEL_HAND.impactAt:9999;
+  if (impactAge>=0 && impactAge<420){
+    const t=impactAge/420;
+    const ringR=10+t*22;
     ctx.save();
-    ctx.globalAlpha=0.12+PIXEL_HAND.press*0.2;
+    ctx.lineCap='round';
+    ctx.globalAlpha=(1-t)*0.7;
+    ctx.strokeStyle=C.white;
+    ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(x,y+1,ringR,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=(1-t)*0.4;
     ctx.strokeStyle=C.pink;
-    ctx.lineWidth=1.4;
-    ctx.beginPath();
-    ctx.arc(x,y+0.6,8+Math.sin(now/150)*0.7,0,Math.PI*2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(x,y+1,ringR+5,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=C.white;
+    ctx.globalAlpha=(1-t)*0.72;
+    for (var si=0;si<6;si++){
+      var sa=si*Math.PI/3+impactAge*0.004;
+      ctx.fillRect(Math.round(x+Math.cos(sa)*ringR)-1,Math.round(y+1+Math.sin(sa)*ringR)-1,2,2);
+    }
+    ctx.restore();
+  }
+  if (PIXEL_HAND.press>0.03){
+    const pulse=0.5+0.5*Math.sin(now/145);
+    ctx.save();
+    ctx.lineCap='round';
+    ctx.strokeStyle=C.pink;
+    ctx.lineWidth=1.5;
+    ctx.globalAlpha=0.18+PIXEL_HAND.press*0.28;
+    ctx.beginPath(); ctx.arc(x,y+1,20+pulse*3,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha*=0.55;
+    ctx.beginPath(); ctx.arc(x,y+1,29+pulse*4,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  if (touching && motionMag>0.1 && energy>0.08){
+    ctx.save();
+    const lineBack=14+energy*16;
+    ctx.globalAlpha=0.18+energy*0.2;
+    ctx.strokeStyle=C.pink;
+    ctx.lineWidth=2;
+    ctx.lineCap='round';
+    for (var li=-1;li<=1;li++){
+      const ox=-dirY*li*5, oy=dirX*li*5;
+      ctx.beginPath();
+      ctx.moveTo(x-dirX*lineBack+ox,y-dirY*lineBack+oy);
+      ctx.lineTo(x-dirX*(lineBack*0.45)+ox,y-dirY*(lineBack*0.45)+oy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (touching && energy>0.16){
+    ctx.save();
+    ctx.fillStyle=C.white;
+    ctx.globalAlpha=0.3+energy*0.4;
+    for (var hi=0;hi<6;hi++){
+      var ha=now/520+hi*Math.PI/3;
+      var hr=19+(hi%3)*4+energy*5;
+      ctx.fillRect(Math.round(x+Math.cos(ha)*hr)-1,Math.round(y+1+Math.sin(ha)*hr)-1,2,2);
+    }
     ctx.restore();
   }
 
@@ -1203,15 +1952,26 @@ function drawPixelHand(now){
   const anchorX=mirrored?PIXEL_HAND.mirrorAnchorX:PIXEL_HAND.anchorX;
   const handBaseScale=PIXEL_HAND.scale*(sizeScale||1);
   const drawW=img.width*handBaseScale, drawH=img.height*handBaseScale;
-  const handScale=1-PIXEL_HAND.press*0.012;
-  ctx.save();
-  ctx.imageSmoothingEnabled=false;
-  ctx.globalAlpha=1;
-  ctx.translate(x+PIXEL_HAND.sway,y+PIXEL_HAND.press*1.8);
-  ctx.rotate((mirrored?-1:1)*PIXEL_HAND.tilt);
-  ctx.scale(handScale,handScale);
-  ctx.drawImage(img,-anchorX*handBaseScale,-PIXEL_HAND.anchorY*handBaseScale,drawW,drawH);
-  ctx.restore();
+  const breath=1+Math.sin(now/480)*(0.003+energy*0.002);
+  const squash=PIXEL_HAND.press*(0.065+energy*0.018);
+  const handScaleX=breath*(1+squash*0.65);
+  const handScaleY=breath*(1-squash);
+  const rotation=PIXEL_HAND.tilt+Math.sin(now/620)*0.003;
+  function paintHand(alpha,ox,oy,sx,sy,rot){
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.globalAlpha=alpha;
+    ctx.translate(x+PIXEL_HAND.sway+ox,y+PIXEL_HAND.press*1.8+oy);
+    ctx.rotate((mirrored?-1:1)*rot);
+    ctx.scale(sx,sy);
+    ctx.drawImage(img,-anchorX*handBaseScale,-PIXEL_HAND.anchorY*handBaseScale,drawW,drawH);
+    ctx.restore();
+  }
+  if (touching && energy>0.1){
+    paintHand(0.1+energy*0.16,trailX*2.1,trailY*2.1,handScaleX*0.975,handScaleY*0.975,rotation-0.013*energy);
+    paintHand(0.16+energy*0.2,trailX*1.0,trailY*1.0,handScaleX*0.99,handScaleY*0.99,rotation-0.006*energy);
+  }
+  paintHand(1,0,0,handScaleX,handScaleY,rotation);
   ctx.imageSmoothingEnabled=true;
 }
 function draw(){
@@ -1221,6 +1981,7 @@ function draw(){
     drawDecoCats(now);
     drawBowl(now);
     drawCat(now);
+    drawWandPlay(now);
     drawBubble();
     drawStats();
   }
