@@ -83,12 +83,41 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 .skin.on { border-color:#fff; }
 #clock { color:#dfe6ff; font-size:14px; margin-left:auto; }
 
-/* 猫右键菜单 */
-#catmenu { position:fixed; z-index:99; display:none; background:var(--cat-bg);
-  border:1px solid var(--cat-accent); border-radius:8px; padding:6px; min-width:110px;
-  box-shadow:0 6px 20px rgba(0,0,0,.4); }
-#catmenu .mi { color:var(--cat-text); font-size:13px; padding:8px 12px; border-radius:6px; cursor:pointer; }
-#catmenu .mi:hover { background:var(--cat-hover); color:#fff; }
+/* 猫右键「撸一下」面板 */
+#catmenu { position:fixed; z-index:99; display:none; width:240px; padding:11px; color:var(--cat-text);
+  background:var(--cat-bg); border:2px solid var(--cat-accent); border-radius:15px;
+  box-shadow:0 12px 32px rgba(0,0,0,.3), 0 2px 0 rgba(255,255,255,.7) inset;
+  font-family:"Microsoft YaHei",sans-serif; }
+#catmenu::before { content:''; position:absolute; inset:4px; pointer-events:none;
+  border:1px solid rgba(255,255,255,.46); border-radius:10px; }
+#catmenu .cm-head { position:relative; display:flex; align-items:flex-end; justify-content:space-between; padding:2px 3px 9px; }
+#catmenu .cm-head > div { display:grid; gap:1px; }
+#catmenu .cm-kicker { color:var(--cat-accent); font-size:9px; font-weight:700; letter-spacing:1.3px; }
+#catmenu .cm-head b { font-size:17px; letter-spacing:.5px; }
+#catmenu .cm-count { color:var(--cat-text); opacity:.48; font-size:10px; padding-bottom:2px; }
+#catmenu .cm-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+#catmenu button { font:inherit; cursor:pointer; }
+#catmenu .cm-key { min-height:46px; padding:6px 3px; color:var(--cat-text);
+  background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.36));
+  border:1px solid var(--cat-accent); border-radius:9px;
+  box-shadow:0 2px 0 rgba(0,0,0,.12),0 1px 0 rgba(255,255,255,.9) inset;
+  font-size:12px; font-weight:600; transition:transform .08s,background .12s,color .12s; }
+#catmenu .cm-key.play { background:linear-gradient(180deg,rgba(255,255,255,.9),var(--cat-hover)); }
+#catmenu .cm-key:hover { color:#fff; background:var(--cat-accent); text-shadow:0 1px 1px rgba(0,0,0,.25); transform:translateY(-1px); }
+#catmenu .cm-key:active { transform:translateY(1px); box-shadow:0 1px 0 rgba(0,0,0,.14) inset; }
+#catmenu .cm-key.cm-next { display:flex; align-items:center; justify-content:center; gap:3px;
+  color:#fff; background:var(--cat-accent); border-color:var(--cat-accent); }
+#catmenu .cm-key.cm-next b { font-size:17px; line-height:1; }
+#catmenu .cm-foot { display:grid; grid-template-columns:1fr; gap:7px; margin-top:8px; }
+#catmenu .cm-foot.has-back { grid-template-columns:1fr 82px; }
+#catmenu .cm-foot button { min-height:34px; border-radius:9px; font-size:12px; }
+#catmenu .cm-back { display:flex; align-items:center; justify-content:center; gap:4px;
+  color:var(--cat-text); background:rgba(255,255,255,.46); border:1px solid rgba(0,0,0,.12);
+  box-shadow:0 2px 0 rgba(0,0,0,.14); }
+#catmenu .cm-back b { font-size:18px; line-height:1; }
+#catmenu .cm-back:hover { background:rgba(255,255,255,.76); }
+#catmenu .cm-hide { color:var(--cat-text); background:transparent; border:1px solid rgba(0,0,0,.16); opacity:.76; }
+#catmenu .cm-hide:hover { opacity:1; background:rgba(0,0,0,.06); }
 @media (max-width: 640px) {
   #hero { top:12px; padding:0 12px; }
   #hero h1 { max-width:100%; }
@@ -113,8 +142,8 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 <body>
 <div id="hero">
   <h1>摸鱼喵 FishCat</h1>
-  <p>把一只赛博猫养在你的电脑里 · 多显示器也能跟着你，叫一声就回来，专注时安静陪着</p>
-  <a id="dl" href="./FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（4.9 MB · 双击即用）</a>
+  <p>把一只赛博猫养在你的电脑里 · 右键「撸一下」、双击看卡片，专注时安静陪着</p>
+  <a id="dl" href="./FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（4.7 MB · 双击即用）</a>
 </div>
 <canvas id="scene"></canvas>
 <div id="hud">
@@ -125,7 +154,7 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   <div id="unlockLine">下个动作：爱心蹭蹭</div>
   <details id="relationBook"><summary><span>关系动作</span><b id="relationCount">已解锁 1/10</b></summary><div id="relationList"></div></details>
   <button id="quietBtn">🌙 安静 30 分钟</button>
-  <div id="tip">🖐 按住轻晃=摸摸 · 拖远=挪窝<br>👆 单击=戳 · 右键=菜单<br>⌨ 在页面打字=猫猫来围观</div>
+  <div id="tip">🖐 按住轻晃=摸摸 · 拖远=挪窝<br>👆 单击=戳 · 右键=撸一下<br>⌨ 在页面打字=猫猫来围观</div>
   <div id="backBtn">🐱 把猫叫回来</div>
 </div>
 <div id="bar">
@@ -305,7 +334,7 @@ function syncRelationBook(){
 const ONBOARDING_STEPS = [
   {title:'先点我一下',body:'左键点我，我会喵一声回应你。以后我就住在这个页面里陪你。'},
   {title:'按住摸一摸',body:'按住我左右移动是摸摸。拖远一点，就能把我搬到别处。'},
-  {title:'右键只有一个选项',body:'右键只有「躲起来」。投喂、跳舞、皮肤和安静陪伴都在底栏。'}
+  {title:'右键打开「撸一下」',body:'摸头、挠下巴、投喂、跳舞和睡觉都在这里；再玩会儿还有更多动作。'}
 ];
 function syncOnboarding(){
   if (onboardingStep<0) return;
@@ -517,28 +546,79 @@ addEventListener('pointerup', function(e){
   petMoves=0; dragStart=null;
 });
 
-// 右键菜单
+// 右键「撸一下」：高频动作在第一页，完整动作收在第二页。
+const CAT_MENU_PAGES = [
+  [
+    {id:'head',label:'摸头',tone:'warm'}, {id:'chin',label:'挠下巴',tone:'warm'},
+    {id:'brush',label:'顺毛',tone:'warm'}, {id:'paw',label:'捏爪爪',tone:'warm'},
+    {id:'wand',label:'逗猫棒',tone:'play'}
+  ],
+  [
+    {id:'feed',label:'投喂',tone:'play'}, {id:'dance',label:'跳舞',tone:'play'},
+    {id:'sleep',label:'睡觉',tone:'play'}, {id:'highfive',label:'击掌',tone:'warm'},
+    {id:'stretch',label:'伸懒腰',tone:'warm'}, {id:'spin',label:'转圈',tone:'play'}
+  ]
+];
+const MENU_LINES = {
+  head:['摸摸头…舒服','呼噜呼噜','再摸一下嘛'], chin:['下巴也要挠','这里最舒服','咕噜咕噜…'],
+  brush:['毛顺了喵','今天也很蓬松','呼噜…好舒服'], paw:['爪爪不给捏！','轻轻按一下','喵！'],
+  wand:['抓到了！','再高一点！','逗猫棒！！'], highfive:['啪！击掌','喵爪对上了','默契满分'],
+  stretch:['伸个大大的懒腰','骨头都舒展开了'], spin:['转一圈！','喵喵回旋','看我的！']
+};
 const catMenu = document.getElementById('catmenu');
+let catActionPage = 0;
+function renderCatMenu(page){
+  catActionPage = page===1 ? 1 : 0;
+  var actions = CAT_MENU_PAGES[catActionPage];
+  var keys = actions.map(function(action){
+    return '<button type="button" class="cm-key '+action.tone+'" role="menuitem" data-action="'+action.id+'"><span>'+action.label+'</span></button>';
+  }).join('');
+  var nextKey = catActionPage===0 ? '<button type="button" class="cm-key cm-next" data-page="1"><span>再玩会儿</span><b>›</b></button>' : '';
+  var pager = catActionPage===1 ? '<button type="button" class="cm-back" data-page="0"><b>‹</b><span>返回</span></button>' : '';
+  catMenu.innerHTML = '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>'+(catActionPage===0?'撸一下':'再玩会儿')+'</b></div><span class="cm-count">'+(catActionPage+1)+'/2</span></div>'+
+    '<div class="cm-grid">'+keys+nextKey+'</div><div class="cm-foot'+(pager?' has-back':'')+'">'+pager+'<button type="button" class="cm-hide" data-action="hide">躲起来</button></div>';
+}
+function placeCatMenu(x,y){
+  var mw=catMenu.offsetWidth||244, mh=catMenu.offsetHeight||235;
+  var barTop=document.getElementById('bar').getBoundingClientRect().top;
+  var left=Math.max(12,Math.min(innerWidth-mw-12,x+10));
+  var top=Math.max(12,Math.min(barTop-mh-8,y+10));
+  catMenu.style.left=left+'px'; catMenu.style.top=top+'px';
+}
+function openCatMenu(x,y){ renderCatMenu(0); catMenu.style.display='block'; placeCatMenu(x,y); if(onboardingStep===2) finishOnboarding(false); }
+function reactFromMenu(kind){
+  if(cat.pose==='sleep') wakeFromSleep();
+  if(feedPhase){ say('先让我把饭吃完嘛'); return; }
+  if(stats.hunger<12){ say('（饿得没心情理你）'); return; }
+  stats.mood=Math.min(100,stats.mood+(kind==='paw'?2:3));
+  addBond(0.16); companion.interactions++; lastPlayfulActivity=performance.now(); cat.happy=1100;
+  if(kind==='stretch'){ setPose('stretch'); cat.stretchEnd=performance.now()+1300; }
+  else if(kind==='spin'){ setPose('dance'); cat.danceEnd=performance.now()+1600; }
+  else setPose('sit');
+  say(pick(MENU_LINES[kind]||['喵！']),1600);
+  spawnParticle(cat.x+(Math.random()*50-25),cat.y-112,kind==='wand'?'★':(kind==='paw'?'!':'♥'));
+}
+function playCatMenuAction(action){
+  if(action==='feed'){ feed(); return; }
+  if(action==='dance'){ dance(); return; }
+  if(action==='sleep'){ sleepCmd(); return; }
+  if(action==='hide'){ hidden=true; cat.x=-200; document.getElementById('backBtn').style.display='block'; return; }
+  reactFromMenu(action);
+}
 cv.addEventListener('contextmenu', function(e){
-  if (!overCat(e.clientX,e.clientY)) return;
-  e.preventDefault();
-  catMenu.style.display='block';
-  var mw = catMenu.offsetWidth, mh = catMenu.offsetHeight;
-  var barTop = document.getElementById('bar').getBoundingClientRect().top;
-  catMenu.style.left = Math.max(8, Math.min(e.clientX, innerWidth-mw-8))+'px';
-  catMenu.style.top = Math.max(8, Math.min(e.clientY, barTop-mh-6))+'px';
-  if (onboardingStep===2) finishOnboarding(false);
+  if(!overCat(e.clientX,e.clientY)) return;
+  e.preventDefault(); openCatMenu(e.clientX,e.clientY);
+});
+catMenu.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+catMenu.addEventListener('click', function(e){
+  var key=e.target.closest('[data-action]');
+  if(key){ playCatMenuAction(key.dataset.action); catMenu.style.display='none'; return; }
+  var pager=e.target.closest('[data-page]');
+  if(pager){ renderCatMenu(Number(pager.dataset.page)); placeCatMenu((parseFloat(catMenu.style.left)||12)-10,(parseFloat(catMenu.style.top)||12)-10); }
 });
 addEventListener('pointerdown', function(e){
-  var mi = e.target && e.target.closest ? e.target.closest('.mi') : null;
-  if (mi && mi.dataset.act==='hide'){
-    hidden = true;
-    cat.x = -200;
-    document.getElementById('backBtn').style.display='block';
-  }
-  catMenu.style.display='none';
+  if(catMenu.style.display==='block' && !catMenu.contains(e.target)) catMenu.style.display='none';
 }, true);
-catMenu.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 document.getElementById('backBtn').addEventListener('click', function(){
   hidden = false;
   cat.x = Math.round(innerWidth*0.5);
