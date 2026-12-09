@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620">
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #f3f6ff; }
+    .title { font-size: 28px; font-weight: 700; }
+    .panel-title { font-size: 20px; font-weight: 700; }
+    .label { font-size: 16px; fill: #dce3f3; }
+    .small { font-size: 14px; fill: #aeb9e0; }
+    .line { stroke: #5a6b9c; stroke-width: 2; }
+    .dash { stroke: #ffd76e; stroke-width: 2; stroke-dasharray: 10 8; }
+    .hero { fill: rgba(255,215,110,.15); stroke: #ffd76e; stroke-width: 3; }
+    .cat { fill: rgba(255,159,67,.16); stroke: #ff9f43; stroke-width: 3; }
+    .hud { fill: rgba(255,255,255,.09); stroke: #94a2c8; stroke-width: 2; }
+    .panel { fill: #1b2a4a; stroke: #566897; stroke-width: 2; rx: 18; }
+  </style>
+
+  <rect width="1200" height="620" fill="#0f172e"/>
+  <text x="60" y="60" class="title">FishCat 落地页骨架分镜</text>
+
+  <!-- mobile -->
+  <rect x="60" y="110" width="320" height="420" rx="18" class="panel"/>
+  <line x1="220" y1="110" x2="220" y2="530" class="dash"/>
+  <rect x="90" y="150" width="260" height="140" rx="16" class="hero"/>
+  <text x="220" y="205" text-anchor="middle" class="label">Hero 文案</text>
+  <text x="220" y="230" text-anchor="middle" class="small">顶部对齐 + 居中</text>
+  <rect x="280" y="130" width="70" height="40" rx="12" class="hud"/>
+  <text x="315" y="155" text-anchor="middle" class="small">HUD</text>
+  <rect x="150" y="360" width="140" height="110" rx="16" class="cat"/>
+  <text x="220" y="430" text-anchor="middle" class="label">猫咪</text>
+  <text x="220" y="475" text-anchor="middle" class="small">贴底居中</text>
+  <text x="220" y="570" text-anchor="middle" class="panel-title">手机</text>
+
+  <!-- tablet -->
+  <rect x="440" y="110" width="320" height="420" rx="18" class="panel"/>
+  <line x1="600" y1="110" x2="600" y2="530" class="dash"/>
+  <rect x="480" y="150" width="240" height="150" rx="16" class="hero"/>
+  <text x="600" y="210" text-anchor="middle" class="label">Hero 文案</text>
+  <text x="600" y="235" text-anchor="middle" class="small">顶部对齐 + 居中</text>
+  <rect x="660" y="130" width="70" height="40" rx="12" class="hud"/>
+  <text x="695" y="155" text-anchor="middle" class="small">HUD</text>
+  <rect x="530" y="370" width="140" height="100" rx="16" class="cat"/>
+  <text x="600" y="435" text-anchor="middle" class="label">猫咪</text>
+  <text x="600" y="480" text-anchor="middle" class="small">贴底居中</text>
+  <text x="600" y="570" text-anchor="middle" class="panel-title">平板</text>
+
+  <!-- desktop -->
+  <rect x="820" y="110" width="320" height="420" rx="18" class="panel"/>
+  <line x1="980" y1="110" x2="980" y2="530" class="dash"/>
+  <rect x="860" y="150" width="240" height="150" rx="16" class="hero"/>
+  <text x="980" y="210" text-anchor="middle" class="label">Hero 文案</text>
+  <text x="980" y="235" text-anchor="middle" class="small">顶部对齐 + 居中</text>
+  <rect x="1040" y="130" width="70" height="40" rx="12" class="hud"/>
+  <text x="1075" y="155" text-anchor="middle" class="small">HUD</text>
+  <rect x="910" y="340" width="140" height="100" rx="16" class="cat"/>
+  <text x="980" y="410" text-anchor="middle" class="label">猫咪</text>
+  <text x="980" y="445" text-anchor="middle" class="small">贴底居中</text>
+  <text x="980" y="570" text-anchor="middle" class="panel-title">桌面</text>
+</svg>
