@@ -569,7 +569,7 @@ body.is-playing #playUi { display:flex; }
 (function(){
 'use strict';
 const cv = document.getElementById('scene');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d');
 let W = 0, H = 0;
 function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
 addEventListener('resize', resize); resize();
@@ -1287,6 +1287,7 @@ function finishWandPlay(now) {
   refreshPointerUI(lastMouse.x, lastMouse.y);
 }
 
+window.__startWandPlay = function(now){ startWandPlay(now); }; // QA hook
 function startWandPlay(now) {
   if (wandPlay.active) return;
   if (feedPhase) { say('先让我把饭吃完嘛', 1500); return; }
@@ -1407,6 +1408,13 @@ function drawEars(hy,lower){
 // ===== 逗猫棒闭环 v9：原生扁平像素猫 + 单只手 =====
 const WP_PIVOT_X = 0.2;
 const WP_PIVOT_Y = -4.8;
+// 逗猫棒的猫先画进 1:1 离屏画布，硬边化后再整块放大，保持和平时一致的像素质感。
+const WAND_CAT_CANVAS = document.createElement('canvas');
+WAND_CAT_CANVAS.width = 48;
+WAND_CAT_CANVAS.height = 48;
+const WAND_CAT_OX = 18;
+const WAND_CAT_OY = 19;
+const WAND_CAT_CTX = WAND_CAT_CANVAS.getContext('2d');
 
 function wpCatScreenPoint(wf, lx, ly) {
   const sc = S * wf.scale;
@@ -1826,15 +1834,32 @@ function drawWandBodyLocal(now, wf) {
 
 function drawWandCatWorld(now, wf) {
   const sc = S * wf.scale;
+  const mainCtx = ctx;
+  ctx = WAND_CAT_CTX;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, WAND_CAT_CANVAS.width, WAND_CAT_CANVAS.height);
   ctx.save();
-  ctx.globalAlpha = wpClamp01(wf.actorAlpha);
-  ctx.translate(cat.x + wf.rootDx, cat.y + wf.rootDy);
-  ctx.scale(cat.dir * sc, sc);
+  ctx.translate(WAND_CAT_OX, WAND_CAT_OY);
+  ctx.scale(cat.dir, 1);
   ctx.translate(-7, -1);
   ctx.translate(WP_PIVOT_X, WP_PIVOT_Y);
   ctx.rotate(wf.bodyRoll * cat.dir);
   ctx.translate(-WP_PIVOT_X, -WP_PIVOT_Y);
   drawWandBodyLocal(now, wf);
+  ctx.restore();
+  // 硬边化：把旋转产生的半透明抗锯齿像素变成实心像素块
+  const img = ctx.getImageData(0, 0, WAND_CAT_CANVAS.width, WAND_CAT_CANVAS.height);
+  const d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] < 110 ? 0 : 255;
+  ctx.putImageData(img, 0, 0);
+  ctx = mainCtx;
+  ctx.save();
+  ctx.globalAlpha = wpClamp01(wf.actorAlpha);
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(cat.x + wf.rootDx, cat.y + wf.rootDy);
+  ctx.scale(cat.dir * sc, sc);
+  ctx.drawImage(WAND_CAT_CANVAS, -WAND_CAT_OX, -WAND_CAT_OY);
+  ctx.imageSmoothingEnabled = true;
   ctx.restore();
 }
 
