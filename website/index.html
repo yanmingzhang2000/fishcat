@@ -6,6 +6,12 @@
 <title>你一敲键盘，它就探出头。｜摸鱼喵 FishCat</title>
 <meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 5.4 MB 便携版。">
 <meta name="theme-color" content="#1b2a4a">
+<meta name="fishcat-build" content="2026-12-09-p0.1">
+<meta name="fishcat-app-version" content="0.2.0">
+<meta name="fishcat-file-version" content="20261209-approved1">
+<meta name="fishcat-analytics-provider" content="">
+<meta name="fishcat-goatcounter-url" content="">
+<meta name="fishcat-goatcounter-script" content="https://gc.zgo.at/count.js">
 <link rel="icon" type="image/png" href="./favicon.png">
 <link rel="canonical" href="https://yanmingzhang2000.github.io/fishcat/">
 <meta property="og:type" content="website">
@@ -449,7 +455,7 @@ body.is-playing #playUi { display:flex; }
   <p class="hero-lede">一只住在桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。</p>
   <div class="hero-actions">
     <button class="hero-btn primary" id="playBtn" type="button">先玩 30 秒 <span aria-hidden="true">→</span></button>
-    <a class="hero-btn secondary js-download" id="downloadBtn" data-download href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe">
+    <a class="hero-btn secondary js-download" id="downloadBtn" data-download data-track-position="hero" href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe">
       <span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span>
     </a>
   </div>
@@ -462,7 +468,7 @@ body.is-playing #playUi { display:flex; }
 <div id="playUi" aria-live="polite">
   <span class="trial-time" id="trialCount">试玩中 · 30 秒</span>
   <button id="backIntro" type="button"><span class="trial-desktop">返回介绍</span><span class="trial-mobile">返回</span></button>
-  <a class="js-download" data-download href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop trial-desktop">下载电脑版</span><span class="dl-mobile trial-mobile">下载</span></a>
+  <a class="js-download" data-download data-track-position="trial" href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop trial-desktop">下载电脑版</span><span class="dl-mobile trial-mobile">下载</span></a>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <details id="hud">
@@ -547,16 +553,17 @@ body.is-playing #playUi { display:flex; }
       <div class="trust-fact"><span>文件</span><b>5.4 MB<br>便携 EXE · 免安装</b></div>
       <div class="trust-fact"><span>运行方式</span><b>双击启动<br>开源项目</b></div>
     </div>
-    <div class="privacy-note"><b>键鼠隐私：</b>桌面版只把“发生了按键或点击”作为活动信号，不保存具体键值或输入内容。当前代码未包含联网业务请求，存档写入系统本地应用数据目录。</div>
+    <div class="privacy-note"><b>键鼠隐私：</b>桌面版只把“发生了按键或点击”作为活动信号，不保存具体键值或输入内容，也不发送业务数据。网页端会记录匿名访问与下载事件（不含键鼠内容）；存档写入系统本地应用数据目录。</div>
     <div class="privacy-note"><b>退出与卸载：</b>右键或双击小猫打开卡片，点「退出 FishCat」即可结束。卸载时直接删除便携 EXE；如需清理存档，可删除 <code>%APPDATA%</code> 下 FishCat 的本地数据目录。</div>
     <div class="hash-box">SHA-256（请核对下载文件）<code>4059E3D488B89BC224863EEDD8108640645CE466A48A6128925706CFC3102EBD</code></div>
     <div class="info-actions">
-      <a class="download js-download" data-download href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span></a>
+      <a class="download js-download" data-download data-track-position="dialog" href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span></a>
       <a class="github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看开源项目 ↗</a>
     </div>
     <p class="fine-print">macOS 暂不支持。当前为个人开源桌面宠物项目，如遇安全软件提示，请先核对 SHA-256 并在源码仓库查看实现。</p>
   </div>
 </dialog>
+<script src="./analytics.js"></script>
 <script>
 (function(){
 'use strict';
@@ -816,6 +823,7 @@ function updateTrialCount(){
   if (el) el.textContent = trialLeft > 0 ? '试玩中 · ' + trialLeft + ' 秒' : '30 秒到啦';
 }
 function startTrial(){
+  trackP0('trial_start');
   if (!document.body.classList.contains('is-playing') && innerWidth > 640){
     cat.y -= 120; trialGroundOffset = 120;
   }
@@ -837,6 +845,7 @@ function startTrial(){
     updateTrialCount();
     if (trialLeft <= 0){
       clearInterval(trialTimer);
+      trackP0('trial_complete_30s', { duration_seconds: 30 });
       showToast('玩得开心吗？下载 Windows 版，就能让它常驻桌面陪你。', 5600);
     }
   }, 1000);
@@ -846,6 +855,12 @@ function stopTrial(){
   document.body.classList.remove('is-playing');
   if (trialGroundOffset){ cat.y += trialGroundOffset; trialGroundOffset = 0; }
   if (toastEl) toastEl.classList.remove('show');
+}
+function trackP0(name, props){
+  if (window.FishCatAnalytics) window.FishCatAnalytics.track(name, props);
+}
+function ctaPosition(link){
+  return link.getAttribute('data-track-position') || 'unknown';
 }
 function fallbackCopy(text){
   var input = document.createElement('textarea');
@@ -858,22 +873,93 @@ function fallbackCopy(text){
   try { ok = document.execCommand('copy'); } catch(e) {}
   input.remove();
   showToast(ok ? '电脑版下载链接已复制，发到电脑上打开即可。' : '复制失败，请手动复制：' + text, ok ? 4600 : 8000);
+  return ok;
 }
-function copyDownloadLink(link){
-  var url = new URL(link.getAttribute('href'), location.href).href;
-  if (navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(url).then(function(){
-      showToast('电脑版下载链接已复制，发到电脑上打开即可。', 4600);
-    }).catch(function(){ fallbackCopy(url); });
+function copyDownloadLink(link, position){
+  var url = new URL(link.getAttribute('href'), location.href);
+  var currentParams = new URLSearchParams(location.search);
+  ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(key){
+    if (currentParams.get(key)) url.searchParams.set(key, currentParams.get(key));
+  });
+  if (currentParams.get('utm_source')){
+    var copyContent = currentParams.get('utm_content');
+    url.searchParams.set('utm_content', copyContent ? copyContent + '+mobile_copy' : 'mobile_copy');
   } else {
-    fallbackCopy(url);
+    url.searchParams.set('utm_source', 'fishcat_mobile_copy');
+    url.searchParams.set('utm_medium', 'cross_device');
+    url.searchParams.set('utm_campaign', 'p0_share');
   }
+  url = url.href;
+  if (navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(url).then(function(){
+      showToast('电脑版下载链接已复制，发到电脑上打开即可。', 4600);
+      trackP0('copy_download_link', { cta_position: position, copy_result: 'success' });
+      return true;
+    }).catch(function(){
+      var ok = fallbackCopy(url);
+      trackP0('copy_download_link', { cta_position: position, copy_result: ok ? 'fallback_success' : 'failed' });
+      return ok;
+    });
+  }
+  var ok = fallbackCopy(url);
+  trackP0('copy_download_link', { cta_position: position, copy_result: ok ? 'legacy_success' : 'failed' });
+  return Promise.resolve(ok);
+}
+function triggerNativeDownload(link){
+  var anchor = document.createElement('a');
+  anchor.href = link.href;
+  anchor.download = link.getAttribute('download') || '';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+function requestDownload(link, position){
+  var url = new URL(link.getAttribute('href'), location.href).href;
+  var filename = link.getAttribute('download') || 'FishCat-portable.exe';
+  showToast('正在准备下载，请稍候…', 2400);
+  fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then(function(response){
+    if (!response.ok){
+      var httpError = new Error('HTTP ' + response.status);
+      httpError.code = 'http_' + response.status;
+      throw httpError;
+    }
+    return response.blob();
+  }).then(function(blob){
+    if (!blob || !blob.size){
+      var emptyError = new Error('Empty download');
+      emptyError.code = 'empty_file';
+      throw emptyError;
+    }
+    var objectUrl = URL.createObjectURL(blob);
+    var anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(function(){ URL.revokeObjectURL(objectUrl); }, 10000);
+    trackP0('download_complete', { cta_position: position, download_mode: 'file', file_bytes: blob.size });
+    showToast('下载已开始，请留意浏览器下载栏。', 4200);
+  }).catch(function(error){
+    var errorCode = error && error.code ? error.code : (error && error.name ? String(error.name).toLowerCase() : 'network');
+    trackP0('download_failed', { cta_position: position, download_mode: 'file', error_code: errorCode, fallback_started: true });
+    triggerNativeDownload(link);
+    showToast('已改用浏览器直连下载，请查看下载栏。', 4800);
+  });
 }
 document.querySelectorAll('.js-download').forEach(function(link){
   link.addEventListener('click', function(event){
-    if (!landingMedia.matches) return;
+    var position = ctaPosition(link);
     event.preventDefault();
-    copyDownloadLink(link);
+    if (landingMedia.matches){
+      trackP0('download_click', { cta_position: position, download_mode: 'copy' });
+      copyDownloadLink(link, position);
+    } else {
+      trackP0('download_click', { cta_position: position, download_mode: 'file' });
+      requestDownload(link, position);
+    }
   });
 });
 document.getElementById('playBtn').addEventListener('click', startTrial);
