@@ -23,7 +23,8 @@ fishcat/
 | 桌面应用使用与构建说明 | [`desktop/README.md`](desktop/README.md) |
 | 网页体验页 | [`website/index.html`](website/index.html) |
 | Windows 便携版 | [`website/FishCat-portable.exe`](website/FishCat-portable.exe) |
-| 落地页与小红书营销方案 | [`docs/FishCat-落地页改造与小红书营销.md`](docs/FishCat-落地页改造与小红书营销.md) |
+| 落地页与小红书营销方案 | [docs/FishCat-落地页改造与小红书营销.md](docs/FishCat-落地页改造与小红书营销.md) |
+| P0 埋点、漏斗与回传说明 | [docs/analytics.md](docs/analytics.md) |
 | 桌面交互验收 | [`qa/desktop-app/`](qa/desktop-app/) |
 | 历史归档 | [`archive/`](archive/) |
 
@@ -66,6 +67,8 @@ desktop/src-tauri/target/release/bundle/
 
 ```powershell
 python -m http.server 8080 --directory website
+node qa/p0-analytics-audit.cjs
+node qa/p0-audit.cjs
 ```
 
 ## 整理说明
