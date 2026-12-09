@@ -4,19 +4,41 @@
 
 - 前端 P0 事件已经接入：`website/analytics.js` + `website/index.html`。
 - 所有事件会立即写入 `window.dataLayer`，便于本地 QA 和未来接 GTM。
-- GoatCounter 回传适配已完成，但 **尚未填写站点地址**；在配置前，生产页面只会把事件保留在当前页面内存中，不会到达后台。
+- GoatCounter 回传已经启用，生产页面会把普通访问和 P0 自定义事件发送到 `fishcat-moyumiao.goatcounter.com`。
+- 中文运营看板位于 `website/dashboard/`，线上地址为 <https://yanmingzhang2000.github.io/fishcat/dashboard/>。
 - P0 不创建 Cookie、不采集输入内容、不生成跨设备用户 ID。
 
-## 启用 GoatCounter 回传
+## GoatCounter 回传与中文运营看板
 
-在 `website/index.html` 的 `<head>` 中填写两项：
+前端配置位于 `website/index.html`：
 
 ```html
 <meta name="fishcat-analytics-provider" content="goatcounter">
-<meta name="fishcat-goatcounter-url" content="https://YOURCODE.goatcounter.com/count">
+<meta name="fishcat-goatcounter-url" content="https://fishcat-moyumiao.goatcounter.com/count">
+<meta name="fishcat-goatcounter-script" content="./goatcounter-count.js">
 ```
 
-`fishcat-goatcounter-script` 默认是 `https://gc.zgo.at/count.js`。如所在地访问不稳定，可换成自建 GoatCounter 的脚本地址。
+### GitHub Secret
+
+在 GitHub 仓库的 `Settings → Secrets and variables → Actions` 中创建：
+
+```text
+GOATCOUNTER_API_TOKEN
+```
+
+该 Token 仅由 `scripts/build-goatcounter-dashboard.mjs` 在 GitHub Actions 运行期间使用，用于读取 GoatCounter 聚合统计。**不要把 Token 写入源码、网页、截图或提交记录。**
+
+没有配置 Secret 时，部署流程不会失败：看板会发布等待状态，落地页照常上线。配置后可在 Actions 中手动运行一次 `Deploy FishCat Web`，随后看板每小时自动刷新。
+
+### 看板数据与刷新
+
+- 数据源：GoatCounter `/api/v0/stats/hits`
+- 生成文件：`website/dashboard/analytics-data.json`
+- 刷新频率：每小时一次，由 `.github/workflows/deploy.yml` 触发
+- 时间范围：今日、最近 7 天、最近 30 天
+- 时区：`Asia/Shanghai`
+- 页面公开可访问，但已设置 `noindex,nofollow`，不会主动进入搜索引擎索引
+- 快照超过 3 小时未更新时，看板会显示“数据可能已过期”
 
 GoatCounter 的普通页面访问由 `count.js` 自动记录；自定义事件通过 `goatcounter.count({ event: true })` 回传。GoatCounter 要求事件名不能以 `/` 开头，且自定义事件没有任意字段，因此事件名会同时编码 CTA、结果和来源上下文。事件名示例：
 
@@ -125,9 +147,10 @@ node qa/p0-audit.cjs
 
 ## 发布后检查
 
-1. 配好 GoatCounter 地址后，用带 UTM 的测试链接访问一次生产页。
-2. 后台确认出现一次页面访问和对应的自定义事件。
-3. 分别点击首屏、试玩、弹窗下载入口，确认 `cta_position` 可区分。
-4. 桌面端确认 `download_click` 与 `download_complete` 成对出现。
-5. 手机端确认出现 `copy_download_link`，且没有误记 Windows 下载完成。
-6. 上线 24 小时后导出一次数据，记录来源、试玩率、下载完成率和错误数作为基线。
+1. 配好 `GOATCOUNTER_API_TOKEN` 后，手动运行一次 `Deploy FishCat Web`，确认看板从“等待首次同步”变为“数据已同步”。
+2. 用带 UTM 的测试链接访问一次生产页。
+3. 后台和中文看板分别确认出现一次页面访问和对应的自定义事件。
+4. 分别点击首屏、试玩、弹窗下载入口，确认 `cta_position` 可区分。
+5. 桌面端确认 `download_click` 与 `download_complete` 成对出现。
+6. 手机端确认出现 `copy_download_link`，且没有误记 Windows 下载完成。
+7. 上线 24 小时后导出一次数据，记录来源、试玩率、下载完成率和错误数作为基线。

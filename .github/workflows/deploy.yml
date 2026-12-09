@@ -3,6 +3,8 @@ name: Deploy FishCat Web
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,15 +22,37 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
+      - name: Build analytics snapshot
+        id: analytics
+        continue-on-error: true
+        env:
+          GOATCOUNTER_API_TOKEN: ${{ secrets.GOATCOUNTER_API_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "${GOATCOUNTER_API_TOKEN:-}" ]; then
+            echo "::warning title=Analytics skipped::GOATCOUNTER_API_TOKEN is not configured. Deploying the dashboard in waiting state."
+            exit 0
+          fi
+          node scripts/build-goatcounter-dashboard.mjs
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./website
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#1b2a4a">
+  <title>运营看板｜摸鱼喵 FishCat</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="stylesheet" href="./dashboard.css">
+</head>
+<body>
+  <div class="page-glow page-glow-one" aria-hidden="true"></div>
+  <div class="page-glow page-glow-two" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="../">
+      <span class="brand-mark" aria-hidden="true">🐾</span>
+      <span class="brand-copy">
+        <strong>FishCat</strong>
+        <small>运营看板</small>
+      </span>
+    </a>
+    <div class="sync">
+      <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+      <span id="syncStatus">正在读取数据</span>
+      <span class="sync-divider" aria-hidden="true"></span>
+      <span id="syncTime">每小时自动更新</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">P0 转化概览</p>
+        <h1>先看结果，不猜感觉。</h1>
+        <p class="hero-copy">访问、试玩与下载结果集中在一页。这里的“完整取回”只代表文件已成功下载，不代表用户已经运行。</p>
+      </div>
+      <div class="range-switch" role="tablist" aria-label="统计时间范围">
+        <button type="button" class="range-button is-active" data-range="today" role="tab" aria-selected="true">今日</button>
+        <button type="button" class="range-button" data-range="7d" role="tab" aria-selected="false">7 天</button>
+        <button type="button" class="range-button" data-range="30d" role="tab" aria-selected="false">30 天</button>
+      </div>
+    </section>
+
+    <section class="notice" id="dataNotice" hidden>
+      <div class="notice-icon" aria-hidden="true">!</div>
+      <div>
+        <strong id="noticeTitle">统计数据尚未连接</strong>
+        <p id="noticeText">看板页面已部署，等待 GitHub Actions 获取 GoatCounter 数据。</p>
+      </div>
+    </section>
+
+    <section class="metric-grid" aria-label="核心指标">
+      <article class="metric-card metric-card-primary">
+        <div class="metric-head"><span>页面访问</span><span class="metric-icon">↗</span></div>
+        <strong class="metric-value" id="kpiPageviews">—</strong>
+        <p>GoatCounter 记录的访问次数</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-head"><span>开始试玩</span><span class="metric-icon">▶</span></div>
+        <strong class="metric-value" id="kpiTrialStart">—</strong>
+        <p>点击“先玩 30 秒”的次数</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-head"><span>完成 30 秒</span><span class="metric-icon">✓</span></div>
+        <strong class="metric-value" id="kpiTrialComplete">—</strong>
+        <p>倒计时完整走到 0 的次数</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-head"><span>下载点击</span><span class="metric-icon">↓</span></div>
+        <strong class="metric-value" id="kpiDownloadClick">—</strong>
+        <p>点击下载入口，不代表已下载</p>
+      </article>
+      <article class="metric-card">
+        <div class="metric-head"><span>完整取回</span><span class="metric-icon">◎</span></div>
+        <strong class="metric-value" id="kpiDownloadComplete">—</strong>
+        <p>浏览器完整拿到文件并触发保存</p>
+      </article>
+      <article class="metric-card metric-card-alert">
+        <div class="metric-head"><span>下载失败</span><span class="metric-icon">×</span></div>
+        <strong class="metric-value" id="kpiDownloadFailed">—</strong>
+        <p>预取失败并启用浏览器回退</p>
+      </article>
+    </section>
+
+    <div class="content-grid content-grid-wide">
+      <section class="panel funnel-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">核心漏斗</p>
+            <h2>从看到到拿到文件</h2>
+          </div>
+          <span class="panel-badge" id="rangeBadge">今日</span>
+        </div>
+
+        <div class="funnel">
+          <div class="funnel-row" data-step="pageviews">
+            <div class="funnel-label"><span>访问</span><strong id="funnelPageviews">—</strong></div>
+            <div class="funnel-track"><i id="barPageviews"></i></div>
+            <span class="funnel-rate" id="ratePageviews">100%</span>
+          </div>
+          <div class="funnel-row" data-step="trial_start">
+            <div class="funnel-label"><span>开始试玩</span><strong id="funnelTrialStart">—</strong></div>
+            <div class="funnel-track"><i id="barTrialStart"></i></div>
+            <span class="funnel-rate" id="rateTrialStart">—</span>
+          </div>
+          <div class="funnel-row" data-step="trial_complete_30s">
+            <div class="funnel-label"><span>完成 30 秒</span><strong id="funnelTrialComplete">—</strong></div>
+            <div class="funnel-track"><i id="barTrialComplete"></i></div>
+            <span class="funnel-rate" id="rateTrialComplete">—</span>
+          </div>
+          <div class="funnel-row" data-step="download_click">
+            <div class="funnel-label"><span>点击下载</span><strong id="funnelDownloadClick">—</strong></div>
+            <div class="funnel-track"><i id="barDownloadClick"></i></div>
+            <span class="funnel-rate" id="rateDownloadClick">—</span>
+          </div>
+          <div class="funnel-row" data-step="download_complete">
+            <div class="funnel-label"><span>完整取回</span><strong id="funnelDownloadComplete">—</strong></div>
+            <div class="funnel-track"><i id="barDownloadComplete"></i></div>
+            <span class="funnel-rate" id="rateDownloadComplete">—</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel rates-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">关键转化率</p>
+            <h2>哪一步在流失</h2>
+          </div>
+        </div>
+        <div class="rate-grid">
+          <article class="rate-card">
+            <span>试玩率</span>
+            <strong id="trialRate">—</strong>
+            <small>开始试玩 / 页面访问</small>
+          </article>
+          <article class="rate-card">
+            <span>试玩完成率</span>
+            <strong id="trialCompleteRate">—</strong>
+            <small>完成 30 秒 / 开始试玩</small>
+          </article>
+          <article class="rate-card">
+            <span>下载点击率</span>
+            <strong id="downloadClickRate">—</strong>
+            <small>下载点击 / 页面访问</small>
+          </article>
+          <article class="rate-card">
+            <span>下载完成率</span>
+            <strong id="downloadCompleteRate">—</strong>
+            <small>完整取回 / 下载点击</small>
+          </article>
+        </div>
+        <div class="health-strip">
+          <div><span>页面错误</span><strong id="healthPageErrors">—</strong></div>
+          <div><span>复制下载链接</span><strong id="healthCopyLinks">—</strong></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="content-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">来源</p>
+            <h2>事件来源分布</h2>
+          </div>
+          <span class="subtle-label">按 src 汇总</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>来源</th><th class="number">事件次数</th></tr></thead>
+            <tbody id="sourceRows"></tbody>
+          </table>
+          <p class="empty-row" id="sourceEmpty" hidden>当前范围还没有可归因的事件。</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">明细</p>
+            <h2>P0 事件</h2>
+          </div>
+          <span class="subtle-label">发生次数</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>事件</th><th class="number">次数</th></tr></thead>
+            <tbody id="eventRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel pages-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="panel-kicker">页面</p>
+          <h2>访问最多的页面</h2>
+        </div>
+        <span class="subtle-label">不含自定义事件</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>页面</th><th>标题</th><th class="number">访问</th></tr></thead>
+          <tbody id="pageRows"></tbody>
+        </table>
+        <p class="empty-row" id="pageEmpty" hidden>当前范围还没有页面访问数据。</p>
+      </div>
+    </section>
+
+    <section class="definition-panel">
+      <div>
+        <span class="definition-number">01</span>
+        <h3>访问</h3>
+        <p>页面被打开并成功发出 GoatCounter 请求的次数。</p>
+      </div>
+      <div>
+        <span class="definition-number">02</span>
+        <h3>下载点击</h3>
+        <p>只是点击了下载入口，不能直接当成下载人数。</p>
+      </div>
+      <div>
+        <span class="definition-number">03</span>
+        <h3>完整取回</h3>
+        <p>文件已经完整到达浏览器并触发保存，仍不代表用户已运行程序。</p>
+      </div>
+    </section>
+
+    <footer class="dashboard-footer">
+      <span>数据来源：GoatCounter · 时区：Asia/Shanghai</span>
+      <a href="https://fishcat-moyumiao.goatcounter.com/" target="_blank" rel="noreferrer">打开原始后台</a>
+    </footer>
+  </main>
+
+  <script src="./dashboard.js" defer></script>
+</body>
+</html>
