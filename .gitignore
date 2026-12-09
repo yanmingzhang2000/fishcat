@@ -18,3 +18,6 @@ desktop/src-tauri/gen/schemas/
 # Local visual QA browser profiles
 .chrome-shot-desktop/
 .chrome-shot-mobile/
+
+# Local analytics credentials
+analytics-credentials.local
