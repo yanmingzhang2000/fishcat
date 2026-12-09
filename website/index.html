@@ -65,7 +65,7 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 .bar-fill { height:100%; transition:width .4s; }
 #hungerFill { background:linear-gradient(90deg,#ff9f43,#ffd76e); }
 #moodFill { background:linear-gradient(90deg,#ff6b9d,#ffa8c9); }
-#backBtn { margin-top:8px; font-size:12px; color:#8fd0ff; cursor:pointer; display:none; }
+#backBtn { margin-top:8px; font-size:12px; color:#8fd0ff; cursor:pointer; }
 #companionLine { margin-top:7px; color:#8fd0ff; font-size:11px; line-height:1.5; }
 #unlockLine { margin-top:3px; color:#ffd76e; font-size:10px; line-height:1.5; opacity:.9; }
 #relationBook { margin-top:7px; padding:7px 8px; color:#dfe6ff; background:rgba(43,58,107,.5); border:1px solid #3c4a78; border-radius:7px; font-size:10px; }
@@ -344,7 +344,7 @@ body::before { content:''; position:fixed; inset:0; z-index:1; pointer-events:no
 .hud-help-row:first-child { padding-top:2px; border-top:0; }
 .hud-help-row b { color:#cbd5e9; font-size:9px; font-weight:700; }
 .hud-help-row span { color:#8290b1; }
-#backBtn { display:none; width:calc(100% - 32px); margin:0 16px 13px; padding:10px 0; color:#f0c96f; background:transparent;
+#backBtn { display:block; width:calc(100% - 32px); margin:0 16px 13px; padding:10px 0; color:#f0c96f; background:transparent;
   border:0; border-top:1px solid rgba(168,184,222,.1); font:inherit; font-size:10px; text-align:left; cursor:pointer; }
 .hud-stat.is-changed .hud-stat-value { animation:hudValuePulse .42s ease; }
 #hud.just-unlocked .hud-next-mark { animation:hudUnlock .8s ease; }
@@ -519,7 +519,7 @@ body.is-playing #playUi { display:flex; }
     </button>
     <details id="relationBook"><summary><span class="hud-row-icon relation" aria-hidden="true"></span><span class="hud-row-copy"><b>关系动作</b><small id="relationCount">已解锁 1/10</small></span><span class="hud-row-arrow" aria-hidden="true"></span></summary><div id="relationList"></div></details>
     <details id="hudHelp"><summary><span class="hud-row-icon help" aria-hidden="true">?</span><span class="hud-row-copy"><b>怎么互动？</b><small>摸摸、拖拽和右键</small></span><span class="hud-row-arrow" aria-hidden="true"></span></summary><div id="tip"><div class="hud-help-row"><b>摸摸</b><span>按住轻轻晃动；拖远可以给我挪窝</span></div><div class="hud-help-row"><b>招呼</b><span>单击戳一下；右键打开四种互动</span></div><div class="hud-help-row"><b>陪伴</b><span>在页面里打字，我会凑过来看看</span></div></div></details>
-    <button id="backBtn" type="button">把猫叫回来</button>
+    <button id="backBtn" type="button">躲起来</button>
   </div>
 </details>
 <div id="bar">
@@ -1334,7 +1334,7 @@ function reactFromMenu(kind){
   spawnParticle(cat.x+(Math.random()*50-25),cat.y-112,kind==='wand'?'★':(kind==='paw'?'!':'♥'));
 }
 function playCatMenuAction(action){
-  if(action==='hide'){ hidden=true; cat.x=-200; document.getElementById('backBtn').style.display='block'; return; }
+  if(action==='hide'){ setCatHidden(true); return; }
   if(wandPlay.active){ say('先等我把这根抓住嘛',1000); return; }
   if(action==='feed'){ feed(); return; }
   if(action==='dance'){ dance(); return; }
@@ -1353,11 +1353,15 @@ catMenu.addEventListener('click', function(e){
 addEventListener('pointerdown', function(e){
   if(catMenu.style.display==='block' && !catMenu.contains(e.target)) catMenu.style.display='none';
 }, true);
+window.__setCatHidden = setCatHidden; // QA hook
+function setCatHidden(v){
+  hidden = v;
+  if(v){ cat.x = -200; } else { cat.x = Math.round(innerWidth*0.5); }
+  document.getElementById('backBtn').textContent = v ? '把猫叫回来' : '躲起来';
+}
 document.getElementById('backBtn').addEventListener('click', function(){
-  hidden = false;
-  cat.x = Math.round(innerWidth*0.5);
-  document.getElementById('backBtn').style.display='none';
-  say('我回来啦！');
+  if(hidden){ setCatHidden(false); say('我回来啦！'); }
+  else { setCatHidden(true); }
 });
 
 // 按钮
