@@ -1,5 +1,5 @@
 {
-  "testedAt": "2026-12-09T04:23:12.532Z",
+  "testedAt": "2026-12-09T06:13:54.318Z",
   "checks": {
     "desktop": {
       "pageView": {
@@ -330,7 +330,7 @@
       "copy_download_link",
       "page_error"
     ],
-    "externalCollectorConfigured": false,
+    "externalCollectorConfigured": true,
     "providerAdapterVerified": true
   }
 }

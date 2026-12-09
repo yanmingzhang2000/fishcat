@@ -1,5 +1,5 @@
 {
-  "testedAt": "2026-12-09T03:35:26.135Z",
+  "testedAt": "2026-12-09T06:13:53.992Z",
   "checks": {
     "desktop": {
       "h1Text": "你一敲键盘，它就探出头。",
@@ -68,10 +68,10 @@
       ],
       "hudOpen": false,
       "hudRect": {
-        "width": 156,
+        "width": 158,
         "height": 44,
         "left": 18,
-        "right": 174,
+        "right": 176,
         "top": 18,
         "bottom": 62
       },
@@ -166,9 +166,9 @@
       ],
       "hudOpen": false,
       "hudRect": {
-        "width": 79,
+        "width": 78,
         "height": 38,
-        "left": 301,
+        "left": 302,
         "right": 380,
         "top": 10,
         "bottom": 48
@@ -197,9 +197,9 @@
           "right": 281
         },
         "hudRect": {
-          "width": 79,
+          "width": 78,
           "height": 38,
-          "left": 301,
+          "left": 302,
           "right": 380
         },
         "toastVisible": false
@@ -207,13 +207,13 @@
       "dialog": {
         "open": true,
         "clientHeight": 758,
-        "scrollHeight": 803,
+        "scrollHeight": 824,
         "scrollTop": 0,
         "overflowY": "auto",
         "canScroll": true
       },
       "dialogAfterScroll": {
-        "scrollTop": 45,
+        "scrollTop": 66,
         "atBottom": true
       },
       "errors": []
@@ -285,9 +285,9 @@
       ],
       "hudOpen": false,
       "hudRect": {
-        "width": 79,
+        "width": 78,
         "height": 38,
-        "left": 286,
+        "left": 287,
         "right": 365,
         "top": 10,
         "bottom": 48
@@ -367,10 +367,10 @@
       ],
       "hudOpen": false,
       "hudRect": {
-        "width": 156,
+        "width": 158,
         "height": 44,
         "left": 18,
-        "right": 174,
+        "right": 176,
         "top": 18,
         "bottom": 62
       },
