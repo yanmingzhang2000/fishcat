@@ -1,0 +1,404 @@
+{
+  "testedAt": "2026-12-09T03:35:26.135Z",
+  "checks": {
+    "desktop": {
+      "h1Text": "你一敲键盘，它就探出头。",
+      "h1Lines": [
+        {
+          "text": "你一敲键盘，",
+          "rect": {
+            "width": 375,
+            "height": 85,
+            "left": 345,
+            "right": 720,
+            "top": 67,
+            "bottom": 152
+          }
+        },
+        {
+          "text": "它就探出头。",
+          "rect": {
+            "width": 375,
+            "height": 85,
+            "left": 720,
+            "right": 1095,
+            "top": 67,
+            "bottom": 152
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 750,
+        "height": 69,
+        "left": 345,
+        "right": 1095,
+        "top": 75,
+        "bottom": 144
+      },
+      "h1Font": "64px",
+      "h1LineHeight": "69.12px",
+      "ledeFont": "16px",
+      "trustFont": "11px",
+      "trustHeight": 23,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 132,
+            "height": 48,
+            "left": 538,
+            "right": 669,
+            "top": 207,
+            "bottom": 255
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "下载 Windows 版 · 5.4 MB",
+          "rect": {
+            "width": 221,
+            "height": 48,
+            "left": 681,
+            "right": 902,
+            "top": 207,
+            "bottom": 255
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 156,
+        "height": 44,
+        "left": 18,
+        "right": 174,
+        "top": 18,
+        "bottom": 62
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyClass": "",
+      "status": 200,
+      "trial": {
+        "playing": true,
+        "heroOpacity": "0",
+        "trialDisplay": "flex",
+        "barDisplay": "flex",
+        "trialText": "试玩中 · 29 秒",
+        "bubbleText": "试玩中 · 29 秒\n返回介绍\n下载电脑版",
+        "toastVisible": false
+      },
+      "dialog": {
+        "open": true,
+        "scrollHeight": 552,
+        "clientHeight": 552,
+        "overflowY": "auto"
+      },
+      "errors": []
+    },
+    "mobile": {
+      "h1Text": "你一敲键盘，它就探出头。",
+      "h1Lines": [
+        {
+          "text": "你一敲键盘，",
+          "rect": {
+            "width": 203,
+            "height": 39,
+            "left": 94,
+            "right": 296,
+            "top": 101,
+            "bottom": 140
+          }
+        },
+        {
+          "text": "它就探出头。",
+          "rect": {
+            "width": 203,
+            "height": 39,
+            "left": 94,
+            "right": 296,
+            "top": 140,
+            "bottom": 179
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 203,
+        "height": 78,
+        "left": 94,
+        "right": 296,
+        "top": 101,
+        "bottom": 179
+      },
+      "h1Font": "34.71px",
+      "h1LineHeight": "39.2223px",
+      "ledeFont": "13px",
+      "trustFont": "10px",
+      "trustHeight": 22,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 173,
+            "height": 48,
+            "left": 18,
+            "right": 191,
+            "top": 250,
+            "bottom": 298
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "复制电脑下载链接",
+          "rect": {
+            "width": 173,
+            "height": 48,
+            "left": 199,
+            "right": 372,
+            "top": 250,
+            "bottom": 298
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 79,
+        "height": 38,
+        "left": 301,
+        "right": 380,
+        "top": 10,
+        "bottom": 48
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "bodyClass": "",
+      "status": 200,
+      "copyDownload": {
+        "downloads": 0,
+        "toast": "电脑版下载链接已复制，发到电脑上打开即可。",
+        "toastVisible": true
+      },
+      "trial": {
+        "playing": true,
+        "buttonText": "返回",
+        "downloadText": "下载",
+        "barDisplay": "none",
+        "trialRect": {
+          "width": 172,
+          "height": 46,
+          "left": 109,
+          "right": 281
+        },
+        "hudRect": {
+          "width": 79,
+          "height": 38,
+          "left": 301,
+          "right": 380
+        },
+        "toastVisible": false
+      },
+      "dialog": {
+        "open": true,
+        "clientHeight": 758,
+        "scrollHeight": 803,
+        "scrollTop": 0,
+        "overflowY": "auto",
+        "canScroll": true
+      },
+      "dialogAfterScroll": {
+        "scrollTop": 45,
+        "atBottom": true
+      },
+      "errors": []
+    },
+    "mobile375": {
+      "h1Text": "你一敲键盘，它就探出头。",
+      "h1Lines": [
+        {
+          "text": "你一敲键盘，",
+          "rect": {
+            "width": 195,
+            "height": 38,
+            "left": 90,
+            "right": 285,
+            "top": 101,
+            "bottom": 139
+          }
+        },
+        {
+          "text": "它就探出头。",
+          "rect": {
+            "width": 195,
+            "height": 38,
+            "left": 90,
+            "right": 285,
+            "top": 139,
+            "bottom": 176
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 195,
+        "height": 75,
+        "left": 90,
+        "right": 285,
+        "top": 101,
+        "bottom": 176
+      },
+      "h1Font": "33.375px",
+      "h1LineHeight": "37.7137px",
+      "ledeFont": "13px",
+      "trustFont": "10px",
+      "trustHeight": 22,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 166,
+            "height": 48,
+            "left": 18,
+            "right": 184,
+            "top": 247,
+            "bottom": 295
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "复制电脑下载链接",
+          "rect": {
+            "width": 166,
+            "height": 48,
+            "left": 192,
+            "right": 357,
+            "top": 247,
+            "bottom": 295
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 79,
+        "height": 38,
+        "left": 286,
+        "right": 365,
+        "top": 10,
+        "bottom": 48
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "bodyClass": "",
+      "errors": []
+    },
+    "tablet768": {
+      "h1Text": "你一敲键盘，它就探出头。",
+      "h1Lines": [
+        {
+          "text": "你一敲键盘，",
+          "rect": {
+            "width": 219,
+            "height": 51,
+            "left": 165,
+            "right": 384,
+            "top": 70,
+            "bottom": 121
+          }
+        },
+        {
+          "text": "它就探出头。",
+          "rect": {
+            "width": 219,
+            "height": 51,
+            "left": 384,
+            "right": 603,
+            "top": 70,
+            "bottom": 121
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 438,
+        "height": 41,
+        "left": 165,
+        "right": 603,
+        "top": 75,
+        "bottom": 116
+      },
+      "h1Font": "38px",
+      "h1LineHeight": "41.04px",
+      "ledeFont": "16px",
+      "trustFont": "11px",
+      "trustHeight": 23,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 132,
+            "height": 48,
+            "left": 202,
+            "right": 333,
+            "top": 179,
+            "bottom": 227
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "下载 Windows 版 · 5.4 MB",
+          "rect": {
+            "width": 221,
+            "height": 48,
+            "left": 345,
+            "right": 566,
+            "top": 179,
+            "bottom": 227
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 156,
+        "height": 44,
+        "left": 18,
+        "right": 174,
+        "top": 18,
+        "bottom": 62
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "bodyClass": "",
+      "errors": []
+    },
+    "ogImage": {
+      "width": 1200,
+      "height": 630,
+      "path": "website/og-image.png",
+      "errors": []
+    }
+  },
+  "screenshots": [
+    "qa/landing-p0-desktop-1440x900.png",
+    "qa/landing-p0-desktop-trial.png",
+    "qa/landing-p0-download-info.png",
+    "qa/landing-p0-mobile-390x844.png",
+    "qa/landing-p0-mobile-trial.png",
+    "qa/landing-p0-mobile-download-info.png",
+    "qa/landing-p0-mobile-download-info-bottom.png",
+    "qa/landing-p0-mobile-375x812.png",
+    "qa/landing-p0-tablet-768x1024.png",
+    "website/og-image.png"
+  ]
+}

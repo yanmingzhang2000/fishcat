@@ -1,0 +1,128 @@
+{
+  "catHover": {
+    "attempt": 2,
+    "point": {
+      "x": 1415.1074045410198,
+      "y": 598.4219342582546,
+      "zone": "head",
+      "cat": {
+        "x": 1424.1074045410198,
+        "y": 663.6719342582546,
+        "pose": "sit"
+      }
+    },
+    "state": {
+      "clickThroughEnabled": false,
+      "overCatNow": true,
+      "cursor": "none",
+      "lastMouse": {
+        "x": 1415.107421875,
+        "y": 598.4219970703125
+      },
+      "zone": "head",
+      "cat": {
+        "x": 1424.1074045410198,
+        "y": 663.6719342582546,
+        "pose": "sit"
+      }
+    }
+  },
+  "blank": {
+    "x": 20,
+    "y": 20,
+    "zone": ""
+  },
+  "beforeBlankMenu": {
+    "display": "none",
+    "clickThroughEnabled": true,
+    "overCatNow": false
+  },
+  "afterBlankRightClick": {
+    "display": "none",
+    "visibility": "",
+    "uiPinned": false,
+    "clickThroughEnabled": true,
+    "overCatNow": false
+  },
+  "edgeResults": [
+    {
+      "name": "top-left",
+      "left": 12,
+      "top": 12,
+      "right": 278,
+      "bottom": 225.6666717529297,
+      "width": 266,
+      "height": 213.6666717529297,
+      "inside": true,
+      "clickThroughEnabled": false,
+      "uiPinned": true
+    },
+    {
+      "name": "top-right",
+      "left": 3136,
+      "top": 12,
+      "right": 3402,
+      "bottom": 225.6666717529297,
+      "width": 266,
+      "height": 213.6666717529297,
+      "inside": true,
+      "clickThroughEnabled": false,
+      "uiPinned": true
+    },
+    {
+      "name": "bottom-left",
+      "left": 12,
+      "top": 841,
+      "right": 278,
+      "bottom": 1054.6666717529297,
+      "width": 266,
+      "height": 213.6666717529297,
+      "inside": true,
+      "clickThroughEnabled": false,
+      "uiPinned": true
+    },
+    {
+      "name": "bottom-right",
+      "left": 3136,
+      "top": 841,
+      "right": 3402,
+      "bottom": 1054.6666717529297,
+      "width": 266,
+      "height": 213.6666717529297,
+      "inside": true,
+      "clickThroughEnabled": false,
+      "uiPinned": true
+    }
+  ],
+  "final": {
+    "cat": {
+      "x": 1424.1074045410198,
+      "y": 663.6719342582546,
+      "pose": "sit"
+    },
+    "wand": {
+      "active": false,
+      "endAt": 0
+    },
+    "menu": {
+      "display": "none"
+    },
+    "clickThroughEnabled": true,
+    "uiPinned": false,
+    "overCatNow": false,
+    "stats": {
+      "hunger": 38.99205055554462,
+      "mood": 99.62785486155417
+    },
+    "errors": []
+  },
+  "checks": {
+    "catHoverDisablesClickThrough": true,
+    "blankEnablesClickThrough": true,
+    "blankRightClickDoesNotOpenMenu": true,
+    "edgeMenusStayInViewport": true,
+    "finalInertState": true,
+    "noRuntimeErrors": true
+  },
+  "runtimeErrorEvents": []
+}

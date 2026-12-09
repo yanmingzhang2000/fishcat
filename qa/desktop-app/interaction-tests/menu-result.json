@@ -1,0 +1,148 @@
+{
+  "initial": {
+    "anchor": {
+      "x": 497.18915649414566,
+      "y": 760.4219342582546
+    },
+    "zone": "head",
+    "viewport": [
+      3414,
+      1067
+    ],
+    "cat": {
+      "x": 488.18915649414566,
+      "y": 825.6719342582546,
+      "pose": "sit"
+    },
+    "menuDisplay": "",
+    "clickThroughEnabled": true,
+    "overCatNow": false
+  },
+  "onCat": {
+    "clickThroughEnabled": true,
+    "overCatNow": false,
+    "cursor": "default",
+    "zone": ""
+  },
+  "menu": {
+    "display": "block",
+    "visibility": "visible",
+    "page": 0,
+    "rect": {
+      "left": 507,
+      "top": 770,
+      "right": 773,
+      "bottom": 983.6666717529297,
+      "width": 266,
+      "height": 213.6666717529297
+    },
+    "insideViewport": true,
+    "actions": [
+      {
+        "action": "head",
+        "page": null,
+        "text": "摸头"
+      },
+      {
+        "action": "chin",
+        "page": null,
+        "text": "挠下巴"
+      },
+      {
+        "action": "brush",
+        "page": null,
+        "text": "顺毛"
+      },
+      {
+        "action": "paw",
+        "page": null,
+        "text": "捏爪爪"
+      },
+      {
+        "action": "wand",
+        "page": null,
+        "text": "逗猫棒"
+      },
+      {
+        "action": null,
+        "page": "1",
+        "text": "再玩会儿›"
+      },
+      {
+        "action": "hide",
+        "page": null,
+        "text": "躲起来"
+      }
+    ],
+    "clickThroughEnabled": false,
+    "uiPinned": true,
+    "overCatNow": true
+  },
+  "page2": {
+    "page": 1,
+    "display": "block",
+    "actions": [
+      {
+        "action": "feed",
+        "page": null,
+        "text": "投喂"
+      },
+      {
+        "action": "dance",
+        "page": null,
+        "text": "跳舞"
+      },
+      {
+        "action": "sleep",
+        "page": null,
+        "text": "睡觉"
+      },
+      {
+        "action": "highfive",
+        "page": null,
+        "text": "击掌"
+      },
+      {
+        "action": "stretch",
+        "page": null,
+        "text": "伸懒腰"
+      },
+      {
+        "action": "spin",
+        "page": null,
+        "text": "转圈"
+      },
+      {
+        "action": null,
+        "page": "0",
+        "text": "‹返回"
+      },
+      {
+        "action": "hide",
+        "page": null,
+        "text": "躲起来"
+      }
+    ],
+    "clickThroughEnabled": false
+  },
+  "closed": {
+    "display": "none",
+    "visibility": "",
+    "uiPinned": false,
+    "clickThroughEnabled": false,
+    "overCatNow": true
+  },
+  "blank": {
+    "x": 20,
+    "y": 20,
+    "zone": ""
+  },
+  "blankState": {
+    "clickThroughEnabled": true,
+    "overCatNow": false,
+    "cursor": "default",
+    "zone": ""
+  },
+  "runtimeErrors": [],
+  "pageErrors": []
+}

@@ -1,0 +1,45 @@
+{
+  "hit": {
+    "x": 650,
+    "y": 610
+  },
+  "hand": {
+    "resources": [
+      {
+        "name": "http://127.0.0.1:8080/assets/pixel-hand-open.png?v=20261209-approved1",
+        "transferSize": 368677,
+        "duration": 10.400000005960464
+      },
+      {
+        "name": "http://127.0.0.1:8080/assets/pixel-hand-open-mirror.png?v=20261209-approved1",
+        "transferSize": 376636,
+        "duration": 11.199999995529652
+      }
+    ],
+    "cursorWhenOverCat": "none"
+  },
+  "menu": {
+    "display": "block",
+    "labels": [
+      "摸头",
+      "挠下巴",
+      "顺毛",
+      "捏爪爪",
+      "躲起来"
+    ],
+    "actions": [
+      "摸头",
+      "挠下巴",
+      "顺毛",
+      "捏爪爪"
+    ],
+    "columns": "66.6562px 66.6719px 66.6562px",
+    "hasWand": false,
+    "hasMore": false
+  },
+  "errors": [],
+  "screenshots": [
+    "qa/landing-p0-hand-white.png",
+    "qa/landing-p0-core-menu.png"
+  ]
+}

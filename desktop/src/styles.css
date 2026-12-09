@@ -1,0 +1,149 @@
+:root { --cat-bg: #fff3dd; --cat-accent: #e08a2e; --cat-hover: #f5a742; --cat-text: #5c3a12; }
+* { margin:0; padding:0; }
+html, body { background: transparent; overflow: hidden; width: 100%; height: 100%; user-select: none; }
+#scene { position: fixed; inset: 0; }
+
+#dbg { position: fixed; top: 4px; right: 8px; z-index: 99; font: 11px monospace; color: #0f0; text-shadow: 0 0 2px #000; pointer-events: none; }
+#catmenu {
+  position: fixed; z-index: 999; display: none; width: 240px;
+  padding: 11px; color: var(--cat-text); background: var(--cat-bg);
+  border: 2px solid var(--cat-accent); border-radius: 15px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.3), 0 2px 0 rgba(255,255,255,.7) inset;
+  font-family: "Microsoft YaHei", sans-serif;
+}
+#catmenu::before {
+  content: ''; position: absolute; inset: 4px; pointer-events: none;
+  border: 1px solid rgba(255,255,255,.46); border-radius: 10px;
+}
+#catmenu .cm-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding: 2px 3px 9px; }
+#catmenu .cm-head > div { display: grid; gap: 1px; }
+#catmenu .cm-kicker { color: var(--cat-accent); font-size: 9px; font-weight: 700; letter-spacing: 1.3px; }
+#catmenu .cm-head b { font-size: 17px; letter-spacing: .5px; }
+#catmenu .cm-count { color: var(--cat-text); opacity: .48; font-size: 10px; padding-bottom: 2px; }
+#catmenu .cm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+#catmenu button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#catmenu .cm-key {
+  min-height: 46px; padding: 6px 3px; color: var(--cat-text);
+  background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.36));
+  border: 1px solid color-mix(in srgb, var(--cat-accent) 64%, transparent);
+  border-radius: 9px; box-shadow: 0 2px 0 rgba(0,0,0,.12), 0 1px 0 rgba(255,255,255,.9) inset;
+  font-size: 12px; font-weight: 600; transition: transform .08s, background .12s, color .12s;
+}
+#catmenu .cm-key.play { background: linear-gradient(180deg, rgba(255,255,255,.9), color-mix(in srgb, var(--cat-hover) 20%, white)); }
+#catmenu .cm-key:hover, #catmenu .cm-key:focus-visible {
+  color: #fff; background: var(--cat-accent); outline: none;
+  text-shadow: 0 1px 1px rgba(0,0,0,.25); transform: translateY(-1px);
+}
+#catmenu .cm-key:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.14) inset; }
+#catmenu .cm-key.cm-next {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  color: #fff; background: var(--cat-accent); border-color: var(--cat-accent);
+}
+#catmenu .cm-key.cm-next b { font-size: 17px; line-height: 1; }
+#catmenu .cm-foot { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 8px; }
+#catmenu .cm-foot.has-back { grid-template-columns: 1fr 82px; }
+#catmenu .cm-foot button { min-height: 34px; border-radius: 9px; font-size: 12px; }
+#catmenu .cm-back {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  color: var(--cat-text); background: rgba(255,255,255,.46); border: 1px solid rgba(0,0,0,.12);
+  box-shadow: 0 2px 0 rgba(0,0,0,.14);
+}
+#catmenu .cm-back b { font-size: 18px; line-height: 1; }
+#catmenu .cm-back:hover { background: rgba(255,255,255,.76); }
+#catmenu .cm-hide {
+  color: var(--cat-text); background: transparent; border: 1px solid rgba(0,0,0,.16); opacity: .76;
+}
+#catmenu .cm-hide:hover { opacity: 1; background: rgba(0,0,0,.06); }
+
+#catcard {
+  position: fixed; z-index: 600; display: none; width: 312px;
+  max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box;
+  padding: 14px; color: var(--cat-text); background: var(--cat-bg);
+  border: 2px solid var(--cat-accent); border-radius: 15px;
+  box-shadow: 0 12px 34px rgba(0,0,0,.32); font: 13px/1.45 "Microsoft YaHei", sans-serif;
+  scrollbar-width: thin; scrollbar-color: var(--cat-accent) transparent;
+}
+#catcard::-webkit-scrollbar { width: 6px; }
+#catcard::-webkit-scrollbar-thumb { background: var(--cat-accent); border-radius: 8px; }
+#catcard .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#catcard .card-kicker { display: block; color: var(--cat-accent); font-size: 9px; font-weight: 700; letter-spacing: 1.2px; margin-bottom: 1px; }
+#catcard h3 { color: var(--cat-text); font-size: 18px; line-height: 1.2; }
+#catcard .card-close {
+  width: 26px; height: 26px; padding: 0; color: var(--cat-text); background: rgba(255,255,255,.45);
+  border: 1px solid rgba(0,0,0,.12); border-radius: 8px; font-size: 18px; line-height: 22px; cursor: pointer;
+}
+#catcard .card-close:hover { color: #fff; background: var(--cat-accent); }
+#catcard .card-hello {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  margin: 12px 0 10px; padding: 9px 10px; border-radius: 9px;
+  background: color-mix(in srgb, var(--cat-accent) 12%, transparent);
+}
+#catcard .card-hello b { font-size: 13px; }
+#catcard .card-hello span { font-size: 11px; opacity: .72; white-space: nowrap; }
+#catcard .card-hello strong { color: var(--cat-accent); font-weight: 700; }
+#catcard .sp-row { margin: 9px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#catcard .card-section { margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(0,0,0,.1); }
+#catcard .card-section-title { margin-bottom: 7px; color: var(--cat-accent); font-size: 10px; font-weight: 700; letter-spacing: .8px; }
+#freqSeg { display: flex; gap: 4px; }
+#sizeSeg, #freqSeg { display: flex; gap: 4px; margin-left: auto; }
+#sizeSeg .opt, #freqSeg .opt {
+  padding: 4px 9px; border: 1px solid var(--cat-accent); border-radius: 7px;
+  cursor: pointer; font-size: 11px; color: var(--cat-text); background: rgba(255,255,255,.32);
+}
+#sizeSeg .opt:hover, #freqSeg .opt:hover { background: rgba(255,255,255,.68); }
+#sizeSeg .opt.on, #freqSeg .opt.on { background: var(--cat-accent); color: #fff; }
+#freqSeg .opt.on { background: var(--cat-accent); color: #fff; }
+#catcard .sp-hint { font-size: 11px; color: var(--cat-text); opacity: .7; margin: 8px 0; }
+#setClose { background: var(--cat-accent); color: #fff; border: 1px solid var(--cat-accent); border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 12px; }
+#catcard .sp-status { display: grid; gap: 5px; padding: 9px 10px; background: rgba(255,255,255,.42); border-radius: 9px; }
+#catcard .sp-status div { display: flex; justify-content: space-between; gap: 12px; }
+#catcard .sp-status span { opacity: .68; }
+#catcard .sp-status b { font-weight: 600; text-align: right; }
+#catcard .sp-meter { height: 5px; margin: 7px 1px 10px; overflow: hidden; background: rgba(0,0,0,.12); border-radius: 4px; }
+#catcard .sp-meter i { display: block; width: 0; height: 100%; background: var(--cat-accent); border-radius: 4px; transition: width .25s; }
+#catcard .sp-vitals { margin: 7px 0; font-size: 12px; opacity: .78; }
+#catcard .sp-book, #catcard .card-settings { margin: 8px 0; padding: 8px 9px; border-radius: 9px; background: rgba(255,255,255,.34); font-size: 11px; }
+#catcard details > summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; opacity: .94; }
+#catcard details > summary::-webkit-details-marker { display: none; }
+#catcard details > summary::before { content: '▸'; color: var(--cat-accent); }
+#catcard details[open] > summary::before { content: '▾'; }
+#catcard details > summary span { flex: 1; }
+#catcard details > summary b { font-weight: 600; text-align: right; }
+#catcard .sp-book-list { display: grid; gap: 4px; margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(0,0,0,.1); max-height: 220px; overflow: auto; }
+#catcard .sp-book-item { padding: 4px 0 5px; opacity: .55; }
+#catcard .sp-book-item.on { opacity: .95; }
+#catcard .sp-book-main { display: flex; justify-content: space-between; gap: 8px; }
+#catcard .sp-book-main b { color: var(--cat-accent); font-weight: 600; white-space: nowrap; }
+#catcard .sp-book-item small { display: block; margin-top: 2px; line-height: 1.35; opacity: .72; }
+#catcard .skin-select {
+  flex: 1; min-width: 0; margin-left: auto; padding: 4px 6px; color: var(--cat-text);
+  background: rgba(255,255,255,.55); border: 1px solid var(--cat-accent); border-radius: 7px; font: inherit; font-size: 11px;
+}
+#catcard .card-settings .sp-row:first-of-type { margin-top: 10px; }
+#catcard .card-settings label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#catcard .card-footer { display: flex; gap: 7px; margin-top: 12px; }
+#catcard .card-footer button { flex: 1; padding: 7px 8px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 11px; }
+#catcard .card-done { color: #fff; background: var(--cat-accent); border: 1px solid var(--cat-accent); }
+#catcard .card-done:hover { filter: brightness(1.06); }
+#catcard .card-quit { color: var(--cat-text); background: transparent; border: 1px solid rgba(0,0,0,.14); opacity: .66; }
+#catcard .card-quit:hover { opacity: 1; background: rgba(0,0,0,.05); }
+
+/* 首次使用引导 */
+#onboarding {
+  position: fixed; z-index: 800; display: none; width: 252px;
+  padding: 12px 14px 11px; background: var(--cat-bg); color: var(--cat-text);
+  border: 2px solid var(--cat-accent); border-radius: 11px;
+  box-shadow: 0 8px 26px rgba(0,0,0,.38); font-size: 12px;
+}
+#onboarding .ob-kicker { display: flex; justify-content: space-between; gap: 8px; color: var(--cat-accent); font-size: 10px; letter-spacing: .3px; margin-bottom: 5px; }
+#onboarding .ob-title { font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+#onboarding .ob-body { line-height: 1.6; min-height: 38px; opacity: .88; }
+#onboarding .ob-dots { display: flex; gap: 5px; margin: 9px 0; }
+#onboarding .ob-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.16); }
+#onboarding .ob-dot.on { background: var(--cat-accent); }
+#onboarding .ob-actions { display: flex; justify-content: flex-end; gap: 8px; }
+#onboarding button { border: 1px solid var(--cat-accent); border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 11px; cursor: pointer; }
+#onboarding #obSkip { color: var(--cat-text); background: transparent; }
+#onboarding #obNext { color: #fff; background: var(--cat-accent); }
+#catcard .sp-action { width: 100%; padding: 7px 10px; color: var(--cat-text); background: rgba(255,255,255,.55); border: 1px solid var(--cat-accent); border-radius: 8px; cursor: pointer; font: inherit; font-size: 11px; }
+#catcard .sp-action:hover { color: #fff; background: var(--cat-hover); }

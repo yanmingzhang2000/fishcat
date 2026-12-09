@@ -1,0 +1,20 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop/.idea/
+desktop/.vscode/*
+!desktop/.vscode/extensions.json
+*.suo
+*.sw?
+
+# Desktop app dependencies and build outputs
+desktop/node_modules/
+desktop/dist/
+desktop/dist-ssr/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/schemas/
+*.log
+*.local
+# Local visual QA browser profiles
+.chrome-shot-desktop/
+.chrome-shot-mobile/

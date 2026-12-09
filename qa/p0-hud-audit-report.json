@@ -1,0 +1,1009 @@
+{
+  "testedAt": "2026-12-09T04:02:28.806Z",
+  "desktop": {
+    "status": 200,
+    "collapsed": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "hudOpen": false,
+      "hud": {
+        "x": 18,
+        "y": 18,
+        "width": 158,
+        "height": 44,
+        "right": 176,
+        "bottom": 62
+      },
+      "summary": {
+        "x": 18,
+        "y": 18,
+        "width": 158,
+        "height": 44,
+        "right": 176,
+        "bottom": 62
+      },
+      "body": {
+        "x": 18,
+        "y": 62,
+        "width": 158,
+        "height": 481,
+        "right": 176,
+        "bottom": 543,
+        "clientHeight": 481,
+        "scrollHeight": 481,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 18,
+        "y": 449,
+        "width": 158,
+        "height": 45,
+        "right": 176,
+        "bottom": 494,
+        "open": false
+      },
+      "help": {
+        "x": 18,
+        "y": 494,
+        "width": 158,
+        "height": 49,
+        "right": 176,
+        "bottom": 543,
+        "open": false
+      },
+      "relationList": {
+        "x": 34,
+        "y": 494,
+        "width": 126,
+        "height": 190,
+        "right": 160,
+        "bottom": 684
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "expanded": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 18,
+        "y": 18,
+        "width": 332,
+        "height": 485,
+        "right": 350,
+        "bottom": 503
+      },
+      "summary": {
+        "x": 19,
+        "y": 19,
+        "width": 330,
+        "height": 68,
+        "right": 349,
+        "bottom": 87
+      },
+      "body": {
+        "x": 19,
+        "y": 87,
+        "width": 330,
+        "height": 415,
+        "right": 349,
+        "bottom": 502,
+        "clientHeight": 415,
+        "scrollHeight": 415,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 19,
+        "y": 412,
+        "width": 330,
+        "height": 45,
+        "right": 349,
+        "bottom": 457,
+        "open": false
+      },
+      "help": {
+        "x": 19,
+        "y": 457,
+        "width": 330,
+        "height": 45,
+        "right": 349,
+        "bottom": 502,
+        "open": false
+      },
+      "relationList": {
+        "x": 35,
+        "y": 457,
+        "width": 298,
+        "height": 190,
+        "right": 333,
+        "bottom": 647
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "relationOpen": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 18,
+        "y": 18,
+        "width": 332,
+        "height": 686,
+        "right": 350,
+        "bottom": 704
+      },
+      "summary": {
+        "x": 19,
+        "y": 19,
+        "width": 330,
+        "height": 68,
+        "right": 349,
+        "bottom": 87
+      },
+      "body": {
+        "x": 19,
+        "y": 87,
+        "width": 330,
+        "height": 616,
+        "right": 349,
+        "bottom": 703,
+        "clientHeight": 616,
+        "scrollHeight": 616,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 19,
+        "y": 412,
+        "width": 330,
+        "height": 235,
+        "right": 349,
+        "bottom": 647,
+        "open": true
+      },
+      "help": {
+        "x": 19,
+        "y": 658,
+        "width": 330,
+        "height": 45,
+        "right": 349,
+        "bottom": 703,
+        "open": false
+      },
+      "relationList": {
+        "x": 35,
+        "y": 457,
+        "width": 298,
+        "height": 190,
+        "right": 333,
+        "bottom": 647
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "helpOpen": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 18,
+        "y": 18,
+        "width": 332,
+        "height": 575,
+        "right": 350,
+        "bottom": 593
+      },
+      "summary": {
+        "x": 19,
+        "y": 19,
+        "width": 330,
+        "height": 68,
+        "right": 349,
+        "bottom": 87
+      },
+      "body": {
+        "x": 19,
+        "y": 87,
+        "width": 330,
+        "height": 505,
+        "right": 349,
+        "bottom": 592,
+        "clientHeight": 505,
+        "scrollHeight": 505,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 19,
+        "y": 412,
+        "width": 330,
+        "height": 45,
+        "right": 349,
+        "bottom": 457,
+        "open": false
+      },
+      "help": {
+        "x": 19,
+        "y": 457,
+        "width": 330,
+        "height": 136,
+        "right": 349,
+        "bottom": 592,
+        "open": true
+      },
+      "relationList": {
+        "x": 35,
+        "y": 457,
+        "width": 298,
+        "height": 190,
+        "right": 333,
+        "bottom": 647
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "摸鱼时间",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "quiet": {
+      "onPressed": "true",
+      "on": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "安静陪伴中 · 还剩 30 分钟",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "结束安静陪伴",
+        "quietSub": "还剩 30 分钟 · 点此恢复互动"
+      },
+      "off": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "摸鱼时间",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      }
+    },
+    "skin": {
+      "title": "小灰",
+      "body": "#b9bcc9",
+      "stripe": "#8f93a6"
+    },
+    "errors": [],
+    "screenshots": [
+      "qa/landing-hud-desktop-1440x900-collapsed.png",
+      "qa/landing-hud-desktop-1440x900-expanded.png",
+      "qa/landing-hud-desktop-1440x900-card.png",
+      "qa/landing-hud-desktop-1440x900-relation-open.png",
+      "qa/landing-hud-desktop-1440x900-help-open.png"
+    ]
+  },
+  "mobile390": {
+    "status": 200,
+    "collapsed": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "hudOpen": false,
+      "hud": {
+        "x": 302,
+        "y": 10,
+        "width": 78,
+        "height": 38,
+        "right": 380,
+        "bottom": 48
+      },
+      "summary": {
+        "x": 302,
+        "y": 10,
+        "width": 78,
+        "height": 38,
+        "right": 380,
+        "bottom": 48
+      },
+      "body": {
+        "x": 302,
+        "y": 48,
+        "width": 78,
+        "height": 674,
+        "right": 380,
+        "bottom": 722,
+        "clientHeight": 674,
+        "scrollHeight": 674,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 302,
+        "y": 614,
+        "width": 78,
+        "height": 45,
+        "right": 380,
+        "bottom": 659,
+        "open": false
+      },
+      "help": {
+        "x": 302,
+        "y": 659,
+        "width": 78,
+        "height": 63,
+        "right": 380,
+        "bottom": 722,
+        "open": false
+      },
+      "relationList": {
+        "x": 316,
+        "y": 659,
+        "width": 50,
+        "height": 150,
+        "right": 366,
+        "bottom": 809
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": true,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "expanded": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 10,
+        "y": 56,
+        "width": 370,
+        "height": 467,
+        "right": 380,
+        "bottom": 523
+      },
+      "summary": {
+        "x": 11,
+        "y": 57,
+        "width": 368,
+        "height": 62,
+        "right": 379,
+        "bottom": 119
+      },
+      "body": {
+        "x": 11,
+        "y": 119,
+        "width": 368,
+        "height": 403,
+        "right": 379,
+        "bottom": 522,
+        "clientHeight": 403,
+        "scrollHeight": 403,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 11,
+        "y": 432,
+        "width": 368,
+        "height": 45,
+        "right": 379,
+        "bottom": 477,
+        "open": false
+      },
+      "help": {
+        "x": 11,
+        "y": 477,
+        "width": 368,
+        "height": 45,
+        "right": 379,
+        "bottom": 522,
+        "open": false
+      },
+      "relationList": {
+        "x": 25,
+        "y": 477,
+        "width": 340,
+        "height": 150,
+        "right": 365,
+        "bottom": 627
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "relationOpen": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 10,
+        "y": 56,
+        "width": 370,
+        "height": 628,
+        "right": 380,
+        "bottom": 684
+      },
+      "summary": {
+        "x": 11,
+        "y": 57,
+        "width": 368,
+        "height": 62,
+        "right": 379,
+        "bottom": 119
+      },
+      "body": {
+        "x": 11,
+        "y": 119,
+        "width": 368,
+        "height": 564,
+        "right": 379,
+        "bottom": 683,
+        "clientHeight": 564,
+        "scrollHeight": 564,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 11,
+        "y": 432,
+        "width": 368,
+        "height": 195,
+        "right": 379,
+        "bottom": 627,
+        "open": true
+      },
+      "help": {
+        "x": 11,
+        "y": 638,
+        "width": 368,
+        "height": 45,
+        "right": 379,
+        "bottom": 683,
+        "open": false
+      },
+      "relationList": {
+        "x": 25,
+        "y": 477,
+        "width": 340,
+        "height": 150,
+        "right": 365,
+        "bottom": 627
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "helpOpen": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 10,
+        "y": 56,
+        "width": 370,
+        "height": 558,
+        "right": 380,
+        "bottom": 614
+      },
+      "summary": {
+        "x": 11,
+        "y": 57,
+        "width": 368,
+        "height": 62,
+        "right": 379,
+        "bottom": 119
+      },
+      "body": {
+        "x": 11,
+        "y": 119,
+        "width": 368,
+        "height": 494,
+        "right": 379,
+        "bottom": 613,
+        "clientHeight": 494,
+        "scrollHeight": 494,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 11,
+        "y": 432,
+        "width": 368,
+        "height": 45,
+        "right": 379,
+        "bottom": 477,
+        "open": false
+      },
+      "help": {
+        "x": 11,
+        "y": 477,
+        "width": 368,
+        "height": 136,
+        "right": 379,
+        "bottom": 613,
+        "open": true
+      },
+      "relationList": {
+        "x": 25,
+        "y": 477,
+        "width": 340,
+        "height": 150,
+        "right": 365,
+        "bottom": 627
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "摸鱼时间",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "quiet": {
+      "onPressed": "true",
+      "on": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "安静陪伴中 · 还剩 30 分钟",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "结束安静陪伴",
+        "quietSub": "还剩 30 分钟 · 点此恢复互动"
+      },
+      "off": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "摸鱼时间",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      }
+    },
+    "skin": {
+      "title": "小灰",
+      "body": "#b9bcc9",
+      "stripe": "#8f93a6"
+    },
+    "errors": [],
+    "screenshots": [
+      "qa/landing-hud-mobile-390x844-collapsed.png",
+      "qa/landing-hud-mobile-390x844-expanded.png",
+      "qa/landing-hud-mobile-390x844-card.png",
+      "qa/landing-hud-mobile-390x844-relation-open.png",
+      "qa/landing-hud-mobile-390x844-help-open.png"
+    ]
+  },
+  "mobile375": {
+    "status": 200,
+    "collapsed": {
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "hudOpen": false,
+      "hud": {
+        "x": 287,
+        "y": 10,
+        "width": 78,
+        "height": 38,
+        "right": 365,
+        "bottom": 48
+      },
+      "summary": {
+        "x": 287,
+        "y": 10,
+        "width": 78,
+        "height": 38,
+        "right": 365,
+        "bottom": 48
+      },
+      "body": {
+        "x": 287,
+        "y": 48,
+        "width": 78,
+        "height": 674,
+        "right": 365,
+        "bottom": 722,
+        "clientHeight": 674,
+        "scrollHeight": 674,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 287,
+        "y": 614,
+        "width": 78,
+        "height": 45,
+        "right": 365,
+        "bottom": 659,
+        "open": false
+      },
+      "help": {
+        "x": 287,
+        "y": 659,
+        "width": 78,
+        "height": 63,
+        "right": 365,
+        "bottom": 722,
+        "open": false
+      },
+      "relationList": {
+        "x": 301,
+        "y": 659,
+        "width": 50,
+        "height": 150,
+        "right": 351,
+        "bottom": 809
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": true,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "expanded": {
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 10,
+        "y": 56,
+        "width": 355,
+        "height": 467,
+        "right": 365,
+        "bottom": 523
+      },
+      "summary": {
+        "x": 11,
+        "y": 57,
+        "width": 353,
+        "height": 62,
+        "right": 364,
+        "bottom": 119
+      },
+      "body": {
+        "x": 11,
+        "y": 119,
+        "width": 353,
+        "height": 403,
+        "right": 364,
+        "bottom": 522,
+        "clientHeight": 403,
+        "scrollHeight": 403,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 11,
+        "y": 432,
+        "width": 353,
+        "height": 45,
+        "right": 364,
+        "bottom": 477,
+        "open": false
+      },
+      "help": {
+        "x": 11,
+        "y": 477,
+        "width": 353,
+        "height": 45,
+        "right": 364,
+        "bottom": 522,
+        "open": false
+      },
+      "relationList": {
+        "x": 25,
+        "y": 477,
+        "width": 325,
+        "height": 150,
+        "right": 350,
+        "bottom": 627
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "relationOpen": {
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 10,
+        "y": 56,
+        "width": 355,
+        "height": 628,
+        "right": 365,
+        "bottom": 684
+      },
+      "summary": {
+        "x": 11,
+        "y": 57,
+        "width": 353,
+        "height": 62,
+        "right": 364,
+        "bottom": 119
+      },
+      "body": {
+        "x": 11,
+        "y": 119,
+        "width": 353,
+        "height": 564,
+        "right": 364,
+        "bottom": 683,
+        "clientHeight": 564,
+        "scrollHeight": 564,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 11,
+        "y": 432,
+        "width": 353,
+        "height": 195,
+        "right": 364,
+        "bottom": 627,
+        "open": true
+      },
+      "help": {
+        "x": 11,
+        "y": 638,
+        "width": 353,
+        "height": 45,
+        "right": 364,
+        "bottom": 683,
+        "open": false
+      },
+      "relationList": {
+        "x": 25,
+        "y": 477,
+        "width": 325,
+        "height": 150,
+        "right": 350,
+        "bottom": 627
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "打字陪伴",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "helpOpen": {
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "hudOpen": true,
+      "hud": {
+        "x": 10,
+        "y": 56,
+        "width": 355,
+        "height": 558,
+        "right": 365,
+        "bottom": 614
+      },
+      "summary": {
+        "x": 11,
+        "y": 57,
+        "width": 353,
+        "height": 62,
+        "right": 364,
+        "bottom": 119
+      },
+      "body": {
+        "x": 11,
+        "y": 119,
+        "width": 353,
+        "height": 494,
+        "right": 364,
+        "bottom": 613,
+        "clientHeight": 494,
+        "scrollHeight": 494,
+        "overflowY": "auto"
+      },
+      "relation": {
+        "x": 11,
+        "y": 432,
+        "width": 353,
+        "height": 45,
+        "right": 364,
+        "bottom": 477,
+        "open": false
+      },
+      "help": {
+        "x": 11,
+        "y": 477,
+        "width": 353,
+        "height": 136,
+        "right": 364,
+        "bottom": 613,
+        "open": true
+      },
+      "relationList": {
+        "x": 25,
+        "y": 477,
+        "width": 325,
+        "height": 150,
+        "right": 350,
+        "bottom": 627
+      },
+      "text": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "摸鱼时间",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      },
+      "horizontalOverflow": false,
+      "bodyHorizontalOverflow": false,
+      "clippedBottom": false,
+      "errors": []
+    },
+    "quiet": {
+      "onPressed": "true",
+      "on": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "安静陪伴中 · 还剩 30 分钟",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "结束安静陪伴",
+        "quietSub": "还剩 30 分钟 · 点此恢复互动"
+      },
+      "off": {
+        "title": "小橘",
+        "duration": "18 分钟",
+        "mode": "摸鱼时间",
+        "bond": "认得你",
+        "next": "探头偷看",
+        "progress": "0 / 6",
+        "quietLabel": "安静陪伴 30 分钟",
+        "quietSub": "收起打扰，专心做自己的事"
+      }
+    },
+    "skin": {
+      "title": "小灰",
+      "body": "#b9bcc9",
+      "stripe": "#8f93a6"
+    },
+    "errors": [],
+    "screenshots": [
+      "qa/landing-hud-mobile-375x812-collapsed.png",
+      "qa/landing-hud-mobile-375x812-expanded.png",
+      "qa/landing-hud-mobile-375x812-card.png",
+      "qa/landing-hud-mobile-375x812-relation-open.png",
+      "qa/landing-hud-mobile-375x812-help-open.png"
+    ]
+  },
+  "failures": []
+}

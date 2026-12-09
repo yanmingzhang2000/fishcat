@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>摸鱼喵 FishCat · 把一只猫养在你的电脑里</title>
+<style>
+:root { --cat-bg:#fff3dd; --cat-accent:#e08a2e; --cat-hover:#f5a742; --cat-text:#5c3a12; }
+* { margin:0; padding:0; box-sizing:border-box; user-select:none; }
+html,body { width:100%; height:100%; overflow:hidden; font-family:"Segoe UI","Microsoft YaHei",monospace; }
+body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%); }
+.star { position:fixed; background:#fff; border-radius:50%; opacity:.5; animation:tw 3s infinite; pointer-events:none; }
+@keyframes tw { 0%,100%{opacity:.15} 50%{opacity:.7} }
+#scene { position:fixed; inset:0; touch-action:none; }
+
+/* 顶部标语 */
+#hero {
+  position:fixed; top:26px; width:100%; text-align:center; z-index:5; pointer-events:none;
+}
+#hero h1 { color:#ffd76e; font-size:26px; letter-spacing:2px; }
+#hero p { color:#aeb9e0; font-size:13px; margin-top:6px; }
+#dl {
+  pointer-events:auto; display:inline-block; margin-top:12px;
+  background:linear-gradient(90deg,#ff9f43,#ffd76e); color:#5c3a12;
+  padding:10px 22px; border-radius:22px; font-size:14px; font-weight:bold;
+  text-decoration:none; box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+
+/* 状态面板 */
+#hud {
+  position:fixed; top:16px; left:16px; z-index:10; width:210px;
+  background:rgba(20,26,44,.82); border:2px solid #5b6ea8; border-radius:10px;
+  padding:12px 14px; color:#dfe6ff; font-size:13px;
+}
+#hud h3 { font-size:14px; margin-bottom:8px; color:#ffd76e; }
+.bar-row { display:flex; align-items:center; margin:6px 0; }
+.bar-label { width:52px; color:#aeb9e0; }
+.bar-track { flex:1; height:10px; background:#141a2c; border-radius:5px; overflow:hidden; border:1px solid #3c4a78; }
+.bar-fill { height:100%; transition:width .4s; }
+#hungerFill { background:linear-gradient(90deg,#ff9f43,#ffd76e); }
+#moodFill { background:linear-gradient(90deg,#ff6b9d,#ffa8c9); }
+#backBtn { margin-top:8px; font-size:12px; color:#8fd0ff; cursor:pointer; display:none; }
+#companionLine { margin-top:7px; color:#8fd0ff; font-size:11px; line-height:1.5; }
+#unlockLine { margin-top:3px; color:#ffd76e; font-size:10px; line-height:1.5; opacity:.9; }
+#relationBook { margin-top:7px; padding:7px 8px; color:#dfe6ff; background:rgba(43,58,107,.5); border:1px solid #3c4a78; border-radius:7px; font-size:10px; }
+#relationBook summary { display:flex; align-items:center; gap:6px; cursor:pointer; list-style:none; }
+#relationBook summary::-webkit-details-marker { display:none; }
+#relationBook summary::before { content:'▸'; color:#ffd76e; }
+#relationBook[open] summary::before { content:'▾'; }
+#relationBook summary span { flex:1; }
+#relationBook summary b { color:#ffd76e; font-weight:600; white-space:nowrap; }
+#relationList { display:grid; gap:4px; max-height:168px; overflow:auto; margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,.1); }
+.relation-item { padding:4px 0; opacity:.48; }
+.relation-item.on { opacity:.94; }
+.relation-main { display:flex; justify-content:space-between; gap:8px; }
+.relation-main b { color:#ffd76e; font-weight:600; white-space:nowrap; }
+.relation-item small { display:block; margin-top:2px; color:#aeb9e0; line-height:1.35; }
+#quietBtn { margin-top:8px; width:100%; padding:5px 8px; color:#dfe6ff; background:rgba(43,58,107,.74); border:1px solid #56679f; border-radius:7px; cursor:pointer; font:inherit; font-size:11px; }
+#quietBtn:hover { background:#3a4d8a; }
+
+/* 首次使用引导 */
+#onboarding { position:fixed; z-index:60; top:148px; right:18px; width:286px; display:none; padding:14px 15px 13px; color:var(--cat-text); background:var(--cat-bg); border:2px solid var(--cat-accent); border-radius:12px; box-shadow:0 10px 34px rgba(0,0,0,.42); font-size:12px; }
+#onboarding .ob-kicker { display:flex; justify-content:space-between; gap:8px; margin-bottom:6px; color:var(--cat-accent); font-size:10px; letter-spacing:.3px; }
+#onboarding .ob-title { margin-bottom:5px; font-size:16px; font-weight:700; }
+#onboarding .ob-body { min-height:42px; line-height:1.65; opacity:.88; }
+#onboarding .ob-dots { display:flex; gap:5px; margin:10px 0; }
+#onboarding .ob-dot { display:block; width:6px; height:6px; border-radius:50%; background:rgba(0,0,0,.16); }
+#onboarding .ob-dot.on { background:var(--cat-accent); }
+#onboarding .ob-actions { display:flex; justify-content:flex-end; gap:8px; }
+#onboarding button { padding:6px 11px; border:1px solid var(--cat-accent); border-radius:6px; background:transparent; color:var(--cat-text); font:inherit; font-size:11px; cursor:pointer; }
+#onboarding #obNext { background:var(--cat-accent); color:#fff; }
+
+
+
+/* 任务栏 */
+#bar { position:fixed; bottom:0; left:0; right:0; height:54px; z-index:10;
+  background:rgba(16,20,36,.92); border-top:1px solid #39456e;
+  display:flex; align-items:center; padding:0 16px; gap:10px; }
+.btn { background:#2b3a6b; color:#e8edff; border:1px solid #56679f; border-radius:8px;
+  padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; }
+.btn:hover { background:#3a4d8a; }
+.skin { width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid #56679f; }
+.skin.on { border-color:#fff; }
+#clock { color:#dfe6ff; font-size:14px; margin-left:auto; }
+
+/* 猫右键「撸一下」面板 */
+#catmenu { position:fixed; z-index:99; display:none; width:240px; padding:11px; color:var(--cat-text);
+  background:var(--cat-bg); border:2px solid var(--cat-accent); border-radius:15px;
+  box-shadow:0 12px 32px rgba(0,0,0,.3), 0 2px 0 rgba(255,255,255,.7) inset;
+  font-family:"Microsoft YaHei",sans-serif; }
+#catmenu::before { content:''; position:absolute; inset:4px; pointer-events:none;
+  border:1px solid rgba(255,255,255,.46); border-radius:10px; }
+#catmenu .cm-head { position:relative; display:flex; align-items:flex-end; justify-content:space-between; padding:2px 3px 9px; }
+#catmenu .cm-head > div { display:grid; gap:1px; }
+#catmenu .cm-kicker { color:var(--cat-accent); font-size:9px; font-weight:700; letter-spacing:1.3px; }
+#catmenu .cm-head b { font-size:17px; letter-spacing:.5px; }
+#catmenu .cm-count { color:var(--cat-text); opacity:.48; font-size:10px; padding-bottom:2px; }
+#catmenu .cm-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+#catmenu button { font:inherit; cursor:pointer; }
+#catmenu .cm-key { min-height:46px; padding:6px 3px; color:var(--cat-text);
+  background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.36));
+  border:1px solid var(--cat-accent); border-radius:9px;
+  box-shadow:0 2px 0 rgba(0,0,0,.12),0 1px 0 rgba(255,255,255,.9) inset;
+  font-size:12px; font-weight:600; transition:transform .08s,background .12s,color .12s; }
+#catmenu .cm-key.play { background:linear-gradient(180deg,rgba(255,255,255,.9),var(--cat-hover)); }
+#catmenu .cm-key:hover { color:#fff; background:var(--cat-accent); text-shadow:0 1px 1px rgba(0,0,0,.25); transform:translateY(-1px); }
+#catmenu .cm-key:active { transform:translateY(1px); box-shadow:0 1px 0 rgba(0,0,0,.14) inset; }
+#catmenu .cm-key.cm-next { display:flex; align-items:center; justify-content:center; gap:3px;
+  color:#fff; background:var(--cat-accent); border-color:var(--cat-accent); }
+#catmenu .cm-key.cm-next b { font-size:17px; line-height:1; }
+#catmenu .cm-foot { display:grid; grid-template-columns:1fr; gap:7px; margin-top:8px; }
+#catmenu .cm-foot.has-back { grid-template-columns:1fr 82px; }
+#catmenu .cm-foot button { min-height:34px; border-radius:9px; font-size:12px; }
+#catmenu .cm-back { display:flex; align-items:center; justify-content:center; gap:4px;
+  color:var(--cat-text); background:rgba(255,255,255,.46); border:1px solid rgba(0,0,0,.12);
+  box-shadow:0 2px 0 rgba(0,0,0,.14); }
+#catmenu .cm-back b { font-size:18px; line-height:1; }
+#catmenu .cm-back:hover { background:rgba(255,255,255,.76); }
+#catmenu .cm-hide { color:var(--cat-text); background:transparent; border:1px solid rgba(0,0,0,.16); opacity:.76; }
+#catmenu .cm-hide:hover { opacity:1; background:rgba(0,0,0,.06); }
+@media (max-width: 640px) {
+  #hero { top:12px; padding:0 12px; }
+  #hero h1 { max-width:100%; }
+  #hero p { max-width:100%; word-break:break-all; }
+  #hero h1 { font-size:22px; letter-spacing:1px; }
+  #hero p { font-size:11px; line-height:1.5; margin-top:4px; }
+  #dl { margin-top:8px; padding:8px 16px; font-size:12px; }
+  #hud { top:132px; left:10px; right:10px; width:auto; padding:8px 10px; font-size:11px; }
+  #hud h3 { font-size:12px; margin-bottom:4px; }
+  .bar-row { margin:4px 0; }
+  .bar-label { width:46px; }
+  #relationList { max-height:136px; }
+  #onboarding { top:auto; left:10px; right:10px; bottom:188px; width:auto; }
+  #tip { font-size:10px; line-height:1.5; }
+  #bar { height:58px; padding:0 6px; gap:4px; overflow:hidden; justify-content:space-between; }
+  .btn { flex:0 0 42px; width:42px; padding:7px 0; font-size:0; line-height:1; text-align:center; }.btn::before { font-size:18px; }#feedBtn::before { content:'🍚'; }#danceBtn::before { content:'🎵'; }#sleepBtn::before { content:'💤'; }
+  .skin { flex:0 0 24px; width:24px; height:24px; }
+  #clock,#szS,#szM,#szL { display:none; }
+}
+</style>
+</head>
+<body>
+<div id="hero">
+  <h1>摸鱼喵 FishCat</h1>
+  <p>把一只赛博猫养在你的电脑里 · 右键「撸一下」、双击看卡片，专注时安静陪着</p>
+  <a id="dl" href="./FishCat-portable.exe?v=20261208-hand4" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（5.9 MB · 双击即用）</a>
+</div>
+<canvas id="scene"></canvas>
+<div id="hud">
+  <h3>🐱 小橘 · 状态</h3>
+  <div class="bar-row"><div class="bar-label">饱食度</div><div class="bar-track"><div class="bar-fill" id="hungerFill"></div></div></div>
+  <div class="bar-row"><div class="bar-label">心情</div><div class="bar-track"><div class="bar-fill" id="moodFill"></div></div></div>
+  <div id="companionLine">第 1 天 · Lv.1 初见 · 今天 0 分钟</div>
+  <div id="unlockLine">下个动作：爱心蹭蹭</div>
+  <details id="relationBook"><summary><span>关系动作</span><b id="relationCount">已解锁 1/10</b></summary><div id="relationList"></div></details>
+  <button id="quietBtn">🌙 安静 30 分钟</button>
+  <div id="tip">🖐 按住轻晃=摸摸 · 拖远=挪窝<br>👆 单击=戳 · 右键=撸一下<br>⌨ 在页面打字=猫猫来围观</div>
+  <div id="backBtn">🐱 把猫叫回来</div>
+</div>
+<div id="bar">
+  <button class="btn" id="feedBtn" aria-label="投喂" title="投喂">🍚 投喂</button>
+  <button class="btn" id="danceBtn" aria-label="跳舞" title="跳舞">🎵 跳舞</button>
+  <button class="btn" id="sleepBtn" aria-label="睡觉" title="睡觉">💤 睡吧</button>
+  <span class="skin on" data-skin="orange" style="background:#f5a742" title="橘猫"></span>
+  <span class="skin" data-skin="grey" style="background:#b9bcc9" title="灰猫"></span>
+  <span class="skin" data-skin="calico" style="background:#f6f1e7" title="三花"></span><span class="skin" data-skin="black" style="background:#454550" title="黑猫"></span><span class="skin" data-skin="cow" style="background:#f7f7f4" title="奶牛猫"></span><span class="skin" data-skin="cyber" style="background:#ff9ecf" title="赛博咪咪限定"></span>
+  <button class="btn" id="szS">小</button>
+  <button class="btn" id="szM">标准</button>
+  <button class="btn" id="szL">大</button>
+  <div id="clock">--:--</div>
+</div>
+<div id="catmenu"><div class="mi" data-act="hide">躲起来</div></div>
+<div id="onboarding" role="dialog">
+  <div class="ob-kicker"><span id="obStep">1 / 3</span><span>第一次见面</span></div>
+  <div class="ob-title" id="obTitle"></div>
+  <div class="ob-body" id="obBody"></div>
+  <div class="ob-dots" id="obDots"></div>
+  <div class="ob-actions"><button id="obSkip">跳过</button><button id="obNext">下一步</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+const cv = document.getElementById('scene');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0;
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+const GROUND_PAD = 78, S = 6;
+let sizeScale = 1;
+const C = { body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5', eye:'#2b1c10', white:'#fff8ee', dark:'#3a2a1a' };
+const SKIN_NAMES = { orange:'小橘', grey:'小灰', calico:'三花', black:'煤球', cow:'奶牛', cyber:'赛博咪咪' };
+const SKINS = {
+  orange: { body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5', eye:'#2b1c10', white:'#fff8ee' },
+  grey:   { body:'#b9bcc9', stripe:'#8f93a6', light:'#dfe2ec', pink:'#f2a7b8', eye:'#23283b', white:'#f4f6fb' },
+  calico: { body:'#f6f1e7', stripe:'#e8944a', light:'#ffffff', pink:'#ff9eb5', eye:'#3a2a1a', white:'#fff8ee' },
+  black: { body:'#454550', stripe:'#2e2e38', light:'#62626e', pink:'#ff8fae', eye:'#ffd76e', white:'#b9bdc9' },
+  cow: { body:'#f7f7f4', stripe:'#33333a', light:'#ffffff', pink:'#ff8fae', eye:'#2b2b33', white:'#f7f7f4' },
+  cyber: { body:'#ff9ecf', stripe:'#b0509a', light:'#ffc9e5', pink:'#ff5ca8', eye:'#6b2fb3', white:'#ffe3f2' }
+};
+
+const DECO_CATS = [
+  { skin:'grey',    xr:.11, mxr:.09, dir:1,  phase:.2, pose:'walk', name:'小灰' },
+  { skin:'calico',  xr:.21, mxr:.21, dir:-1, phase:1.1, pose:'sit',  name:'三花' },
+  { skin:'black',   xr:.31, mxr:.67, dir:1,  phase:2.0, pose:'walk', name:'煤球' },
+  { skin:'cow',     xr:.69, mxr:.79, dir:-1, phase:2.9, pose:'sit',  name:'奶牛' },
+  { skin:'cyber',   xr:.79, mxr:.91, dir:1,  phase:3.8, pose:'walk', name:'赛博咪咪' },
+  { skin:'orange',  xr:.89, mxr:.91, dir:-1, phase:4.7, pose:'sit',  name:'小橘' }
+];
+const cat = { x: Math.round(innerWidth*0.5), y: 0, dir: 1, pose:'sit', poseT:0, target:null,
+  blink:false, blinkT:1500, bubble:null, bubbleT:0, happy:0, dodgeT:0,
+  danceEnd:0, eatEnd:0, stretchEnd:0, peekUntil:0,
+  walkTimer: 8000 + Math.random()*8000 };
+cat.y = H - GROUND_PAD;
+
+const stats = { hunger: 80, mood: 70 };
+const BOND_LEVELS = [0, 4, 10, 20, 35, 55, 80, 115, 155, 200];
+const BOND_NAMES = ['初见', '认得你', '会蹭手', '小跟班', '默契搭子', '贴贴搭档', '死党', '守护猫', '灵魂搭子', '家人猫'];
+const BOND_UNLOCKS = [
+  {level:0,name:'眨眼与摇尾巴',hint:'待机时会眨眼、甩尾巴'},
+  {level:1,name:'爱心蹭蹭',hint:'摸摸时会冒出爱心'},
+  {level:2,name:'探头偷看',hint:'摸鱼时会探头看看你'},
+  {level:3,name:'小跟班散步',hint:'散步时会朝鼠标靠近'},
+  {level:4,name:'键盘点头',hint:'你打字时会在旁边轻轻点头'},
+  {level:5,name:'伸懒腰迎接',hint:'你回来时会伸个懒腰'},
+  {level:6,name:'开心转圈舞',hint:'休息时会主动跳一小段'},
+  {level:7,name:'跑来找你',hint:'久别回来会跑到鼠标附近'},
+  {level:8,name:'贴贴呼噜',hint:'休息时会靠近并冒出爱心'},
+  {level:9,name:'家人猫默契',hint:'全部默契动作已解锁'}
+];
+const companion = {
+  firstSeen: Date.now(), lastSeen: Date.now(), totalActiveMs: 0,
+  today: '', todayActiveMs: 0, interactions: 0, bond: 0, quietUntil: 0,
+  onboardingDone: false
+};
+let companionGapMs = 0, pendingGreetingAt = 0;
+let onboardingStep = -1;
+let lastMouse = { x: W/2, y: H/2 };
+let lastUserActivity = performance.now(), lastTyping = 0, lastPlayfulActivity = 0;
+let curMode = 'normal', quietSettled = false;
+let attentionNext = 0, fishNext = 0, freqMult = 1;
+let overCatNow = false, petting = false, petTick = 0, petMoves = 0, moving = false, dragStart = null;
+let petLastPoint = null, pointerSeen = false;
+let pointerKind = matchMedia('(pointer:fine)').matches ? 'mouse' : 'touch';
+const PIXEL_HAND = {
+  img:new Image(), mirror:new Image(), ready:false, failed:false,
+  scale:0.0648, anchorX:900, anchorY:610, mirrorAnchorX:635,
+  strokeDir:0, strokeEnergy:0, strokeX:0, strokeY:0, impactAt:0,
+  press:0, sway:0, tilt:0, lastAt:0
+};
+let bowl = null, feedPhase = 0, feedStandX = null;
+let feedPhaseStartedAt = 0, feedCooldownUntil = 0, pendingFeed = false;
+let turnedUntil = 0, whineUntil = 0, lastWhine = 0;
+let manualSleep = false;
+let hidden = false;
+let lastFrame = performance.now(), lastDrawAt = 0, lastHudAt = 0;
+
+// 逗猫棒是一段完整行为：手、棒尖、猫眼、头和爪子共用同一套实时坐标。
+const WAND_PLAY_MS = 15000;
+const wandPlay = {
+  active: false,
+  startAt: 0,
+  endAt: 0,
+  homeX: 0,
+  homeY: 0,
+  side: 1,
+  contactPulseAt: 0,
+};
+
+function wpClamp01(v) { return Math.max(0, Math.min(1, v)); }
+function wpLerp(a, b, k) { return a + (b - a) * k; }
+function wpEaseInOut(v) { const k = wpClamp01(v); return k * k * (3 - 2 * k); }
+function wpEaseOut(v) { const k = wpClamp01(v); return 1 - Math.pow(1 - k, 3); }
+function wpSeg(v, a, b) { return wpClamp01((v - a) / Math.max(0.0001, b - a)); }
+
+
+const hearts = [];
+function spawnParticle(x,y,txt){ hearts.push({x,y,vy:-0.8,life:1,txt}); }
+function say(t,d){ cat.bubble=t; cat.bubbleT=d||1800; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function clampX(x){ return Math.max(70, Math.min(W-70,x)); }
+function clampDragY(y){ return Math.max(150, Math.min(H-GROUND_PAD,y)); }
+function overCat(px,py){ const bw=80*sizeScale, bh=115*sizeScale; return px>cat.x-bw && px<cat.x+bw && py>cat.y-bh && py<cat.y+10; }
+function refreshPointerUI(px,py){
+  overCatNow = !hidden && !!(petting || moving || overCat(px,py));
+  const handVisible = !wandPlay.active && overCatNow && pointerKind !== 'touch' && PIXEL_HAND.ready;
+  const cursor = handVisible ? 'none' : 'default';
+  if (cv.style.cursor !== cursor) cv.style.cursor = cursor;
+}
+function refreshPixelHandReady(){
+  PIXEL_HAND.ready = !PIXEL_HAND.failed && PIXEL_HAND.img.naturalWidth > 0 && PIXEL_HAND.mirror.naturalWidth > 0;
+  if (PIXEL_HAND.ready && pointerSeen) refreshPointerUI(lastMouse.x,lastMouse.y);
+}
+PIXEL_HAND.img.decoding = 'sync';
+PIXEL_HAND.mirror.decoding = 'sync';
+PIXEL_HAND.img.onload = refreshPixelHandReady;
+PIXEL_HAND.mirror.onload = refreshPixelHandReady;
+PIXEL_HAND.img.onerror = function(){
+  PIXEL_HAND.failed = true;
+  refreshPixelHandReady();
+  cv.style.cursor = 'default';
+};
+PIXEL_HAND.mirror.onerror = PIXEL_HAND.img.onerror;
+PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261208-hand4';
+PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261208-hand4';
+
+function dateKey(d){
+  var x = d || new Date();
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+}
+function syncCompanionDate(){
+  var today = dateKey();
+  if (companion.today !== today){
+    if (companion.today) companion.todayActiveMs = 0;
+    companion.today = today;
+  }
+}
+function companionDay(){
+  var a = new Date(companion.firstSeen || Date.now()), b = new Date();
+  a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+  return Math.max(1, Math.floor((b-a)/86400000)+1);
+}
+function bondLevel(){
+  var level = 0;
+  for (var i=1;i<BOND_LEVELS.length;i++) if (companion.bond >= BOND_LEVELS[i]) level = i;
+  return level;
+}
+function bondUnlock(level){ return BOND_UNLOCKS[Math.max(0,Math.min(level,BOND_UNLOCKS.length-1))]; }
+function bondLevelMessage(level){ return '亲密度 Lv.'+(level+1)+' · '+BOND_NAMES[level]+' · 解锁「'+bondUnlock(level).name+'」'; }
+function demonstrateBondUnlock(level, now){
+  if (curMode==='quiet' || curMode==='away' || feedPhase || cat.pose==='sleep') return;
+  cat.happy = Math.max(cat.happy, 900);
+  if (level===1){
+    spawnParticle(cat.x-22,cat.y-110,'♥'); spawnParticle(cat.x+18,cat.y-126,'♥');
+  } else if (level===2){
+    setPose('peek'); cat.peekUntil = now+2200;
+  } else if (level===3 || level===7){
+    walkTo(level===7 ? lastMouse.x : lastMouse.x+(Math.random()*80-40));
+  } else if (level===5){
+    setPose('stretch'); cat.stretchEnd = now+1300;
+  } else if (level===6){
+    if (stats.hunger>=15 && stats.mood>=40){ setPose('dance'); cat.danceEnd=now+2200; }
+  } else if (level>=8){
+    spawnParticle(cat.x-24,cat.y-110,'♥'); spawnParticle(cat.x+24,cat.y-126,'♥');
+    spawnParticle(cat.x,cat.y-145,'✨');
+  }
+}
+function addBond(amount){
+  var before = bondLevel();
+  companion.bond = Math.max(0, Math.min(200, companion.bond + amount));
+  var after = bondLevel();
+  if (after > before && curMode !== 'quiet'){
+    say(bondLevelMessage(after), 3000);
+    spawnParticle(cat.x, cat.y-112, '✨');
+    demonstrateBondUnlock(after, performance.now());
+  }
+  syncRelationBook();
+}
+function syncRelationBook(){
+  var level = bondLevel();
+  var list = document.getElementById('relationList');
+  if (list && list.dataset.ready!=='1'){
+    list.innerHTML = BOND_UNLOCKS.map(function(u,i){
+      return '<div class="relation-item" data-level="'+i+'"><div class="relation-main"><span>'+u.name+'</span><b>待熟悉</b></div><small>'+u.hint+'</small></div>';
+    }).join('');
+    list.dataset.ready = '1';
+  }
+  var unlocked = 0;
+  BOND_UNLOCKS.forEach(function(u,i){
+    var on = level>=i;
+    if (on) unlocked++;
+    var item = list && list.querySelector('[data-level="'+i+'"]');
+    if (item){
+      item.classList.toggle('on', on);
+      var state = item.querySelector('b');
+      if (state) state.textContent = on ? '已解锁' : '待熟悉';
+    }
+  });
+  var count = document.getElementById('relationCount');
+  if (count) count.textContent = '已解锁 '+unlocked+'/'+BOND_UNLOCKS.length;
+}
+
+const ONBOARDING_STEPS = [
+  {title:'先点我一下',body:'左键点我，我会喵一声回应你。以后我就住在这个页面里陪你。'},
+  {title:'按住摸一摸',body:'按住我左右移动是摸摸。拖远一点，就能把我搬到别处。'},
+  {title:'右键打开「撸一下」',body:'摸头、挠下巴、投喂、跳舞和睡觉都在这里；再玩会儿还有更多动作。'}
+];
+function syncOnboarding(){
+  if (onboardingStep<0) return;
+  var step = ONBOARDING_STEPS[onboardingStep];
+  document.getElementById('obStep').textContent = (onboardingStep+1)+' / '+ONBOARDING_STEPS.length;
+  document.getElementById('obTitle').textContent = step.title;
+  document.getElementById('obBody').textContent = step.body;
+  document.getElementById('obDots').innerHTML = ONBOARDING_STEPS.map(function(_,i){ return '<i class="ob-dot'+(i===onboardingStep?' on':'')+'"></i>'; }).join('');
+  document.getElementById('obNext').textContent = onboardingStep===ONBOARDING_STEPS.length-1 ? '开始摸鱼' : '下一步';
+}
+function startOnboarding(){
+  if (companion.onboardingDone) return;
+  onboardingStep = 0;
+  document.getElementById('onboarding').style.display = 'block';
+  syncOnboarding();
+}
+function advanceOnboarding(){
+  if (onboardingStep<0) return;
+  if (onboardingStep>=ONBOARDING_STEPS.length-1){ finishOnboarding(false); return; }
+  onboardingStep++;
+  syncOnboarding();
+}
+function finishOnboarding(skipped){
+  if (onboardingStep<0) return;
+  onboardingStep = -1;
+  companion.onboardingDone = true;
+  document.getElementById('onboarding').style.display = 'none';
+  saveNow();
+  if (skipped) say('好，想我时点一下就行',1800);
+}
+document.getElementById('obNext').addEventListener('click',function(){ advanceOnboarding(); });
+document.getElementById('obSkip').addEventListener('click',function(){ finishOnboarding(true); });
+function formatDuration(ms){
+  var mins = Math.floor(Math.max(0, ms || 0)/60000);
+  if (mins < 60) return mins+' 分钟';
+  var h = Math.floor(mins/60), m = mins%60;
+  return h+' 小时'+(m?' '+m+' 分':'');
+}
+function modeLabel(mode){
+  return ({quiet:'专注陪伴',typing:'打字陪伴',fish:'摸鱼时间',rest:'休息中',away:'离开中',normal:'安静陪着'})[mode] || '安静陪着';
+}
+function quietLeftMin(){ return Math.max(0, Math.ceil((companion.quietUntil-Date.now())/60000)); }
+function toggleQuiet(){
+  if (companion.quietUntil > Date.now()) companion.quietUntil = 0;
+  else companion.quietUntil = Date.now()+30*60000;
+  quietSettled = false;
+  say(companion.quietUntil ? '好，我安静陪你一会儿' : '我回来啦', 1800);
+  saveNow();
+}
+
+const T = {
+  poke:['喵？','干嘛呀','(=ↀωↀ=)','喵呜~','别戳了啦','想我了？'],
+  attention:['在忙吗？','陪我玩会儿嘛','你好久没看我了…','(=ＴェＴ=)'],
+  tease:['在摸鱼？我看见了哦','别刷啦，猫都看饿了','这个有猫好看吗','工作五分钟，摸鱼一整天喵'],
+  hungry:['好饿…','饭！饭！','肚子在叫…'],
+  danceOk:['喵呜~♪','看我的！'],
+  danceNo:['没心情跳…先摸摸我'],
+  hungryNo:['饿到跳不动了，先投喂！'],
+  eatDone:['好吃！','还想吃','谢谢投喂喵~'],
+  full:['吃不下啦…肚子圆圆的'],
+  ignored:['哼！不理你'],
+  skinOk:['新皮肤，喵！','换装完毕！'],
+  sizeL:{s:'变小了喵',m:'恢复标准',l:'变大啦！'}
+};
+
+function applySkin(id, silent){
+  const v = SKINS[id]; if (!v) return;
+  Object.keys(v).forEach(function(k){ C[k]=v[k]; });
+  const rs = document.documentElement.style;
+  rs.setProperty('--cat-bg', v.white);
+  rs.setProperty('--cat-accent', v.stripe);
+  rs.setProperty('--cat-hover', v.body);
+  rs.setProperty('--cat-text', v.eye);
+  document.querySelectorAll('.skin').forEach(function(el){ el.classList.toggle('on', el.dataset.skin===id); });
+  document.querySelector('#hud h3').textContent = '🐱 ' + (SKIN_NAMES[id] || '猫咪') + ' · 状态';
+  if (!silent){ say(pick(T.skinOk)); spawnParticle(cat.x, cat.y-110, '✨'); saveNow(); }
+}
+
+function setPose(p){ cat.pose=p; cat.poseT=0; }
+function walkTo(x){ cat.target=clampX(x); if (Math.abs(cat.target-cat.x)>10) setPose('walk'); }
+function saveNow(){
+  syncCompanionDate();
+  companion.lastSeen = Date.now();
+  try { localStorage.setItem('moyu_web_v1', JSON.stringify({
+    hunger:stats.hunger, mood:stats.mood, cx:cat.x/W, sz:sizeScale, sk:currentSkin, fq:freqMult,
+    companion:Object.assign({}, companion), t:Date.now()
+  })); } catch(e){}
+}
+let currentSkin = 'orange';
+
+function clearFeed(){
+  bowl = null; feedStandX = null; feedPhase = 0; pendingFeed = false;
+  cat.walkTimer = (8000+Math.random()*5000)*freqMult;
+}
+function placeFood(now){
+  if (stats.hunger > 92){ pendingFeed = false; say(pick(T.full)); return; }
+  cat.y = H-GROUND_PAD;
+  cat.target = null;
+  var side = cat.dir>=0 ? 1 : -1;
+  var bx = clampX(cat.x + side*54*sizeScale);
+  var foodDir = bx>=cat.x ? 1 : -1;
+  bowl = { x:bx, y:cat.y+18, t0:0 };
+  feedStandX = clampX(bowl.x - foodDir*31*sizeScale);
+  feedPhase = 1;
+  feedPhaseStartedAt = now;
+  cat.walkTimer = 999999;
+  walkTo(feedStandX);
+  lastPlayfulActivity = now;
+}
+function feed(){
+  if (feedPhase || pendingFeed) return;
+  if (stats.hunger>92){ say(pick(T.full)); return; }
+  if (performance.now() < feedCooldownUntil){ say('刚吃完，等一小会儿再喂嘛',1800); return; }
+  lastPlayfulActivity = performance.now();
+  if (cat.pose==='sleep'){
+    pendingFeed = true;
+    say('呼噜…被饭香弄醒了',1600);
+    wakeFromSleep();
+    return;
+  }
+  placeFood(performance.now());
+}
+function wakeFromSleep(){
+  manualSleep = false;
+  setPose('stretch'); cat.stretchEnd = performance.now()+1300;
+}
+function dance(){
+  if (cat.pose==='sleep'){ say('（睡眼惺忪）Zzz…'); return; }
+  if (feedPhase){ say('先让我把饭吃完嘛'); return; }
+  if (stats.hunger<15){ say(pick(T.hungryNo)); return; }
+  if (stats.mood<40){ say(pick(T.danceNo)); return; }
+  lastPlayfulActivity = performance.now();
+  setPose('dance'); cat.danceEnd = performance.now()+4200; say(pick(T.danceOk));
+}
+function sleepCmd(){
+  pendingFeed = false;
+  if (feedPhase) clearFeed();
+  if (cat.pose!=='sleep'){ manualSleep = true; setPose('sleep'); say('Zzz…',1500); }
+}
+function setSize(v,key){
+  sizeScale=v; say(T.sizeL[key]||''); saveNow();
+}
+
+function poke(){
+  if (cat.pose==='sleep'){ wakeFromSleep(); return; }
+  if (stats.hunger<12){ say('（饿得没心情理你）'); return; }
+  if (stats.mood<30 && Math.random()<0.5){
+    turnedUntil = performance.now()+4000;
+    cat.dir = lastMouse.x>cat.x ? -1 : 1;
+    say(pick(T.ignored),2000); return;
+  }
+  stats.mood = Math.min(100, stats.mood+1);
+  companion.interactions++;
+  addBond(0.1);
+  lastPlayfulActivity = performance.now();
+  cat.happy = 600;
+  say(pick(T.poke),1400);
+  spawnParticle(cat.x+(Math.random()*40-20), cat.y-110, '');
+  if (onboardingStep===0) advanceOnboarding();
+}
+
+function dodge(text){
+  const away = lastMouse.x>cat.x ? -1 : 1;
+  cat.x = clampX(cat.x + away*110);
+  cat.dir = away; cat.dodgeT = 350;
+  say(text||'哼！',1600);
+  stats.mood = Math.max(5, stats.mood-2);
+}
+
+// 输入事件
+document.addEventListener('pointermove', function(e){
+  pointerSeen = true;
+  pointerKind = e.pointerType || pointerKind;
+  lastMouse = {x:e.clientX,y:e.clientY};
+  lastUserActivity = performance.now();
+  refreshPointerUI(e.clientX,e.clientY);
+});
+document.addEventListener('pointerleave', function(){
+  pointerSeen = false;
+  overCatNow = false;
+  cv.style.cursor = 'default';
+});
+addEventListener('blur', function(){
+  pointerSeen = false;
+  overCatNow = false;
+  cv.style.cursor = 'default';
+});
+document.addEventListener('keydown', function(){ lastUserActivity=performance.now(); lastTyping=performance.now(); });
+
+cv.addEventListener('pointerdown', function(e){
+  pointerSeen = true;
+  pointerKind = e.pointerType || pointerKind;
+  lastMouse = {x:e.clientX,y:e.clientY};
+  if (wandPlay.active){ say('先等我把这根抓住嘛',1000); refreshPointerUI(e.clientX,e.clientY); return; }
+  if (e.button!==0 || !overCat(e.clientX,e.clientY)){
+    refreshPointerUI(e.clientX,e.clientY);
+    return;
+  }
+  petting=true; moving=false;
+  petTick=performance.now(); petMoves=0;
+  petLastPoint={x:e.clientX,y:e.clientY};
+  PIXEL_HAND.strokeDir=0;
+  PIXEL_HAND.strokeEnergy=0.12;
+  PIXEL_HAND.strokeX=0;
+  PIXEL_HAND.strokeY=0;
+  PIXEL_HAND.impactAt=performance.now();
+  dragStart={x:e.clientX,y:e.clientY,catX:cat.x,catY:cat.y};
+  cv.setPointerCapture(e.pointerId);
+  refreshPointerUI(e.clientX,e.clientY);
+});
+cv.addEventListener('pointermove', function(e){
+  pointerSeen = true;
+  pointerKind = e.pointerType || pointerKind;
+  lastMouse = {x:e.clientX,y:e.clientY};
+  if (!petting || !dragStart){
+    refreshPointerUI(e.clientX,e.clientY);
+    return;
+  }
+  if (petLastPoint){
+    const dx=e.clientX-petLastPoint.x, dy=e.clientY-petLastPoint.y;
+    const moveDist=Math.hypot(dx,dy);
+    if (moveDist>1.2){
+      PIXEL_HAND.strokeDir = Math.sign(Math.abs(dx)>=Math.abs(dy)?dx:dy) || 0;
+      PIXEL_HAND.strokeEnergy = Math.min(1,PIXEL_HAND.strokeEnergy*0.76+Math.min(moveDist,24)/36);
+      PIXEL_HAND.strokeX = dx;
+      PIXEL_HAND.strokeY = dy;
+    }
+    petLastPoint={x:e.clientX,y:e.clientY};
+  }
+  const dist = Math.hypot(e.clientX-dragStart.x, e.clientY-dragStart.y);
+  if (!moving && dist>24) moving=true;
+  if (moving){
+    cat.x = clampX(dragStart.catX + (e.clientX-dragStart.x));
+    cat.y = clampDragY(dragStart.catY + (e.clientY-dragStart.y));
+    refreshPointerUI(e.clientX,e.clientY);
+    return;
+  }
+  if (!overCat(e.clientX,e.clientY)){
+    refreshPointerUI(e.clientX,e.clientY);
+    return;
+  }
+  var now = performance.now();
+  if (now-petTick>160){
+    petTick=now; petMoves++;
+    if (stats.hunger<12){ say('（饿得没心情被摸）'); refreshPointerUI(e.clientX,e.clientY); return; }
+    stats.mood = Math.min(100, stats.mood+1.5);
+    addBond(0.025);
+    lastPlayfulActivity = now;
+    cat.happy=800;
+    spawnParticle(cat.x+(Math.random()*50-25), cat.y-105, bondLevel()>=1?(Math.random()<0.75?'♥':'✨'):(Math.random()<0.5?'✨':'·'));
+    if (petMoves>14){
+      petting=false; moving=false; dragStart=null; petLastPoint=null;
+      PIXEL_HAND.strokeEnergy=0;
+      PIXEL_HAND.strokeX=0;
+      PIXEL_HAND.strokeY=0;
+      dodge('摸！够！啦！');
+    }
+  }
+  refreshPointerUI(e.clientX,e.clientY);
+});
+function finishPet(e,cancelled){
+  pointerKind = (e && e.pointerType) || pointerKind;
+  const x = e ? e.clientX : lastMouse.x;
+  const y = e ? e.clientY : lastMouse.y;
+  if (!petting){ refreshPointerUI(x,y); return; }
+  const wasMoving = moving;
+  const moved = petMoves;
+  petting=false; moving=false; dragStart=null; petLastPoint=null;
+  if (wasMoving){
+    addBond(0.08); saveNow(); if (onboardingStep===1) advanceOnboarding();
+  } else if (!cancelled && moved===0 && overCat(x,y)){
+    poke();
+  } else if (moved>0){
+    companion.interactions++;
+  }
+  petMoves=0;
+  refreshPointerUI(x,y);
+}
+addEventListener('pointerup', function(e){ finishPet(e,false); });
+addEventListener('pointercancel', function(e){ finishPet(e,true); });
+
+// 右键「撸一下」：高频动作在第一页，完整动作收在第二页。
+const CAT_MENU_PAGES = [
+  [
+    {id:'head',label:'摸头',tone:'warm'}, {id:'chin',label:'挠下巴',tone:'warm'},
+    {id:'brush',label:'顺毛',tone:'warm'}, {id:'paw',label:'捏爪爪',tone:'warm'},
+    {id:'wand',label:'逗猫棒',tone:'play'}
+  ],
+  [
+    {id:'feed',label:'投喂',tone:'play'}, {id:'dance',label:'跳舞',tone:'play'},
+    {id:'sleep',label:'睡觉',tone:'play'}, {id:'highfive',label:'击掌',tone:'warm'},
+    {id:'stretch',label:'伸懒腰',tone:'warm'}, {id:'spin',label:'转圈',tone:'play'}
+  ]
+];
+const MENU_LINES = {
+  head:['摸摸头…舒服','呼噜呼噜','再摸一下嘛'], chin:['下巴也要挠','这里最舒服','咕噜咕噜…'],
+  brush:['毛顺了喵','今天也很蓬松','呼噜…好舒服'], paw:['爪爪不给捏！','轻轻按一下','喵！'],
+  wand:['抓到了！','再高一点！','逗猫棒！！'], highfive:['啪！击掌','喵爪对上了','默契满分'],
+  stretch:['伸个大大的懒腰','骨头都舒展开了'], spin:['转一圈！','喵喵回旋','看我的！']
+};
+const catMenu = document.getElementById('catmenu');
+let catActionPage = 0;
+function renderCatMenu(page){
+  catActionPage = page===1 ? 1 : 0;
+  var actions = CAT_MENU_PAGES[catActionPage];
+  var keys = actions.map(function(action){
+    return '<button type="button" class="cm-key '+action.tone+'" role="menuitem" data-action="'+action.id+'"><span>'+action.label+'</span></button>';
+  }).join('');
+  var nextKey = catActionPage===0 ? '<button type="button" class="cm-key cm-next" data-page="1"><span>再玩会儿</span><b>›</b></button>' : '';
+  var pager = catActionPage===1 ? '<button type="button" class="cm-back" data-page="0"><b>‹</b><span>返回</span></button>' : '';
+  catMenu.innerHTML = '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>'+(catActionPage===0?'撸一下':'再玩会儿')+'</b></div><span class="cm-count">'+(catActionPage+1)+'/2</span></div>'+
+    '<div class="cm-grid">'+keys+nextKey+'</div><div class="cm-foot'+(pager?' has-back':'')+'">'+pager+'<button type="button" class="cm-hide" data-action="hide">躲起来</button></div>';
+}
+function placeCatMenu(x,y){
+  var mw=catMenu.offsetWidth||244, mh=catMenu.offsetHeight||235;
+  var barTop=document.getElementById('bar').getBoundingClientRect().top;
+  var left=Math.max(12,Math.min(innerWidth-mw-12,x+10));
+  var top=Math.max(12,Math.min(barTop-mh-8,y+10));
+  catMenu.style.left=left+'px'; catMenu.style.top=top+'px';
+}
+function openCatMenu(x,y){ renderCatMenu(0); catMenu.style.display='block'; placeCatMenu(x,y); if(onboardingStep===2) finishOnboarding(false); }
+function finishWandPlay(now) {
+  if (!wandPlay.active) return;
+  wandPlay.active = false;
+  wandPlay.endAt = 0;
+  setPose('sit');
+  cat.happy = 1800;
+  cat.dir = (lastMouse.x >= cat.x) ? 1 : -1;
+  stats.mood = Math.min(100, stats.mood + 5.2);
+  companion.interactions++;
+  addBond(0.55);
+  lastPlayfulActivity = now;
+  cat.walkTimer = (8000 + Math.random() * 6000) * freqMult;
+  say(pick(['抓够了…舔舔爪子', '呼…这根归我了', '玩累了，靠你一会儿喵']), 2400);
+  spawnParticle(cat.x - 22, cat.y - 104 * sizeScale, '♥');
+  spawnParticle(cat.x + 24, cat.y - 118 * sizeScale, '✨');
+  saveNow();
+  refreshPointerUI(lastMouse.x, lastMouse.y);
+}
+
+function startWandPlay(now) {
+  if (wandPlay.active) return;
+  if (feedPhase) { say('先让我把饭吃完嘛', 1500); return; }
+  manualSleep = false;
+  petting = false;
+  moving = false;
+  dragStart = null;
+  petLastPoint = null;
+  PIXEL_HAND.strokeEnergy = 0;
+  PIXEL_HAND.strokeX = 0;
+  PIXEL_HAND.strokeY = 0;
+  cat.target = null;
+  cat.dodgeT = 0;
+  cat.spinEnd = 0;
+  cat.peekUntil = 0;
+  cat.walkTimer = 999999;
+  wandPlay.active = true;
+  wandPlay.startAt = now;
+  wandPlay.endAt = now + WAND_PLAY_MS;
+  wandPlay.homeX = cat.x;
+  wandPlay.homeY = cat.y;
+  // 手从离屏幕中心较远的一侧进来，避免在窗口边缘把逗猫棒截断。
+  wandPlay.side = cat.x > W * 0.58 ? -1 : 1;
+  wandPlay.contactPulseAt = 0;
+  cat.dir = wandPlay.side;
+  cat.happy = 1600;
+  lastPlayfulActivity = now;
+  cv.style.cursor = 'default';
+  setPose('wand');
+  say('盯住了…别跑', 1500);
+  refreshPointerUI(lastMouse.x, lastMouse.y);
+}
+
+function reactFromMenu(kind){
+  if(cat.pose==='sleep') wakeFromSleep();
+  if(feedPhase){ say('先让我把饭吃完嘛'); return; }
+  if(stats.hunger<12){ say('（饿得没心情理你）'); return; }
+  stats.mood=Math.min(100,stats.mood+(kind==='paw'?2:3));
+  addBond(0.16); companion.interactions++; lastPlayfulActivity=performance.now(); cat.happy=1100;
+  if(kind==='stretch'){ setPose('stretch'); cat.stretchEnd=performance.now()+1300; }
+  else if(kind==='spin'){ setPose('dance'); cat.danceEnd=performance.now()+1600; }
+  else setPose('sit');
+  say(pick(MENU_LINES[kind]||['喵！']),1600);
+  spawnParticle(cat.x+(Math.random()*50-25),cat.y-112,kind==='wand'?'★':(kind==='paw'?'!':'♥'));
+}
+function playCatMenuAction(action){
+  if(action==='hide'){ hidden=true; cat.x=-200; document.getElementById('backBtn').style.display='block'; return; }
+  if(wandPlay.active){ say('先等我把这根抓住嘛',1000); return; }
+  if(action==='feed'){ feed(); return; }
+  if(action==='dance'){ dance(); return; }
+  if(action==='sleep'){ sleepCmd(); return; }
+  if(action==='wand'){ startWandPlay(performance.now()); return; }
+  reactFromMenu(action);
+}
+cv.addEventListener('contextmenu', function(e){
+  if(!overCat(e.clientX,e.clientY)) return;
+  e.preventDefault(); openCatMenu(e.clientX,e.clientY);
+});
+catMenu.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+catMenu.addEventListener('click', function(e){
+  var key=e.target.closest('[data-action]');
+  if(key){ playCatMenuAction(key.dataset.action); catMenu.style.display='none'; return; }
+  var pager=e.target.closest('[data-page]');
+  if(pager){ renderCatMenu(Number(pager.dataset.page)); placeCatMenu((parseFloat(catMenu.style.left)||12)-10,(parseFloat(catMenu.style.top)||12)-10); }
+});
+addEventListener('pointerdown', function(e){
+  if(catMenu.style.display==='block' && !catMenu.contains(e.target)) catMenu.style.display='none';
+}, true);
+document.getElementById('backBtn').addEventListener('click', function(){
+  hidden = false;
+  cat.x = Math.round(innerWidth*0.5);
+  document.getElementById('backBtn').style.display='none';
+  say('我回来啦！');
+});
+
+// 按钮
+document.getElementById('feedBtn').addEventListener('click', feed);
+document.getElementById('danceBtn').addEventListener('click', dance);
+document.getElementById('sleepBtn').addEventListener('click', sleepCmd);
+document.getElementById('quietBtn').addEventListener('click', toggleQuiet);
+document.getElementById('szS').addEventListener('click', function(){ setSize(0.75,'s'); });
+document.getElementById('szM').addEventListener('click', function(){ setSize(1,'m'); });
+document.getElementById('szL').addEventListener('click', function(){ setSize(1.5,'l'); });
+document.querySelectorAll('.skin').forEach(function(el){
+  el.addEventListener('click', function(){ applySkin(el.dataset.skin); });
+});
+
+// 时钟
+function tickClock(){
+  var d = new Date();
+  document.getElementById('clock').textContent =
+    String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+setInterval(tickClock,1000); tickClock();
+
+// 绘制
+function r(u,v,w,h,c){ ctx.fillStyle=c; ctx.fillRect(u,v,w,h); }
+function roundRect(x,y,w,h,rad){
+  ctx.beginPath();
+  ctx.moveTo(x+rad,y);
+  ctx.arcTo(x+w,y,x+w,y+h,rad);
+  ctx.arcTo(x+w,y+h,x,y+h,rad);
+  ctx.arcTo(x,y+h,x,y,rad);
+  ctx.arcTo(x,y,x+w,y,rad);
+  ctx.closePath();
+}
+function ctxText(t,x,y,c,s){
+  ctx.fillStyle=c;
+  ctx.font=(s||13)+'px "Microsoft YaHei"';
+  ctx.textAlign='center';
+  ctx.fillText(t,x,y);
+}
+
+function drawEars(hy,lower){
+  var dy = lower?1.5:0;
+  r(1,hy-2.5+dy,2.5,3,C.body);
+  r(6.5,hy-2.5+dy,2.5,3,C.body);
+  if (!lower){ r(1.5,hy-2,1,1.5,C.pink); r(7,hy-2,1,1.5,C.pink); }
+}
+
+// ===== 逗猫棒闭环 v9：原生扁平像素猫 + 单只手 =====
+const WP_PIVOT_X = 0.2;
+const WP_PIVOT_Y = -4.8;
+
+function wpCatScreenPoint(wf, lx, ly) {
+  const sc = S * wf.scale;
+  const a = (wf.bodyRoll || 0) * cat.dir;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const dx = lx - WP_PIVOT_X, dy = ly - WP_PIVOT_Y;
+  const rx = WP_PIVOT_X + dx * ca - dy * sa;
+  const ry = WP_PIVOT_Y + dx * sa + dy * ca;
+  return {
+    x: cat.x + wf.rootDx + cat.dir * (rx - 7) * sc,
+    y: cat.y + wf.rootDy + (ry - 1) * sc,
+  };
+}
+
+function wpCatLocalPoint(wf, sx, sy) {
+  const sc = Math.max(0.1, S * wf.scale);
+  const rx = cat.dir * (sx - cat.x - wf.rootDx) / sc + 7;
+  const ry = (sy - cat.y - wf.rootDy) / sc + 1;
+  const a = -(wf.bodyRoll || 0) * cat.dir;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const dx = rx - WP_PIVOT_X, dy = ry - WP_PIVOT_Y;
+  return {
+    x: WP_PIVOT_X + dx * ca - dy * sa,
+    y: WP_PIVOT_Y + dx * sa + dy * ca,
+  };
+}
+
+function getWandPlayFrame(now) {
+  const t = Math.max(0, Math.min(WAND_PLAY_MS / 1000, (now - wandPlay.startAt) / 1000));
+  const u = sizeScale;
+  const side = wandPlay.side;
+  const baseX = wandPlay.homeX;
+  const baseY = wandPlay.homeY;
+  let phase = 'enter';
+  let rootDx = 0, rootDy = 0;
+  let crouchK = 0, pounceK = 0, lieK = 0, kickK = 0;
+  let groomK = 0, settleK = 0, bodyRoll = 0;
+  let actorAlpha = 1, propAlpha = 1;
+  let holding = false, contactFresh = false, grip = 1;
+  let handMotion = 0, handRetreat = 0;
+  let tipX = baseX + side * 68 * u;
+  let tipY = baseY - 86 * u;
+  let tipLocal = null;
+
+  if (t < 0.9) {
+    phase = 'enter';
+    const p = wpEaseOut(wpSeg(t, 0, 0.9));
+    actorAlpha = wpSeg(t, 0.02, 0.16);
+    tipX = wpLerp(baseX + side * 174 * u, baseX + side * 68 * u, p);
+    tipY = wpLerp(baseY - 18 * u, baseY - 86 * u, p);
+    handMotion = 1 - p;
+  } else if (t < 2.25) {
+    phase = 'tease';
+    const p = wpSeg(t, 0.9, 2.25);
+    tipX = baseX + side * (60 + Math.sin(p * Math.PI * 3.2) * 24) * u;
+    tipY = baseY - (75 + Math.cos(p * Math.PI * 2.1) * 18) * u;
+    handMotion = 0.38 + Math.abs(Math.cos(p * Math.PI * 3.2)) * 0.5;
+  } else if (t < 3.0) {
+    phase = 'stalk';
+    const p = wpEaseInOut(wpSeg(t, 2.25, 3.0));
+    crouchK = p;
+    tipX = baseX + side * (38 + Math.sin(now / 80) * 4) * u;
+    tipY = baseY - (38 + Math.sin(now / 112) * 2) * u;
+    handMotion = 0.18 + Math.sin(now / 150) * 0.08;
+  } else if (t < 3.72) {
+    phase = 'pounce';
+    const p = wpSeg(t, 3.0, 3.72);
+    const e = wpEaseOut(p);
+    crouchK = 1 - wpEaseInOut(wpSeg(p, 0, 0.45));
+    pounceK = e;
+    rootDx = side * 27 * u * e;
+    rootDy = -Math.sin(p * Math.PI) * 23 * u;
+    tipX = baseX + side * (44 + 25 * e) * u;
+    tipY = baseY - (31 + 4 * e) * u;
+    handMotion = Math.sin(p * Math.PI);
+    contactFresh = p > 0.9;
+  } else if (t < 5.2) {
+    phase = t < 4.45 ? 'catch' : 'tug';
+    const p = wpSeg(t, t < 4.45 ? 3.72 : 4.45, t < 4.45 ? 4.45 : 5.2);
+    holding = true;
+    pounceK = t < 4.45 ? 1 - p * 0.34 : 0.66;
+    crouchK = 0;
+    rootDx = side * (27 + Math.sin(p * Math.PI) * 3) * u;
+    rootDy = t < 4.45 ? -Math.sin(p * Math.PI) * 4 * u : 0;
+    const tug = t < 4.45 ? Math.sin(p * Math.PI) : Math.sin(now / 92) * 0.82;
+    tipLocal = {
+      x: 7.45 + side * Math.sin(now / 105) * 0.12,
+      y: -4.35 - Math.abs(tug) * 0.22,
+    };
+    handMotion = 0.28 + Math.abs(tug) * 0.44;
+    contactFresh = contactFresh || p < 0.12;
+  } else if (t < 6.18) {
+    phase = 'roll';
+    const p = wpSeg(t, 5.2, 6.18);
+    const e = wpEaseInOut(p);
+    lieK = e;
+    pounceK = 1 - e;
+    rootDx = side * wpLerp(29, 13, e) * u;
+    rootDy = -Math.sin(p * Math.PI) * 3.5 * u;
+    bodyRoll = side * 1.34 * wpEaseOut(p);
+    holding = true;
+    tipLocal = {
+      x: wpLerp(7.45, 5.05, e),
+      y: wpLerp(-4.35, -3.9, e),
+    };
+    handMotion = 0.24 + Math.sin(p * Math.PI) * 0.34;
+    contactFresh = p < 0.13;
+  } else if (t < 7.3) {
+    phase = 'belly';
+    lieK = 1;
+    rootDx = side * (13 + Math.sin(now / 360) * 1.6) * u;
+    bodyRoll = side * (1.34 + Math.sin(now / 480) * 0.022);
+    holding = true;
+    tipLocal = {
+      x: 5.05 + Math.sin(now / 250) * 0.3,
+      y: -3.9 + Math.cos(now / 310) * 0.18,
+    };
+    handMotion = 0.2 + Math.sin(now / 210) * 0.06;
+  } else if (t < 8.6) {
+    phase = 'kick';
+    lieK = 1;
+    kickK = wpEaseOut(wpSeg(t, 7.3, 7.7));
+    rootDx = side * (13 + Math.sin(now / 120) * 2.0) * u;
+    bodyRoll = side * (1.34 + Math.sin(now / 165) * 0.018);
+    holding = true;
+    tipLocal = {
+      x: 4.95 + Math.sin(now / 78) * 0.72,
+      y: -3.95 + Math.cos(now / 94) * 0.5,
+    };
+    handMotion = 0.3 + Math.abs(Math.sin(now / 85)) * 0.45;
+  } else if (t < 9.62) {
+    phase = 'rollBack';
+    const p = wpSeg(t, 8.6, 9.62);
+    const e = wpEaseInOut(p);
+    lieK = 1;
+    kickK = 1 - wpEaseOut(wpSeg(p, 0.62, 1));
+    rootDx = side * (13 + Math.sin(p * Math.PI) * 4) * u;
+    rootDy = -Math.sin(p * Math.PI) * 4.5 * u;
+    bodyRoll = side * wpLerp(1.34, 4.94, e); // 沿背滚一圈，避免回身时从正面折返
+    holding = true;
+    tipLocal = {
+      x: wpLerp(4.95, 5.0, e),
+      y: -3.95 + Math.sin(now / 112) * 0.32,
+    };
+    handMotion = 0.38;
+  } else if (t < 10.45) {
+    phase = 'belly2';
+    lieK = 1;
+    kickK = 0.18 + Math.sin(now / 180) * 0.07;
+    rootDx = side * (13 + Math.sin(now / 390) * 1.2) * u;
+    bodyRoll = -side * (1.34 + Math.sin(now / 510) * 0.018);
+    holding = true;
+    tipLocal = {
+      x: 5.0 + Math.sin(now / 280) * 0.24,
+      y: -3.96 + Math.cos(now / 330) * 0.15,
+    };
+    handMotion = 0.18;
+  } else if (t < 11.22) {
+    phase = 'release';
+    const p = wpSeg(t, 10.45, 11.22);
+    const open = wpEaseOut(wpSeg(p, 0, 0.3));
+    lieK = 1 - wpEaseInOut(wpSeg(p, 0.12, 0.9));
+    kickK = Math.max(0, 0.18 - p * 0.2);
+    bodyRoll = -side * 1.34 * (1 - wpEaseInOut(wpSeg(p, 0.08, 0.94)));
+    rootDx = side * wpLerp(13, 5, wpEaseInOut(p)) * u;
+    holding = p < 0.42;
+    grip = 1 - open;
+    handRetreat = wpEaseInOut(wpSeg(p, 0.28, 1));
+    tipLocal = {
+      x: wpLerp(5.0, 7.2, wpEaseOut(p)),
+      y: wpLerp(-3.96, -5.0, wpEaseOut(p)),
+    };
+    propAlpha = 1 - wpEaseInOut(wpSeg(p, 0.58, 1));
+    handMotion = Math.sin(p * Math.PI);
+    contactFresh = false;
+  } else if (t < 11.95) {
+    phase = 'recover';
+    const p = wpEaseInOut(wpSeg(t, 11.22, 11.95));
+    lieK = 1 - p;
+    bodyRoll = 0;
+    rootDx = side * wpLerp(5, 0, p) * u;
+    holding = false;
+    grip = 0;
+    propAlpha = 0;
+    handRetreat = 1;
+  } else if (t < 13.5) {
+    phase = 'groom';
+    groomK = wpEaseInOut(wpSeg(t, 11.95, 12.42));
+    propAlpha = 0;
+    holding = false;
+  } else {
+    phase = 'settle';
+    groomK = 1 - wpEaseInOut(wpSeg(t, 13.5, 14.45));
+    settleK = wpEaseInOut(wpSeg(t, 13.5, 14.65));
+    propAlpha = 0;
+    holding = false;
+  }
+
+  const wf = {
+    t, phase, side, scale: u,
+    rootDx, rootDy, crouchK, pounceK, lieK, kickK, groomK, settleK,
+    bodyRoll, actorAlpha, propAlpha, holding, contactFresh, grip, handMotion, handRetreat,
+    tipX, tipY,
+  };
+  if (tipLocal) {
+    const p = wpCatScreenPoint(wf, tipLocal.x, tipLocal.y);
+    wf.tipX = p.x;
+    wf.tipY = p.y;
+  }
+  wf.gripLocal = wpCatLocalPoint(wf, wf.tipX, wf.tipY);
+
+  const handBob = Math.sin(now / 126 + side * 0.8) * (2.2 + handMotion * 4.2) * u;
+  wf.handX = wf.tipX + side * (86 + handMotion * 6 + handRetreat * 146) * u;
+  wf.handY = wf.tipY - (50 + handMotion * 7) * u + handBob + handRetreat * 32 * u;
+  wf.wristX = wf.handX - side * (12 + handMotion * 2) * u;
+  wf.wristY = wf.handY + 7 * u;
+  wf.shoulderX = side > 0 ? W + 24 : -24;
+  wf.shoulderY = Math.max(66, Math.min(H - GROUND_PAD - 36, baseY - 150 * u + handMotion * 7 * u));
+  wf.rodEndX = wf.handX + (wf.tipX - wf.handX) * 0.66;
+  wf.rodEndY = wf.handY + (wf.tipY - wf.handY) * 0.66;
+  wf.palmAngle = Math.atan2(wf.rodEndY - wf.handY, wf.rodEndX - wf.handX);
+  const rdx = wf.tipX - wf.rodEndX, rdy = wf.tipY - wf.rodEndY;
+  const rlen = Math.max(1, Math.hypot(rdx, rdy));
+  const bend = Math.sin(now / 165) * 4.5 * u + handMotion * 3.2 * u;
+  wf.ctrlX = (wf.rodEndX + wf.tipX) / 2 - rdy / rlen * bend;
+  wf.ctrlY = (wf.rodEndY + wf.tipY) / 2 + rdx / rlen * bend;
+  return wf;
+}
+
+function wpLocalSeg(x1, y1, x2, y2, width, color) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.max(0.01, Math.hypot(dx, dy));
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(Math.atan2(dy, dx));
+  r(-width * 0.12, -width / 2, len + width * 0.24, width, color);
+  ctx.restore();
+}
+
+function wpScreenSeg(x1, y1, x2, y2, width, color) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.max(0.01, Math.hypot(dx, dy));
+  ctx.save();
+  ctx.translate(x1, y1);
+  ctx.rotate(Math.atan2(dy, dx));
+  r(-width * 0.12, -width / 2, len + width * 0.24, width, color);
+  ctx.restore();
+}
+
+function drawWandPadLocal(x, y, rot, flip, alpha) {
+  const padK = alpha == null ? 0 : wpClamp01(alpha);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot || 0);
+  ctx.scale(flip ? -1 : 1, 1);
+  r(-1.35, -0.92, 2.7, 1.84, C.light);
+  r(-0.98, -0.64, 1.96, 1.3, '#ffd7a6');
+  if (padK > 0.02) {
+    ctx.globalAlpha *= padK;
+    r(-0.72, 0.18, 1.44, 0.62, C.pink);
+    r(-1.05, -0.62, 0.42, 0.34, C.pink);
+    r(-0.23, -0.88, 0.42, 0.34, C.pink);
+    r(0.58, -0.7, 0.42, 0.34, C.pink);
+  }
+  ctx.restore();
+}
+
+function drawWandTailLocal(now, wf, hipX, hipY) {
+  const wag = Math.sin(now / (wf.crouchK > 0.2 ? 105 : 240)) * (0.5 + wf.crouchK * 0.45);
+  const kick = wf.kickK * Math.sin(now / 88);
+  for (let i = 0; i < 7; i++) {
+    const k = i / 6;
+    const x = hipX - 0.7 - i * (1.08 + wag * 0.08) + kick * k * 0.22;
+    const y = hipY - i * 1.22 + Math.sin(k * Math.PI) * 0.3 + wag * k * 0.45 - kick * k * 0.16;
+    const s = 1.72 - k * 0.18;
+    r(x - 0.08, y - 0.08, s + 0.16, s + 0.16, i >= 4 ? C.stripe : C.body);
+    if (i === 4 || i === 6) r(x + s * 0.24, y + s * 0.2, s * 0.52, s * 0.24, C.light);
+  }
+}
+
+function drawWandHeadLocal(now, wf, x, y, tilt, mode) {
+  const target = wf.gripLocal || { x: 8, y: -8 };
+  const gx = Math.max(-0.4, Math.min(0.4, (target.x - x) * 0.07));
+  const gy = Math.max(-0.22, Math.min(0.22, (target.y - y - 1.6) * 0.05));
+  const wide = mode === 'wide';
+  const closed = mode === 'content' || mode === 'closed';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt || 0);
+
+  r(-3.75, -4.7, 2.35, 2.9, C.body);
+  r(1.35, -4.7, 2.35, 2.9, C.body);
+  r(-3.18, -4.12, 1.15, 1.38, C.pink);
+  r(1.98, -4.12, 1.15, 1.38, C.pink);
+
+  r(-4.15, -3.0, 8.3, 6.9, C.body);
+  r(-3.82, -2.68, 7.64, 1.02, C.stripe);
+  r(-3.68, -1.46, 7.36, 4.98, C.body);
+
+  if (closed) {
+    r(-2.48 + gx * 0.25, 0.05, 1.8, 0.58, C.eye);
+    r(0.68 + gx * 0.25, 0.05, 1.8, 0.58, C.eye);
+  } else {
+    const eh = wide ? 2.56 : 2.26;
+    const ey = wide ? -0.63 : -0.48;
+    r(-2.52 + gx, ey + gy, 1.75, eh, C.eye);
+    r(0.77 + gx, ey + gy, 1.75, eh, C.eye);
+    r(-2.18 + gx, ey + 0.3 + gy, 0.46, 0.58, C.white);
+    r(1.11 + gx, ey + 0.3 + gy, 0.46, 0.58, C.white);
+  }
+
+  r(-3.5, 1.25, 1.2, 0.82, C.pink);
+  r(2.3, 1.25, 1.2, 0.82, C.pink);
+  if (wf.phase === 'catch' || wf.phase === 'belly' || wf.phase === 'kick' || wf.phase === 'belly2') {
+    r(-0.46, 2.02, 0.92, 0.7, C.pink);
+    r(-0.22, 2.33, 0.44, 0.18, '#ff7398');
+  }
+  ctx.restore();
+}
+
+function drawWandHindLegsLocal(now, wf, bodyX, bodyY) {
+  const wave = Math.sin(now / 88);
+  const lift = wf.lieK * 1.25 + wf.kickK * 1.05;
+  const farFoot = {
+    x: -4.35 + wave * wf.kickK * 0.42,
+    y: 0.08 - lift * 0.8 + wave * wf.kickK * 0.95,
+  };
+  const nearFoot = {
+    x: -1.6 - wave * wf.kickK * 0.5,
+    y: 0.02 - lift + wave * wf.kickK * 1.3,
+  };
+  const farHip = { x: bodyX - 3.25, y: bodyY + 1.4 };
+  const nearHip = { x: bodyX - 1.7, y: bodyY + 1.45 };
+  wpLocalSeg(farHip.x, farHip.y, farFoot.x, farFoot.y, 2.25, '#df955f');
+  drawWandPadLocal(farFoot.x, farFoot.y, Math.atan2(farFoot.y - farHip.y, farFoot.x - farHip.x) + Math.PI / 2, true, wf.lieK * 0.92);
+  wpLocalSeg(nearHip.x, nearHip.y, nearFoot.x, nearFoot.y, 2.5, C.body);
+  drawWandPadLocal(nearFoot.x, nearFoot.y, Math.atan2(nearFoot.y - nearHip.y, nearFoot.x - nearHip.x) + Math.PI / 2, false, wf.lieK);
+}
+
+function drawWandFrontLegsLocal(now, wf, bodyX, bodyY, farOnly) {
+  const reach = Math.max(wf.holding ? 1 : 0, wf.pounceK * 0.94);
+  const gp = wf.gripLocal || { x: 7.4, y: -4.4 };
+  const sway = Math.sin(now / 104) * 0.16 * reach;
+  const i = farOnly ? 0 : 1;
+  const shoulder = {
+    x: bodyX + (farOnly ? 2.55 : 3.52),
+    y: bodyY + (farOnly ? 0.02 : 0.28),
+  };
+  const planted = {
+    x: bodyX + (farOnly ? 3.62 : 4.72),
+    y: 0.06,
+  };
+  const target = {
+    x: gp.x + (farOnly ? -0.55 : 0.72) + sway,
+    y: gp.y + 0.8 + (farOnly ? 0.12 : 0),
+  };
+  const paw = {
+    x: wpLerp(planted.x, target.x, reach),
+    y: wpLerp(planted.y, target.y, reach),
+  };
+  wpLocalSeg(shoulder.x, shoulder.y, paw.x, paw.y, farOnly ? 2.18 : 2.48, farOnly ? '#df955f' : C.body);
+  drawWandPadLocal(paw.x, paw.y, Math.atan2(paw.y - shoulder.y, paw.x - shoulder.x) + Math.PI / 2, !farOnly, Math.max(wf.lieK, wf.pounceK * 0.62));
+}
+
+function drawWandBodyLocal(now, wf) {
+  const breathe = Math.sin(now / 410) * 0.08;
+  const crouch = wf.crouchK;
+  const pounce = wf.pounceK;
+  const bodyX = 0.25 + crouch * 0.28 + pounce * 1.55 + Math.sin(now / 510) * 0.04;
+  const bodyY = -5.15 + crouch * 0.72 - pounce * 0.48 + breathe;
+  const bodyW = 10.8 + crouch * 0.7;
+  const bodyH = 5.75 - crouch * 0.32;
+  const headX = bodyX + 4.68 + crouch * 0.25 + pounce * 0.72;
+  const headY = bodyY - 6.0 + crouch * 0.38 - pounce * 0.18;
+
+  drawWandTailLocal(now, wf, bodyX - 4.45, bodyY + 1.32);
+  drawWandHindLegsLocal(now, wf, bodyX, bodyY);
+  drawWandFrontLegsLocal(now, wf, bodyX, bodyY, true);
+
+  r(bodyX - bodyW / 2, bodyY - bodyH / 2, bodyW, bodyH, C.body);
+  r(bodyX - bodyW * 0.46, bodyY - bodyH * 0.42, bodyW * 0.92, 0.88, C.light);
+  r(bodyX - bodyW * 0.39, bodyY - bodyH * 0.02, 0.78, 2.25, C.stripe);
+  r(bodyX + bodyW * 0.24, bodyY - bodyH * 0.06, 0.7, 2.12, C.stripe);
+
+  if (wf.lieK > 0.04) {
+    ctx.save();
+    ctx.globalAlpha *= wpClamp01(wf.lieK * 1.18);
+    r(bodyX - 3.16, bodyY + 0.35, 6.32, 2.22, C.white);
+    r(bodyX - 2.75, bodyY + 0.68, 5.5, 1.58, '#fffaf0');
+    r(bodyX - 2.18, bodyY + 0.94, 0.66, 0.42, C.pink);
+    r(bodyX - 0.56, bodyY + 0.86, 0.58, 0.4, C.pink);
+    r(bodyX + 1.07, bodyY + 1.05, 0.54, 0.38, C.pink);
+    ctx.restore();
+  }
+
+  const eyeMode = wf.phase === 'pounce' || wf.phase === 'catch' || wf.holding ? 'wide' :
+    (wf.phase === 'release' || wf.phase === 'recover' ? 'content' : 'look');
+  const tilt = (wf.phase === 'stalk' || wf.phase === 'pounce') ? 0.035 : Math.sin(now / 520) * 0.015;
+  drawWandHeadLocal(now, wf, headX, headY, tilt - Math.sin(wf.bodyRoll) * 0.08, eyeMode);
+  drawWandFrontLegsLocal(now, wf, bodyX, bodyY, false);
+
+  if (wf.groomK > 0.01) {
+    const wash = wpEaseInOut(wf.groomK);
+    const settle = wf.settleK || 0;
+    const lift = wash * (1 - settle * 0.86);
+    const lick = Math.max(0, Math.sin(now / 150));
+    const shoulder = { x: bodyX + 3.3, y: bodyY - 0.25 };
+    const paw = {
+      x: wpLerp(bodyX + 4.55, headX - 2.65, lift),
+      y: wpLerp(0.0, headY + 5.42 + lick * 0.18, lift),
+    };
+    wpLocalSeg(shoulder.x, shoulder.y, paw.x, paw.y, 2.42, C.body);
+    drawWandPadLocal(paw.x, paw.y, Math.atan2(paw.y - shoulder.y, paw.x - shoulder.x) + Math.PI / 2, false, 0.82 * lift + wf.settleK * 0.1);
+    if (lift > 0.35) r(headX + 1.1, headY + 5.22, 0.9, 0.34 + lick * 0.18, C.pink);
+  }
+}
+
+function drawWandCatWorld(now, wf) {
+  const sc = S * wf.scale;
+  ctx.save();
+  ctx.globalAlpha = wpClamp01(wf.actorAlpha);
+  ctx.translate(cat.x + wf.rootDx, cat.y + wf.rootDy);
+  ctx.scale(cat.dir * sc, sc);
+  ctx.translate(-7, -1);
+  ctx.translate(WP_PIVOT_X, WP_PIVOT_Y);
+  ctx.rotate(wf.bodyRoll * cat.dir);
+  ctx.translate(-WP_PIVOT_X, -WP_PIVOT_Y);
+  drawWandBodyLocal(now, wf);
+  ctx.restore();
+}
+
+function drawWandArm(wf, now) {
+  const u = wf.scale;
+  const handWobble = Math.sin(now / 135 + wf.side * 0.7) * wf.handMotion * 0.8 * u;
+  wpScreenSeg(wf.shoulderX, wf.shoulderY, wf.wristX, wf.wristY + handWobble, 7.2 * u, '#e4a071');
+  wpScreenSeg(wf.shoulderX, wf.shoulderY - 1.15 * u, wf.wristX, wf.wristY - 1.05 * u + handWobble, 2.4 * u, '#ffd0a2');
+}
+
+function drawWandHandBack(wf, now) {
+  const u = wf.scale;
+  const open = 1 - wpClamp01(wf.grip);
+  const tilt = wf.palmAngle + Math.sin(now / 132) * 0.014 * wf.handMotion;
+  drawWandArm(wf, now);
+  ctx.save();
+  ctx.translate(wf.handX, wf.handY);
+  ctx.rotate(tilt);
+  ctx.scale(u, u);
+  r(-5.2, -4.5, 10.4, 9.0, '#e6a071');
+  r(-4.2, -3.55, 7.25, 6.15, '#f5bc8c');
+  r(-3.0, -2.7, 3.8, 1.55, '#ffd1a2');
+  r(-3.25, 2.45, 5.15, 1.25, '#d98f66');
+  if (open > 0.2) r(2.45, -2.8, 1.35, 4.8, '#edae7c');
+  ctx.restore();
+}
+
+function drawWandHandFront(wf, now) {
+  const u = wf.scale;
+  const grip = wpClamp01(wf.grip);
+  const tilt = wf.palmAngle + Math.sin(now / 132) * 0.014 * wf.handMotion;
+  ctx.save();
+  ctx.translate(wf.handX, wf.handY);
+  ctx.rotate(tilt);
+  ctx.scale(u, u);
+  if (grip > 0.08) {
+    const squeeze = 0.35 * (1 - grip);
+    r(1.25, -3.25 - squeeze, 2.65, 1.7, '#f0ae7d');
+    r(1.18, -0.15 + squeeze, 2.8, 1.58, '#f0ae7d');
+    r(-3.55, 1.55, 3.05, 1.55, '#d88f66');
+  } else {
+    r(2.0, -4.0, 1.25, 3.05, '#f2b181');
+    r(3.3, -3.2, 1.18, 3.25, '#f7bc8d');
+    r(4.5, -2.05, 1.08, 2.74, '#e9a574');
+    r(-3.6, 1.6, 3.15, 1.5, '#dc956b');
+  }
+  ctx.restore();
+}
+
+function drawWandRod(wf, now) {
+  const u = wf.scale;
+  const dx = wf.rodEndX - wf.handX;
+  const dy = wf.rodEndY - wf.handY;
+  const len = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / len, uy = dy / len;
+  wpScreenSeg(wf.handX - ux * 3 * u, wf.handY - uy * 3 * u, wf.rodEndX, wf.rodEndY, 4.9 * u, '#6d4327');
+  wpScreenSeg(wf.handX, wf.handY, wf.rodEndX - ux * 1.5 * u, wf.rodEndY - uy * 1.5 * u, 2.25 * u, '#b57a49');
+  wpScreenSeg(wf.handX + ux * 1.25 * u, wf.handY + uy * 1.25 * u, wf.rodEndX - ux * 5 * u, wf.rodEndY - uy * 5 * u, 0.72 * u, '#e1ad74');
+  for (let i = 0; i < 4; i++) {
+    const d = (7 + i * 4.8) * u;
+    const x = wf.handX + ux * d, y = wf.handY + uy * d;
+    wpScreenSeg(x - uy * 2.2 * u, y + ux * 2.2 * u, x + uy * 2.2 * u, y - ux * 2.2 * u, 0.85 * u, '#744a2d');
+  }
+  ctx.save();
+  ctx.translate(wf.rodEndX, wf.rodEndY);
+  ctx.rotate(Math.atan2(dy, dx));
+  r(-1.7 * u, -1.8 * u, 3.4 * u, 3.6 * u, '#c88752');
+  r(-0.8 * u, -1.1 * u, 1.7 * u, 2.2 * u, '#e4b077');
+  ctx.restore();
+}
+
+function drawWandString(wf, now) {
+  const u = wf.scale;
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = 'rgba(93,58,34,.9)';
+  ctx.lineWidth = 1.2 * u;
+  ctx.beginPath();
+  ctx.moveTo(wf.rodEndX, wf.rodEndY);
+  ctx.quadraticCurveTo(wf.ctrlX, wf.ctrlY, wf.tipX, wf.tipY);
+  ctx.stroke();
+}
+
+function drawWandLure(wf, now) {
+  const u = wf.scale;
+  const sway = Math.sin(now / 125) * 0.22 + (wf.phase === 'tease' ? Math.sin(now / 70) * 0.2 : 0);
+  ctx.save();
+  ctx.translate(wf.tipX, wf.tipY);
+  ctx.rotate(sway);
+  ctx.scale(u, u);
+  r(-1.65, -1.65, 3.3, 3.3, '#f1c457');
+  r(-1.0, -1.0, 2.0, 2.0, '#fff1c0');
+  const feathers = [
+    [-0.48, '#ff739b', 8.4],
+    [0.0, '#ef9a3a', 10.0],
+    [0.48, '#59c7c7', 7.7],
+  ];
+  for (let i = 0; i < feathers.length; i++) {
+    const a = feathers[i][0];
+    const len = feathers[i][2];
+    const col = feathers[i][1];
+    ctx.save();
+    ctx.rotate(a);
+    r(-0.8, -1.14, len, 2.28, col);
+    r(len * 0.62, -0.62, len * 0.38, 0.64, 'rgba(255,255,255,.42)');
+    ctx.restore();
+  }
+  r(-0.55, -0.55, 1.1, 1.1, '#79502d');
+  ctx.restore();
+}
+
+function drawWandGripPaws(now, wf) {
+  if (!wf.holding || wf.grip <= 0.03) return;
+  const u = wf.scale;
+  const angle = Math.atan2(wf.tipY - wf.rodEndY, wf.tipX - wf.rodEndX) + Math.PI / 2;
+  const spread = (4.2 + (1 - wf.grip) * 4.4) * u;
+  const dx = Math.cos(angle) * spread;
+  const dy = Math.sin(angle) * spread;
+  for (const near of [false, true]) {
+    ctx.save();
+    ctx.globalAlpha *= wpClamp01(wf.actorAlpha) * wpClamp01(wf.grip * 1.2);
+    ctx.translate(wf.tipX + (near ? dx : -dx), wf.tipY + (near ? dy : -dy) + Math.sin(now / 110 + (near ? 1 : 0)) * 0.45 * u);
+    ctx.rotate(angle + (near ? 0.08 : -0.08));
+    ctx.scale(u, u);
+    r(-2.3, -1.55, 4.6, 3.1, near ? C.body : '#df955f');
+    r(-1.5, -1.0, 2.85, 1.6, C.light);
+    r(-0.42, 0.15, 0.84, 0.55, C.pink);
+    ctx.restore();
+  }
+}
+
+function drawWandPlay(now) {
+  if (!wandPlay.active) return;
+  const wf = getWandPlayFrame(now);
+  if (wf.propAlpha <= 0.005 || wf.phase === 'groom' || wf.phase === 'settle') return;
+  ctx.save();
+  ctx.globalAlpha = wpClamp01(wf.propAlpha);
+  drawWandHandBack(wf, now);
+  drawWandRod(wf, now);
+  drawWandString(wf, now);
+  drawWandHandFront(wf, now);
+  drawWandLure(wf, now);
+  drawWandGripPaws(now, wf);
+  if (wf.contactFresh) {
+    const p = wpSeg(wf.t, 3.67, 3.97);
+    ctx.globalAlpha *= 0.72 * (1 - p);
+    const u = wf.scale;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + 0.35;
+      r(wf.tipX + Math.cos(a) * (7 + p * 13) * u - 1.2 * u,
+        wf.tipY + Math.sin(a) * (7 + p * 13) * u - 1.2 * u,
+        2.4 * u, 2.4 * u, C.white);
+    }
+  }
+  ctx.restore();
+}
+
+function drawCat(now){
+  var t = now/1000;
+  var sc = S*sizeScale;
+  var bob = cat.pose==='walk' ? Math.round(Math.sin(t*6)) : 0;
+  var danceJump = cat.pose==='dance' ? Math.abs(Math.sin(t*4))*10 : 0;
+  var dodgeHop = cat.dodgeT>0 ? -Math.sin((cat.dodgeT/350)*Math.PI)*8 : 0;
+  var peekOff = cat.pose==='peek' ? 12 : 0;
+  var wandFrame = cat.pose==='wand' && wandPlay.active ? getWandPlayFrame(now) : null;
+  var shadowX = cat.x + (wandFrame ? wandFrame.rootDx : 0);
+  var shadowY = cat.y + (wandFrame ? wandFrame.rootDy : 0);
+  var shadowW = 46*sizeScale*(wandFrame ? 0.86+wandFrame.lieK*0.55 : 1);
+
+  if (cat.pose!=='peek'){
+    ctx.fillStyle='rgba(0,0,0,.25)';
+    ctx.beginPath();
+    ctx.ellipse(shadowX, shadowY+6, shadowW, 9*sizeScale, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(
+    cat.x + (wandFrame ? wandFrame.rootDx : 0),
+    cat.y + (wandFrame ? wandFrame.rootDy : 0)-bob-danceJump+dodgeHop
+  );
+  ctx.scale(cat.dir*sc, sc);
+  ctx.translate(-7, -1+peekOff);
+
+  if (wandFrame){
+    ctx.restore();
+    drawWandCatWorld(now, wandFrame);
+    return;
+  }
+
+  var blink = cat.blink;
+  var tailSway = Math.sin(t*1.5);
+  var typingBob = (bondLevel()>=4 && curMode==='typing' && cat.pose==='sit') ? Math.sin(now/160)*0.6 : 0;
+
+  if (cat.pose==='sleep'){
+    r(-6,-8,12,7,C.body); r(-6,-9,10,2,C.body); r(-7,-6,2,2,C.body);
+    r(2,-11,7,6,C.body);
+    r(2,-12,2,2,C.body); r(6,-12,2,2,C.body);
+    r(3,-9,2,1,C.eye); r(6,-9,2,1,C.eye);
+    if (Math.floor(t*1.2)%2===0) ctxText('Z',4,-14,C.dark,10/sc);
+    ctx.restore(); return;
+  }
+
+  if (cat.pose==='stretch'){
+    r(-9,-6,15,4,C.body);
+    r(4,-12,7,6,C.body);
+    r(4,-13,2,2,C.body); r(8,-13,2,2,C.body);
+    r(5,-10,2,1,C.eye); r(8,-10,2,1,C.eye);
+    r(9,-7,4,2,C.body);
+    r(-9,-4,2,3,C.body);
+    var i2;
+    for (i2=0;i2<4;i2++) r(-9-i2*0.8,-8+i2*0.8,2,2,i2>=2?C.stripe:C.body);
+    ctx.restore(); return;
+  }
+
+  if (cat.pose!=='dance'){
+    var baseY = cat.pose==='walk' ? -8 : -6;
+    var i;
+    for (i=0;i<5;i++) r(-8-i*0.9+tailSway*0.6, baseY-i*1.5, 2, 2, i>=3?C.stripe:C.body);
+  } else {
+    r(6,-16+Math.sin(t*5)*2,3,5,C.stripe);
+  }
+
+  if (cat.pose==='walk'){
+    r(-6,-9,12,6,C.body);
+    r(-6,-9,12,1,C.light);
+    r(2,-14,7,6,C.body);
+    r(2,-15,2,2,C.body); r(6,-15,2,2,C.body);
+    r(3,-14,1,1,C.pink);
+    if (blink){ r(3,-12,2,1,C.eye); r(6,-12,2,1,C.eye); }
+    else { r(3,-12,1.5,2,C.eye); r(6,-12,1.5,2,C.eye); }
+    var f = Math.floor(t*5)%2;
+    r(-5+(f?0:1),-3,2,3,C.body);
+    r(-1+(f?1:0),-3,2,3,C.body);
+    r(3,-3,2,3,C.stripe);
+  } else if (cat.pose==='eat'){
+    r(-6,-7,12,5,C.body);
+    r(2,-10,7,5,C.body);
+    r(2,-11,2,2,C.body); r(6,-11,2,2,C.body);
+    r(4,-8,1.5,2,C.eye); r(6.5,-8,1.5,2,C.eye);
+    r(-5,-3,2,3,C.body); r(-1,-3,2,3,C.body);
+    if (Math.floor(t*6)%2===0) r(5.5,-6,3,1,C.pink);
+  } else if (cat.pose==='dance'){
+    r(-6,-9,12,6,C.body);
+    r(-6,-9,12,1,C.light);
+    r(2,-15,7,6,C.body);
+    r(2,-16,2,2,C.body); r(6,-16,2,2,C.body);
+    r(3,-13,2,1,C.eye); r(6,-13,2,1,C.eye);
+    r(3,-11,1,1,C.pink); r(6,-11,1,1,C.pink);
+    var arm = Math.sin(t*5)*1.5;
+    r(0,-18+arm,2,3,C.body);
+    r(9,-18-arm,2,3,C.body);
+    r(-5,-3,2,3,C.body); r(1,-3,2,3,C.body);
+    if (Math.random()<0.06) spawnParticle(cat.x+(Math.random()*80-40)*sizeScale, cat.y-100*sizeScale, pick(['♪','✨','🎶']));
+  } else {
+    r(-6,-8,12,7,C.body);
+    r(-6,-8,4,1,C.light);
+    r(-5,-1,3,2,C.stripe); r(1,-1,3,2,C.stripe);
+    var hy = -14 + typingBob;
+    r(1,hy,8,7,C.body);
+    var whining = Date.now() < 0 || (performance.now() < whineUntil);
+    drawEars(hy, whining);
+    r(3,hy-1,3,1,C.stripe);
+    var backTurned = performance.now() < turnedUntil;
+    if (!backTurned){
+      if (cat.happy>0){
+        r(2.5,hy+2,2,1,C.eye); r(6,hy+2,1.6,1,C.eye);
+      } else if (blink){
+        r(3,hy+2.5,2,1,C.eye); r(6,hy+2.5,2,1,C.eye);
+      } else {
+        r(3,hy+1.5,1.6,2.4,C.eye); r(6.2,hy+1.5,1.6,2.4,C.eye);
+        r(3.5,hy+1.8,0.6,0.8,C.white); r(6.7,hy+1.8,0.6,0.8,C.white);
+      }
+      if (cat.happy>0) r(4.5,hy+4,1.5,1,C.pink);
+      else r(4.5,hy+4,1.2,0.8,C.eye);
+      r(0.8,hy+3.5,1,1,C.pink); r(8,hy+3.5,1,1,C.pink);
+      r(-3,-1,2.5,2,C.body); r(2,-1,2.5,2,C.body);
+      if (bondLevel()>=4 && curMode==='typing' && Math.floor(t*6)%2===0) r(2,-3,2.5,2,C.stripe);
+    } else {
+      r(2,hy+2,6,4,C.stripe);
+      r(-3,-1,2.5,2,C.body); r(2,-1,2.5,2,C.body);
+    }
+    if (whining && Math.random()<0.05) spawnParticle(cat.x-20*sizeScale, cat.y-100*sizeScale, '💧');
+  }
+  ctx.restore();
+}
+
+function drawMiniCat(now, d){
+  var p = SKINS[d.skin];
+  var sc = W <= 640 ? 2.65 : 3.35;
+  var x = W*((W <= 640 && d.mxr!==undefined) ? d.mxr : d.xr), y = H-GROUND_PAD;
+  var t = now/1000 + d.phase;
+  var walking = d.pose==='walk';
+  var bob = walking ? Math.abs(Math.sin(t*1.8))*1.3 : Math.sin(t*.75)*.35;
+  var blink = Math.floor(t*.5)%10===0;
+  ctx.fillStyle='rgba(0,0,0,.17)';
+  ctx.beginPath();
+  ctx.ellipse(x,y+5,13*sc,3*sc,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x,y-bob);
+  ctx.scale(d.dir*sc,sc);
+  var sway = Math.sin(t*1.15);
+  for(var i=0;i<4;i++) r(-7-i*1.1,-7-i*1.25+sway*.45,2,2,i===3?p.stripe:p.body);
+  if (walking){
+    r(-6,-8,12,6,p.body);
+    r(-6,-8,12,1,p.light);
+    r(1,-14,7,6,p.body);
+    r(1,-15,2,2,p.body); r(6,-15,2,2,p.body);
+    r(1.5,-14,1,1,p.pink); r(6.5,-14,1,1,p.pink);
+    if (blink){ r(2,-12,2,1,p.eye); r(5.5,-12,2,1,p.eye); }
+    else { r(2,-12,1.3,2,p.eye); r(5.5,-12,1.3,2,p.eye); }
+    var step = Math.floor(t*3)%2;
+    r(-5+(step?1:0),-3,2,3,p.body); r(2+(step?0:1),-3,2,3,p.body);
+  } else {
+    r(-6,-8,12,7,p.body);
+    r(-6,-8,4,1,p.light);
+    r(-5,-1,3,2,p.stripe); r(1,-1,3,2,p.stripe);
+    r(1,-15,8,7,p.body);
+    r(1,-17,2.5,3,p.body); r(6.5,-17,2.5,3,p.body);
+    r(1.6,-16.5,1,1.5,p.pink); r(7.1,-16.5,1,1.5,p.pink);
+    r(3,-16,3,1,p.stripe);
+    if (blink){ r(2.5,-12,2,1,p.eye); r(5.7,-12,2,1,p.eye); }
+    else { r(2.7,-13,1.3,2,p.eye); r(5.7,-13,1.3,2,p.eye); }
+    r(4.3,-10,1.5,.8,p.eye);
+    r(.8,-11,1,1,p.pink); r(8.2,-11,1,1,p.pink);
+    r(-3,-1,2.5,2,p.body); r(2,-1,2.5,2,p.body);
+  }
+  ctx.restore();
+  if (W > 640){
+    ctx.font='11px "Microsoft YaHei"';
+    ctx.fillStyle='rgba(255,238,207,.62)';
+    ctx.textAlign='center';
+    ctx.fillText(d.name,x,y-74);
+  }
+}
+function drawDecoCats(now){
+  for (var i=0;i<DECO_CATS.length;i++){ if (W <= 640 && DECO_CATS[i].skin==='orange') continue; drawMiniCat(now, DECO_CATS[i]); }
+}
+function drawBubble(){
+  if (!cat.bubble || cat.bubbleT<=0) return;
+  var txt = cat.bubble;
+  ctx.font='13px "Microsoft YaHei"';
+  var w = ctx.measureText(txt).width + 24;
+  var x = cat.x - w/2;
+  var y = cat.y - 150*sizeScale - (cat.pose==='peek'?40:0);
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  roundRect(x,y,w,30,8); ctx.fill();
+  ctx.strokeStyle='#c9b68a'; ctx.lineWidth=1.5;
+  roundRect(x,y,w,30,8); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  ctx.beginPath();
+  ctx.moveTo(cat.x-6,y+30); ctx.lineTo(cat.x+6,y+30); ctx.lineTo(cat.x,y+38);
+  ctx.fill();
+  ctx.fillStyle='#5a4632'; ctx.textAlign='center';
+  ctx.fillText(txt,cat.x,y+20);
+}
+
+function drawStats(){
+  if (!overCatNow || cat.pose==='peek' || hidden) return;
+  var txt = '饱食 ' + Math.round(stats.hunger) + '%   心情 ' + Math.round(stats.mood) + '%';
+  var relation = '第 ' + companionDay() + ' 天 · ' + modeLabel(curMode) + ' · Lv.' + (bondLevel()+1) + ' ' + BOND_NAMES[bondLevel()];
+  ctx.font='12px "Microsoft YaHei"';
+  var w = Math.max(ctx.measureText(txt).width, ctx.measureText(relation).width) + 20;
+  var x = cat.x - w/2;
+  var y = cat.y - 190*sizeScale;
+  ctx.fillStyle='rgba(20,26,44,.92)';
+  roundRect(x,y,w,43,8); ctx.fill();
+  ctx.strokeStyle='#56679f'; ctx.lineWidth=1;
+  roundRect(x,y,w,43,8); ctx.stroke();
+  ctx.fillStyle='#ffe9b8'; ctx.textAlign='center'; ctx.font='12px "Microsoft YaHei"';
+  ctx.fillText(txt,cat.x,y+16);
+  ctx.fillStyle='#aeb9e0'; ctx.font='11px "Microsoft YaHei"';
+  ctx.fillText(relation,cat.x,y+33);
+}
+
+function drawBowl(now){
+  if (!bowl) return;
+  var by = bowl.y;
+  var bites = Math.max(0, 4 - Math.floor((now-bowl.t0)/800));
+  ctx.fillStyle='#4a90d9';
+  ctx.fillRect(bowl.x-24,by-12,48,12);
+  ctx.fillStyle='#3a7cc2';
+  ctx.fillRect(bowl.x-27,by-12,6,10);
+  ctx.fillRect(bowl.x+21,by-12,6,10);
+  ctx.fillStyle='#8a5a2b';
+  for (var i=0;i<bites;i++) ctx.fillRect(bowl.x-15+i*9,by-16,6,5);
+}
+
+function computeMode(now){
+  var idle = now-lastUserActivity;
+  if (document.hidden || hidden) return 'away';
+  if (idle > 300000) return 'away';
+  if (companion.quietUntil > Date.now()) return 'quiet';
+  if (now-lastTyping < 2500) return 'typing';
+  if (now-lastPlayfulActivity < 120000) return 'fish';
+  if (idle > 120000) return 'rest';
+  return 'normal';
+}
+
+function onModeChange(prev,next,now){
+  if (next==='quiet'){
+    quietSettled = false;
+    cat.bubble = null; cat.bubbleT = 0;
+  }
+  if (next==='rest') attentionNext = now + (90000+Math.random()*60000)*freqMult;
+  if (next==='fish') fishNext = now + (120000+Math.random()*120000)*freqMult;
+  if (next==='away'){
+    pendingFeed = false;
+  } else if (prev==='away'){
+    pendingGreetingAt = now+2200;
+    attentionNext = now + (90000+Math.random()*60000)*freqMult;
+    if (cat.pose==='sleep') wakeFromSleep();
+  }
+  if (prev==='quiet' || next==='quiet') quietSettled = false;
+}
+
+function updateCompanion(dt,now){
+  syncCompanionDate();
+  var active = now-lastUserActivity<120000 && curMode!=='away' && curMode!=='rest';
+  if (!active) return;
+  companion.totalActiveMs += dt;
+  companion.todayActiveMs += dt;
+  var before = bondLevel();
+  var rate = curMode==='fish' ? 0.15 : 1;
+  companion.bond = Math.min(200, companion.bond + dt/3600000*rate);
+  if (bondLevel()>before && curMode!=='quiet'){
+    say(bondLevelMessage(bondLevel()),3000);
+    spawnParticle(cat.x,cat.y-112,'✨');
+    demonstrateBondUnlock(bondLevel(),now);
+  }
+}
+
+function finishMeal(now){
+  stats.hunger = Math.min(100, stats.hunger+30);
+  stats.mood = Math.min(100, stats.mood+8);
+  companion.interactions++;
+  addBond(1);
+  bowl = null; feedStandX = null;
+  feedPhase = 3; feedPhaseStartedAt = now;
+  feedCooldownUntil = now+6000;
+  cat.target = null;
+  setPose('sit');
+  cat.happy = 1200;
+  if (curMode!=='quiet') say(pick(T.eatDone));
+  saveNow();
+}
+
+function updateFeed(now){
+  if (pendingFeed && !feedPhase && cat.pose!=='sleep' && cat.pose!=='stretch'){
+    pendingFeed = false;
+    placeFood(now);
+  }
+  if (feedPhase===1){
+    if (!bowl || feedStandX===null){ clearFeed(); return; }
+    if (Math.abs(cat.x-feedStandX)<12){
+      cat.x = feedStandX;
+      cat.target = null;
+      cat.dir = bowl.x>=cat.x ? 1 : -1;
+      setPose('eat');
+      feedPhase = 2;
+      feedPhaseStartedAt = now;
+      cat.eatEnd = now+3600;
+      if (bowl) bowl.t0 = now;
+    } else if (now-feedPhaseStartedAt>12000){
+      clearFeed();
+      if (curMode!=='quiet') say('饭盆跑偏了，再喂一次吧',1800);
+    }
+  }
+  if (feedPhase===2){
+    if (now>=cat.eatEnd || now-feedPhaseStartedAt>7000) finishMeal(now);
+  } else if (feedPhase===3 && now-feedPhaseStartedAt>3500){
+    feedPhase = 0; feedStandX = null;
+    cat.walkTimer = (8000+Math.random()*6000)*freqMult;
+  }
+}
+
+function update(now){
+  var dt = Math.min(50, now-lastFrame);
+  lastFrame = now;
+  if (pointerSeen) refreshPointerUI(lastMouse.x,lastMouse.y);
+  cat.poseT += dt; cat.bubbleT -= dt;
+  if (cat.happy>0) cat.happy -= dt;
+  if (cat.dodgeT>0){ cat.dodgeT -= dt; if (cat.dodgeT<=0) setPose('sit'); }
+
+  var prevMode = curMode;
+  var nextMode = computeMode(now);
+  if (nextMode!==curMode){ curMode = nextMode; onModeChange(prevMode,nextMode,now); }
+  updateCompanion(dt,now);
+
+  var dec = cat.pose==='sleep' ? 0.5 : 1;
+  stats.hunger = Math.max(0, stats.hunger - dt*(100/18000000)*dec);
+  stats.mood = Math.max(0, stats.mood - dt*(100/21600000)*dec);
+
+  cat.blinkT -= dt;
+  if (cat.blinkT<=0){ cat.blink=!cat.blink; cat.blinkT = cat.blink?150:2200+Math.random()*2500; }
+
+  if (cat.pose==='stretch' && now>cat.stretchEnd) setPose('sit');
+  if (cat.pose==='peek' && now>cat.peekUntil) setPose('sit');
+  if (cat.pose==='dance' && now>cat.danceEnd){
+    setPose('sit');
+    stats.mood = Math.min(100, stats.mood+5);
+    addBond(0.3);
+  }
+
+  if (wandPlay.active){
+    if (now>=wandPlay.endAt) finishWandPlay(now);
+    cat.happy = Math.max(cat.happy,240);
+    for (var wi=hearts.length-1;wi>=0;wi--){
+      var wp=hearts[wi];
+      wp.y += wp.vy*dt/16; wp.life -= dt/1400;
+      if (wp.life<=0) hearts.splice(wi,1);
+    }
+    return;
+  }
+
+  if (curMode==='away'){
+    if (!feedPhase && !pendingFeed && cat.pose!=='sleep'){
+      manualSleep = false;
+      setPose('sleep');
+    }
+  } else if (cat.pose==='sleep' && !manualSleep){
+    wakeFromSleep();
+  }
+
+  if (cat.pose==='walk' && cat.target!==null){
+    var dx = cat.target-cat.x;
+    if (Math.abs(dx)<6){ setPose('sit'); cat.target=null; }
+    else { cat.dir = dx>0?1:-1; cat.x += Math.sign(dx)*Math.min(Math.abs(dx),0.045*dt); }
+  }
+
+  updateFeed(now);
+
+  if (pendingGreetingAt && now>=pendingGreetingAt && curMode!=='quiet' && curMode!=='away'){
+    pendingGreetingAt = 0;
+    var warm = bondLevel()>=2;
+    say(warm ? pick(['你回来啦！我一直在这儿','终于等到你了喵','先伸个懒腰，再陪你一会儿']) : pick(['你回来啦','刚刚在打盹…','喵，继续一起吧']),2800);
+    cat.happy = 1100;
+    if (bondLevel()>=5){ setPose('stretch'); cat.stretchEnd=now+1300; }
+    if (bondLevel()>=7) walkTo(lastMouse.x);
+  }
+
+  if (curMode==='quiet' && !quietSettled && !feedPhase && (cat.pose==='sit' || cat.pose==='stretch')){
+    quietSettled = true;
+    walkTo(cat.x<W/2 ? 70 : W-70);
+  }
+
+  if ((curMode==='normal' || curMode==='fish') && cat.pose==='sit' && !feedPhase){
+    cat.walkTimer -= dt;
+    if (cat.walkTimer<=0){
+      cat.walkTimer = (10000+Math.random()*12000)*freqMult;
+      var followCursor = bondLevel()>=3 && Math.random()<0.38;
+      walkTo(followCursor ? lastMouse.x+(Math.random()*80-40) : cat.x+(Math.random()*300-150));
+    }
+  }
+
+  if (curMode==='rest' && cat.pose==='sit' && !feedPhase && now>=attentionNext){
+    attentionNext = now + (90000+Math.random()*60000)*freqMult;
+    cat.happy = 800;
+    if (bondLevel()>=6 && stats.mood>=40 && Math.random()<0.4){
+      setPose('dance'); cat.danceEnd=now+2600; say('解锁动作：围着你转一圈 ♪',2400);
+    } else {
+      say(pick(T.attention),2600); walkTo(lastMouse.x);
+      if (bondLevel()>=8) spawnParticle(lastMouse.x,lastMouse.y-20,'♥');
+    }
+  }
+
+  if (curMode==='fish' && cat.pose==='sit' && !feedPhase && now>=fishNext){
+    fishNext = now + (120000+Math.random()*120000)*freqMult;
+    if (bondLevel()<2 || Math.random()<0.58) say(pick(T.tease),2400);
+    else { cat.x = clampX(lastMouse.x+(Math.random()*180-90)); setPose('peek'); cat.peekUntil=now+3200; }
+  }
+
+  if (stats.hunger<15 && now-lastWhine>300000 && cat.pose==='sit' && !feedPhase &&
+      (curMode==='normal' || curMode==='fish') && cat.bubbleT<=0 && Math.random()<0.001){
+    lastWhine = now; whineUntil = now+2500; say(pick(T.hungry));
+  }
+
+  for (var i=hearts.length-1;i>=0;i--){
+    var p = hearts[i];
+    p.y += p.vy*dt/16; p.life -= dt/1400;
+    if (p.life<=0) hearts.splice(i,1);
+  }
+}
+function drawPixelHand(now){
+  const visible = !wandPlay.active && PIXEL_HAND.ready && pointerKind !== 'touch' && overCatNow && !hidden;
+  if (!visible){
+    PIXEL_HAND.press=0; PIXEL_HAND.sway=0; PIXEL_HAND.tilt=0; PIXEL_HAND.lastAt=now;
+    return;
+  }
+  const x=Math.round(lastMouse.x), y=Math.round(lastMouse.y);
+  const touching=petting;
+  const energy=Math.min(1,PIXEL_HAND.strokeEnergy||0);
+  const stroke=PIXEL_HAND.strokeDir||Math.sin(now/330);
+  const targetPress=touching?1:0;
+  const targetSway=touching?stroke*(0.35+energy*1.35)+Math.sin(now/84)*0.2:0;
+  const targetTilt=touching?stroke*(0.008+energy*0.028):0;
+  const dt=PIXEL_HAND.lastAt?Math.min(34,Math.max(0,now-PIXEL_HAND.lastAt)):16;
+  const pressK=1-Math.exp(-dt/(targetPress>PIXEL_HAND.press?48:92));
+  const followK=1-Math.exp(-dt/56);
+  PIXEL_HAND.press += (targetPress-PIXEL_HAND.press)*pressK;
+  PIXEL_HAND.sway += (targetSway-PIXEL_HAND.sway)*followK;
+  PIXEL_HAND.tilt += (targetTilt-PIXEL_HAND.tilt)*followK;
+  PIXEL_HAND.lastAt=now;
+  if (PIXEL_HAND.press<0.002) PIXEL_HAND.press=0;
+
+  const motionX=PIXEL_HAND.strokeX||0, motionY=PIXEL_HAND.strokeY||0;
+  const motionMag=Math.hypot(motionX,motionY);
+  const dirX=motionMag>0.1?motionX/motionMag:0, dirY=motionMag>0.1?motionY/motionMag:0;
+  const trailX=touching?-dirX*(3+energy*8):0;
+  const trailY=touching?-dirY*(3+energy*8):0;
+
+  const impactAge=PIXEL_HAND.impactAt?now-PIXEL_HAND.impactAt:9999;
+  if (impactAge>=0 && impactAge<420){
+    const t=impactAge/420;
+    const ringR=10+t*22;
+    ctx.save();
+    ctx.lineCap='round';
+    ctx.globalAlpha=(1-t)*0.7;
+    ctx.strokeStyle=C.white;
+    ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(x,y+1,ringR,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=(1-t)*0.4;
+    ctx.strokeStyle=C.pink;
+    ctx.beginPath(); ctx.arc(x,y+1,ringR+5,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=C.white;
+    ctx.globalAlpha=(1-t)*0.72;
+    for (var si=0;si<6;si++){
+      var sa=si*Math.PI/3+impactAge*0.004;
+      ctx.fillRect(Math.round(x+Math.cos(sa)*ringR)-1,Math.round(y+1+Math.sin(sa)*ringR)-1,2,2);
+    }
+    ctx.restore();
+  }
+  if (PIXEL_HAND.press>0.03){
+    const pulse=0.5+0.5*Math.sin(now/145);
+    ctx.save();
+    ctx.lineCap='round';
+    ctx.strokeStyle=C.pink;
+    ctx.lineWidth=1.5;
+    ctx.globalAlpha=0.18+PIXEL_HAND.press*0.28;
+    ctx.beginPath(); ctx.arc(x,y+1,20+pulse*3,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha*=0.55;
+    ctx.beginPath(); ctx.arc(x,y+1,29+pulse*4,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  if (touching && motionMag>0.1 && energy>0.08){
+    ctx.save();
+    const lineBack=14+energy*16;
+    ctx.globalAlpha=0.18+energy*0.2;
+    ctx.strokeStyle=C.pink;
+    ctx.lineWidth=2;
+    ctx.lineCap='round';
+    for (var li=-1;li<=1;li++){
+      const ox=-dirY*li*5, oy=dirX*li*5;
+      ctx.beginPath();
+      ctx.moveTo(x-dirX*lineBack+ox,y-dirY*lineBack+oy);
+      ctx.lineTo(x-dirX*(lineBack*0.45)+ox,y-dirY*(lineBack*0.45)+oy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (touching && energy>0.16){
+    ctx.save();
+    ctx.fillStyle=C.white;
+    ctx.globalAlpha=0.3+energy*0.4;
+    for (var hi=0;hi<6;hi++){
+      var ha=now/520+hi*Math.PI/3;
+      var hr=19+(hi%3)*4+energy*5;
+      ctx.fillRect(Math.round(x+Math.cos(ha)*hr)-1,Math.round(y+1+Math.sin(ha)*hr)-1,2,2);
+    }
+    ctx.restore();
+  }
+
+  const mirrored=x>W-118 || (x>=118 && x<cat.x);
+  const img=mirrored?PIXEL_HAND.mirror:PIXEL_HAND.img;
+  const anchorX=mirrored?PIXEL_HAND.mirrorAnchorX:PIXEL_HAND.anchorX;
+  const handBaseScale=PIXEL_HAND.scale*(sizeScale||1);
+  const drawW=img.width*handBaseScale, drawH=img.height*handBaseScale;
+  const breath=1+Math.sin(now/480)*(0.003+energy*0.002);
+  const squash=PIXEL_HAND.press*(0.065+energy*0.018);
+  const handScaleX=breath*(1+squash*0.65);
+  const handScaleY=breath*(1-squash);
+  const rotation=PIXEL_HAND.tilt+Math.sin(now/620)*0.003;
+  function paintHand(alpha,ox,oy,sx,sy,rot){
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.globalAlpha=alpha;
+    ctx.translate(x+PIXEL_HAND.sway+ox,y+PIXEL_HAND.press*1.8+oy);
+    ctx.rotate((mirrored?-1:1)*rot);
+    ctx.scale(sx,sy);
+    ctx.drawImage(img,-anchorX*handBaseScale,-PIXEL_HAND.anchorY*handBaseScale,drawW,drawH);
+    ctx.restore();
+  }
+  if (touching && energy>0.1){
+    paintHand(0.1+energy*0.16,trailX*2.1,trailY*2.1,handScaleX*0.975,handScaleY*0.975,rotation-0.013*energy);
+    paintHand(0.16+energy*0.2,trailX*1.0,trailY*1.0,handScaleX*0.99,handScaleY*0.99,rotation-0.006*energy);
+  }
+  paintHand(1,0,0,handScaleX,handScaleY,rotation);
+  ctx.imageSmoothingEnabled=true;
+}
+function draw(){
+  var now = performance.now();
+  ctx.clearRect(0,0,W,H);
+  if (!hidden){
+    drawDecoCats(now);
+    drawBowl(now);
+    drawCat(now);
+    drawWandPlay(now);
+    drawBubble();
+    drawStats();
+  }
+  for (var i=0;i<hearts.length;i++){
+    var p = hearts[i];
+    ctx.globalAlpha = Math.max(0,p.life);
+    ctxText(p.txt,p.x,p.y,'#ff6b9d',15);
+    ctx.globalAlpha = 1;
+  }
+  drawPixelHand(now);
+}
+
+// 存档
+function loadSave(){
+  var hadSave = false;
+  try {
+    var s = JSON.parse(localStorage.getItem('moyu_web_v1')||'null');
+    if (s){
+      hadSave = true;
+      var savedAt = s.t ? (s.t<1000000000000 ? s.t*1000 : s.t) : Date.now();
+      var mins = Math.max(0,(Date.now()-savedAt)/60000);
+      stats.hunger = Math.max(40, Math.min(100,(s.hunger!==undefined?s.hunger:80) - mins*0.2));
+      stats.mood = Math.max(40, Math.min(100,(s.mood!==undefined?s.mood:70) - mins*0.2));
+      if (typeof s.cx==='number'){ cat.x = clampX(s.cx*innerWidth); cat.y = H-GROUND_PAD; }
+      if (typeof s.sz==='number') sizeScale = s.sz;
+      if (typeof s.fq==='number' && s.fq>0) freqMult = s.fq;
+      if (typeof s.sk==='string' && SKINS[s.sk]) currentSkin = s.sk;
+      if (s.companion && typeof s.companion==='object'){
+        Object.assign(companion,s.companion);
+        var lastSeen = Number(companion.lastSeen || savedAt);
+        companionGapMs = Math.max(0,Date.now()-lastSeen);
+        if (companionGapMs > 2*3600000) pendingGreetingAt = performance.now()+2800;
+      }
+      companion.firstSeen = Number(companion.firstSeen) || Date.now();
+      companion.bond = Math.max(0,Math.min(200,Number(companion.bond)||0));
+      companion.totalActiveMs = Math.max(0,Number(companion.totalActiveMs)||0);
+      companion.todayActiveMs = Math.max(0,Number(companion.todayActiveMs)||0);
+      companion.interactions = Math.max(0,Number(companion.interactions)||0);
+      companion.quietUntil = Number(companion.quietUntil)||0;
+      if (typeof companion.onboardingDone!=='boolean') companion.onboardingDone = true;
+      syncCompanionDate();
+    }
+  } catch(e){}
+  applySkin(currentSkin, true);
+  if (!companion.onboardingDone) startOnboarding();
+  syncRelationBook();
+  setInterval(saveNow,5000);
+}
+loadSave();
+addEventListener('beforeunload',saveNow);
+
+// HUD 数值条
+setInterval(function(){
+  document.getElementById('hungerFill').style.width = stats.hunger+'%';
+  document.getElementById('moodFill').style.width = stats.mood+'%';
+  document.getElementById('companionLine').textContent =
+    '第 '+companionDay()+' 天 · Lv.'+(bondLevel()+1)+' '+BOND_NAMES[bondLevel()]+
+    ' · 今天 '+formatDuration(companion.todayActiveMs);
+  var nextUnlock = bondLevel()<9 ? bondUnlock(bondLevel()+1) : null;
+  document.getElementById('unlockLine').textContent = nextUnlock ? '下个动作：'+nextUnlock.name : '关系动作已全部解锁';
+  syncRelationBook();
+  var qm = quietLeftMin();
+  document.getElementById('quietBtn').textContent = qm ? '🌙 结束安静（剩 '+qm+' 分）' : '🌙 安静 30 分钟';
+},500);
+
+// 星星
+for (var si=0;si<60;si++){
+  var st = document.createElement('div');
+  st.className='star';
+  var sz = Math.random()*2+1;
+  st.style.cssText = 'left:'+(Math.random()*100)+'%;top:'+(Math.random()*80)+'%;width:'+sz+'px;height:'+sz+'px;animation-delay:'+(Math.random()*3)+'s';
+  document.body.appendChild(st);
+}
+
+// 记事本拖动
+
+
+function loop(now){
+  update(now);
+  var interval = (curMode==='quiet' || curMode==='away') ? 66 : 33;
+  if (now-lastDrawAt>=interval){ lastDrawAt=now; draw(); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+

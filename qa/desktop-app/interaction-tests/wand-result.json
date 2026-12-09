@@ -1,0 +1,350 @@
+{
+  "point": {
+    "x": 558.6906564941451,
+    "y": 760.4219342582546,
+    "zone": "head",
+    "catX": 567.6906564941451,
+    "catY": 825.6719342582546
+  },
+  "wandCenter": {
+    "x": 701.0000419616699,
+    "y": 905.6666870117188,
+    "label": "逗猫棒"
+  },
+  "before": {
+    "now": 115898.59999999963,
+    "cat": {
+      "x": 567.6906564941451,
+      "y": 825.6719342582546,
+      "pose": "sit",
+      "dir": 1,
+      "happy": 0
+    },
+    "wand": {
+      "active": false,
+      "startAt": 0,
+      "endAt": 0,
+      "duration": 0,
+      "homeX": 0,
+      "homeY": 0,
+      "side": 1
+    },
+    "menu": {
+      "display": "none",
+      "visibility": ""
+    },
+    "clickThroughEnabled": true,
+    "uiPinned": false,
+    "stats": {
+      "hunger": 39.35685999999302,
+      "mood": 91.73186273193556
+    },
+    "bubble": null,
+    "errors": []
+  },
+  "opened": {
+    "now": 116233.5,
+    "cat": {
+      "x": 567.6906564941451,
+      "y": 825.6719342582546,
+      "pose": "sit",
+      "dir": 1,
+      "happy": 0
+    },
+    "wand": {
+      "active": false,
+      "startAt": 0,
+      "endAt": 0,
+      "duration": 0,
+      "homeX": 0,
+      "homeY": 0,
+      "side": 1
+    },
+    "menu": {
+      "display": "block",
+      "visibility": "visible"
+    },
+    "clickThroughEnabled": false,
+    "uiPinned": true,
+    "stats": {
+      "hunger": 39.35500888888189,
+      "mood": 91.73032013934291
+    },
+    "bubble": null,
+    "errors": []
+  },
+  "started": {
+    "now": 116422.20000000019,
+    "cat": {
+      "x": 567.6906564941451,
+      "y": 825.6719342582546,
+      "pose": "wand",
+      "dir": 1,
+      "happy": 1500
+    },
+    "wand": {
+      "active": true,
+      "startAt": 116328.70000000019,
+      "endAt": 131328.7000000002,
+      "duration": 15000,
+      "homeX": 567.6906564941451,
+      "homeY": 825.6719342582546,
+      "side": 1
+    },
+    "menu": {
+      "display": "none",
+      "visibility": ""
+    },
+    "clickThroughEnabled": true,
+    "uiPinned": false,
+    "stats": {
+      "hunger": 39.35389777777077,
+      "mood": 91.72939421341694
+    },
+    "bubble": "盯住了…别跑",
+    "errors": []
+  },
+  "snapshots": [
+    {
+      "checkpointSeconds": 0.25,
+      "beforeShotElapsedMs": 265,
+      "beforeShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "wandEndInMs": 14734,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1,
+        "mood": 91.72862291712062,
+        "bubble": "盯住了…别跑"
+      },
+      "crop": {
+        "x": 147.69065649414506,
+        "y": 485.6719342582546,
+        "width": 840,
+        "height": 500
+      },
+      "afterShotElapsedMs": 333,
+      "afterShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1
+      }
+    },
+    {
+      "checkpointSeconds": 3.5,
+      "beforeShotElapsedMs": 3506,
+      "beforeShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "wandEndInMs": 11493,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1,
+        "mood": 91.71357708378679,
+        "bubble": "盯住了…别跑"
+      },
+      "crop": {
+        "x": 147.69065649414506,
+        "y": 485.6719342582546,
+        "width": 840,
+        "height": 500
+      },
+      "afterShotElapsedMs": 3606,
+      "afterShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1
+      }
+    },
+    {
+      "checkpointSeconds": 5.5,
+      "beforeShotElapsedMs": 5502,
+      "beforeShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "wandEndInMs": 9497,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1,
+        "mood": 91.70439467637912,
+        "bubble": "盯住了…别跑"
+      },
+      "crop": {
+        "x": 147.69065649414506,
+        "y": 485.6719342582546,
+        "width": 840,
+        "height": 500
+      },
+      "afterShotElapsedMs": 5571,
+      "afterShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1
+      }
+    },
+    {
+      "checkpointSeconds": 6.7,
+      "beforeShotElapsedMs": 6703,
+      "beforeShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "wandEndInMs": 8296,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1,
+        "mood": 91.69883912082346,
+        "bubble": "盯住了…别跑"
+      },
+      "crop": {
+        "x": 147.69065649414506,
+        "y": 485.6719342582546,
+        "width": 840,
+        "height": 500
+      },
+      "afterShotElapsedMs": 6774,
+      "afterShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1
+      }
+    },
+    {
+      "checkpointSeconds": 10.7,
+      "beforeShotElapsedMs": 10712,
+      "beforeShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "wandEndInMs": 4288,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1,
+        "mood": 91.6802437504525,
+        "bubble": "盯住了…别跑"
+      },
+      "crop": {
+        "x": 147.69065649414506,
+        "y": 485.6719342582546,
+        "width": 840,
+        "height": 500
+      },
+      "afterShotElapsedMs": 10836,
+      "afterShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1
+      }
+    },
+    {
+      "checkpointSeconds": 13,
+      "beforeShotElapsedMs": 13012,
+      "beforeShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "wandEndInMs": 1987,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1,
+        "mood": 91.66959560230406,
+        "bubble": "先等我把这根抓住嘛"
+      },
+      "crop": {
+        "x": 147.69065649414506,
+        "y": 485.6719342582546,
+        "width": 840,
+        "height": 500
+      },
+      "afterShotElapsedMs": 13118,
+      "afterShot": {
+        "pose": "wand",
+        "wandActive": true,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1
+      }
+    },
+    {
+      "checkpointSeconds": 15.4,
+      "beforeShotElapsedMs": 15402,
+      "beforeShot": {
+        "pose": "sit",
+        "wandActive": false,
+        "wandEndInMs": 0,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1,
+        "mood": 96.8585618060074,
+        "bubble": "呼…这根归我了"
+      },
+      "crop": {
+        "x": 147.69065649414506,
+        "y": 485.6719342582546,
+        "width": 840,
+        "height": 500
+      },
+      "afterShotElapsedMs": 15489,
+      "afterShot": {
+        "pose": "sit",
+        "wandActive": false,
+        "x": 567.6906564941451,
+        "y": 825.6719342582546,
+        "dir": 1
+      }
+    }
+  ],
+  "finished": {
+    "now": 132069.2000000002,
+    "cat": {
+      "x": 567.6906564941451,
+      "y": 825.6719342582546,
+      "pose": "sit",
+      "dir": 1,
+      "happy": 666.8000000000175
+    },
+    "wand": {
+      "active": false,
+      "startAt": 116328.70000000019,
+      "endAt": 0,
+      "duration": -116328.70000000019,
+      "homeX": 567.6906564941451,
+      "homeY": 825.6719342582546,
+      "side": 1
+    },
+    "menu": {
+      "display": "none",
+      "visibility": ""
+    },
+    "clickThroughEnabled": true,
+    "uiPinned": false,
+    "stats": {
+      "hunger": 39.26695499999207,
+      "mood": 96.85694189859996
+    },
+    "bubble": "呼…这根归我了",
+    "errors": []
+  },
+  "moodGain": 5.125079166664392,
+  "checks": {
+    "startedOnTime": true,
+    "menuClosed": true,
+    "poseDuringPlay": true,
+    "finishedAfter15s": true,
+    "returnedToSit": true,
+    "moodGainApprox5_2": false,
+    "moodWithinBounds": true,
+    "noRuntimeErrors": true,
+    "sevenFramesCaptured": true
+  },
+  "runtimeErrors": [],
+  "pageErrors": []
+}
