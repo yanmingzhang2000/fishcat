@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "status": "waiting",
+  "source": "GoatCounter",
+  "site_url": "https://fishcat-moyumiao.goatcounter.com",
+  "timezone": "Asia/Shanghai",
+  "generated_at": null,
+  "message": "看板已部署，等待 GitHub Actions 完成首次统计同步。",
+  "ranges": {}
+}

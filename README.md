@@ -7,8 +7,9 @@ FishCat 是一个 Windows 桌面电子宠物项目，包含 Tauri 桌面应用�
 ```text
 fishcat/
 ├─ desktop/       Tauri 桌面应用源码
-├─ website/       网页落地页、素材和 Windows 下载文件
+├─ website/       网页落地页、中文运营看板、素材和 Windows 下载文件
 ├─ docs/          产品改造、营销和发布方案
+├─ scripts/       GoatCounter 看板数据生成脚本
 ├─ qa/            桌面应用交互测试与视觉证据
 ├─ archive/       历史版本、重复构建和开发补丁
 ├─ .github/       GitHub Pages 自动部署
@@ -22,6 +23,7 @@ fishcat/
 | 桌面应用源码 | [`desktop/`](desktop/) |
 | 桌面应用使用与构建说明 | [`desktop/README.md`](desktop/README.md) |
 | 网页体验页 | [`website/index.html`](website/index.html) |
+| 中文运营看板 | [`website/dashboard/index.html`](website/dashboard/index.html) |
 | Windows 便携版 | [`website/FishCat-portable.exe`](website/FishCat-portable.exe) |
 | 落地页与小红书营销方案 | [docs/FishCat-落地页改造与小红书营销.md](docs/FishCat-落地页改造与小红书营销.md) |
 | P0 埋点、漏斗与回传说明 | [docs/analytics.md](docs/analytics.md) |
@@ -63,10 +65,17 @@ desktop/src-tauri/target/release/bundle/
 
 网页文件集中在 `website/`。GitHub Pages 工作流配置为发布该目录；其中的下载链接使用相对路径，因此网页和 `FishCat-portable.exe` 必须保持在同一目录。
 
+- 线上落地页：<https://yanmingzhang2000.github.io/fishcat/>
+- 中文运营看板：<https://yanmingzhang2000.github.io/fishcat/dashboard/>
+- 看板每小时从 GoatCounter 拉取一次汇总数据，并随 GitHub Pages 一起发布。
+- GoatCounter API Token 只存放在 GitHub Actions Secret `GOATCOUNTER_API_TOKEN`，不会进入网页或仓库。
+- 尚未配置 Secret 时，看板仍可访问，并会明确显示“等待首次同步”。
+
 本地预览可使用任意静态文件服务器，例如：
 
 ```powershell
 python -m http.server 8080 --directory website
+node qa/dashboard-audit.cjs
 node qa/p0-analytics-audit.cjs
 node qa/p0-audit.cjs
 ```
