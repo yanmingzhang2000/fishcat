@@ -1,0 +1,401 @@
+use mouse_position::mouse_position::Mouse;
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow,
+    menu::{Menu, MenuItem},
+    tray::TrayIconBuilder,
+};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+
+#[derive(Clone, serde::Serialize)]
+struct ScreenLayout {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    scale: f64,
+}
+
+#[derive(Clone, serde::Serialize)]
+struct MonitorLayout {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+    scale: f64,
+}
+
+fn read_screen_layout(window: &WebviewWindow) -> Option<ScreenLayout> {
+    let position = window.outer_position().ok()?;
+    let size = window.inner_size().ok()?;
+    Some(ScreenLayout {
+        x: position.x,
+        y: position.y,
+        width: size.width,
+        height: size.height,
+        scale: window.scale_factor().unwrap_or(1.0),
+    })
+}
+
+fn fit_to_virtual_desktop(window: &WebviewWindow) -> Option<ScreenLayout> {
+    let monitors = window.available_monitors().ok()?;
+    if monitors.is_empty() {
+        return read_screen_layout(window);
+    }
+
+    let mut left = i64::MAX;
+    let mut top = i64::MAX;
+    let mut right = i64::MIN;
+    let mut bottom = i64::MIN;
+
+    for monitor in monitors {
+        let position = monitor.position();
+        let size = monitor.size();
+        left = left.min(position.x as i64);
+        top = top.min(position.y as i64);
+        right = right.max(position.x as i64 + size.width as i64);
+        bottom = bottom.max(position.y as i64 + size.height as i64);
+    }
+
+    let x = left.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
+    let y = top.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
+    let width = (right - left).clamp(1, u32::MAX as i64) as u32;
+    let height = (bottom - top).clamp(1, u32::MAX as i64) as u32;
+
+    let _ = window.set_position(PhysicalPosition::new(x, y));
+    let _ = window.set_size(PhysicalSize::new(width, height));
+
+    Some(ScreenLayout {
+        x,
+        y,
+        width,
+        height,
+        scale: window.scale_factor().unwrap_or(1.0),
+    })
+}
+
+#[tauri::command]
+fn get_screen_layout(window: WebviewWindow) -> Option<ScreenLayout> {
+    read_screen_layout(&window)
+}
+
+#[tauri::command]
+fn get_primary_monitor_layout(window: WebviewWindow) -> Option<MonitorLayout> {
+    let monitor = window.primary_monitor().ok().flatten()?;
+    let position = monitor.position();
+    let size = monitor.size();
+    Some(MonitorLayout {
+        x: position.x,
+        y: position.y,
+        width: size.width,
+        height: size.height,
+        scale: window.scale_factor().unwrap_or(1.0),
+    })
+}
+
+#[tauri::command]
+fn fit_screens(window: WebviewWindow) -> Option<ScreenLayout> {
+    fit_to_virtual_desktop(&window)
+}
+
+#[tauri::command]
+fn set_click_through(window: WebviewWindow, enabled: bool) {
+    let _ = window.set_ignore_cursor_events(enabled);
+}
+
+#[tauri::command]
+fn hide_window(window: WebviewWindow) {
+    let _ = window.hide();
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
+fn save_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    let dir = app.path().app_data_dir().ok()?;
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir.join("save.json"))
+}
+
+#[tauri::command]
+fn load_stats(app: AppHandle) -> Option<serde_json::Value> {
+    let path = save_path(&app)?;
+    let data = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(&data).ok()
+}
+
+#[tauri::command]
+fn save_stats(
+    app: AppHandle,
+    hunger: f64,
+    mood: f64,
+    cx: Option<f64>,
+    cy: Option<f64>,
+    sz: Option<f64>,
+    sk: Option<String>,
+    fq: Option<f64>,
+    companion: Option<serde_json::Value>,
+) {
+    if let Some(path) = save_path(&app) {
+        let t = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let mut data = serde_json::json!({
+            "hunger": hunger, "mood": mood,
+            "cx": cx, "cy": cy, "sz": sz, "sk": sk, "fq": fq, "t": t
+        });
+        if let Some(companion) = companion {
+            if let Some(obj) = data.as_object_mut() {
+                obj.insert("companion".to_string(), companion);
+            }
+        }
+        let _ = std::fs::write(path, data.to_string());
+    }
+}
+
+// ============ 皮肤系统 ============
+fn builtin_skins() -> Vec<serde_json::Value> {
+    vec![
+        serde_json::json!({
+            "id": "orange", "name": "橘猫 · 默认",
+            "colors": { "body": "#f5a742", "stripe": "#e08a2e", "light": "#ffd28a",
+                        "pink": "#ff9eb5", "eye": "#2b1c10", "white": "#fff8ee" }
+        }),
+        serde_json::json!({
+            "id": "grey", "name": "灰猫 · 烟灰",
+            "colors": { "body": "#b9bcc9", "stripe": "#8f93a6", "light": "#dfe2ec",
+                        "pink": "#f2a7b8", "eye": "#23283b", "white": "#f4f6fb" }
+        }),
+        serde_json::json!({
+            "id": "calico", "name": "三花 · 奶油",
+            "colors": { "body": "#f6f1e7", "stripe": "#e8944a", "light": "#ffffff",
+                        "pink": "#ff9eb5", "eye": "#3a2a1a", "white": "#fff8ee" }
+        }),
+    ]
+}
+
+/// 内置皮肤 + %APPDATA%/fishcat/skins/*.json 自定义皮肤
+fn collect_skins(app: &AppHandle) -> Vec<serde_json::Value> {
+    let mut out = builtin_skins();
+    if let Ok(dir) = app.path().app_data_dir().map(|d| d.join("skins")) {
+        if let Ok(rd) = std::fs::read_dir(dir) {
+            for e in rd.flatten() {
+                let p = e.path();
+                let is_json = p.extension().map(|x| x == "json").unwrap_or(false);
+                if is_json {
+                    if let Ok(txt) = std::fs::read_to_string(&p) {
+                        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) {
+                            out.push(v);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+#[tauri::command]
+fn list_skins(app: AppHandle) -> Vec<serde_json::Value> {
+    collect_skins(&app)
+}
+
+// ============ 开机自启 ============
+#[tauri::command]
+fn set_autostart(app: AppHandle, enable: bool) -> Result<(), String> {
+    let al = app.autolaunch();
+    if enable {
+        al.enable().map_err(|e| e.to_string())
+    } else {
+        al.disable().map_err(|e| e.to_string())
+    }
+}
+
+#[tauri::command]
+fn get_autostart(app: AppHandle) -> bool {
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+// ============ 感知轮询 ============
+fn spawn_mouse_poller(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut last: Option<(i32, i32)> = None;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            let pos = match Mouse::get_mouse_position() {
+                Mouse::Position { x, y } => (x, y),
+                Mouse::Error => continue,
+            };
+            if last != Some(pos) {
+                last = Some(pos);
+                let _ = app.emit("mouse-pos", serde_json::json!({ "x": pos.0, "y": pos.1 }));
+            }
+        }
+    });
+}
+
+fn spawn_input_listener(app: AppHandle) {
+    std::thread::spawn(move || {
+        let cb = move |event: rdev::Event| match event.event_type {
+            rdev::EventType::KeyPress(_) => {
+                let _ = app.emit("input-activity", serde_json::json!({ "kind": "key" }));
+            }
+            rdev::EventType::ButtonPress(_) => {
+                let _ = app.emit("input-activity", serde_json::json!({ "kind": "click" }));
+            }
+            _ => {}
+        };
+        if let Err(e) = rdev::listen(cb) {
+            eprintln!("[fishcat] rdev listen error: {:?}", e);
+        }
+    });
+}
+
+fn classify_foreground() -> &'static str {
+    use winapi::um::winuser::{GetForegroundWindow, GetWindowTextW};
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return "normal";
+        }
+        let mut buf = [0u16; 512];
+        let len = GetWindowTextW(hwnd, buf.as_mut_ptr(), 512);
+        if len <= 0 {
+            return "normal";
+        }
+        let title = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+        let fish = [
+            "bilibili",
+            "哔哩",
+            "youtube",
+            "抖音",
+            "douyin",
+            "网易云",
+            "qq音乐",
+            "知乎",
+            "微博",
+            "小红书",
+            "淘宝",
+            "京东",
+            "拼多多",
+            "steam",
+            "游戏",
+            "视频",
+            "小说",
+            "漫画",
+            "追剧",
+            "直播",
+        ];
+        let focus = [
+            "visual studio",
+            "vs code",
+            "code -",
+            "windows terminal",
+            "powershell",
+            "命令提示符",
+            "word",
+            "excel",
+            "powerpoint",
+            "outlook",
+            "pycharm",
+            "idea",
+            "webstorm",
+            "goland",
+            "rustrover",
+            "figma",
+            "notion",
+            "typora",
+            "wps",
+        ];
+        if fish.iter().any(|k| title.contains(k)) {
+            "fish"
+        } else if focus.iter().any(|k| title.contains(k)) {
+            "focus"
+        } else {
+            "normal"
+        }
+    }
+}
+
+fn spawn_foreground_poller(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut last = String::from("start");
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            let mode = classify_foreground();
+            if mode != last {
+                last = mode.to_string();
+                let _ = app.emit("fg-mode", serde_json::json!({ "mode": mode }));
+            }
+        }
+    });
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .invoke_handler(tauri::generate_handler![
+            set_click_through,
+            hide_window,
+            quit_app,
+            load_stats,
+            save_stats,
+            list_skins,
+            set_autostart,
+            get_autostart,
+            get_screen_layout,
+            get_primary_monitor_layout,
+            fit_screens
+        ])
+        .setup(|app| {
+            // ---- 托盘 ----
+            let summon = MenuItem::with_id(app, "summon", "叫猫回来", true, None::<&str>)?;
+            let card = MenuItem::with_id(app, "card", "小猫卡片…", true, None::<&str>)?;
+
+            let menu = Menu::with_items(app, &[&summon, &card])?;
+
+            let _tray = TrayIconBuilder::with_id("main")
+                .icon(app.default_window_icon().unwrap().clone())
+                .tooltip("摸鱼喵 FishCat")
+                .menu(&menu)
+                .on_menu_event(|app, event| {
+                    let id = event.id.as_ref().to_string();
+                    match id.as_str() {
+                        "summon" => {
+                            if let Some(w) = app.get_webview_window("main") {
+                                let _ = w.show();
+                            }
+                            let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": "summon" }));
+                        }
+                        other => {
+                            let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": other }));
+                        }
+                    }
+                })
+                .build(app)?;
+
+            // ---- 主窗口 ----
+            let win = app.get_webview_window("main").expect("main window missing");
+            let _ = win.set_ignore_cursor_events(true);
+            let _ = fit_to_virtual_desktop(&win);
+
+            spawn_mouse_poller(app.handle().clone());
+            spawn_input_listener(app.handle().clone());
+            spawn_foreground_poller(app.handle().clone());
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

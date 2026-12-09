@@ -1,0 +1,77 @@
+# 摸鱼喵 FishCat
+
+FishCat 是一个 Windows 桌面电子宠物项目，包含 Tauri 桌面应用源码、网页落地页、发布文件、运营文档和 QA 材料。
+
+## 项目结构
+
+```text
+fishcat/
+├─ desktop/       Tauri 桌面应用源码
+├─ website/       网页落地页、素材和 Windows 下载文件
+├─ docs/          产品改造、营销和发布方案
+├─ qa/            桌面应用交互测试与视觉证据
+├─ archive/       历史版本、重复构建和开发补丁
+├─ .github/       GitHub Pages 自动部署
+└─ README.md
+```
+
+## 主要入口
+
+| 用途 | 位置 |
+|---|---|
+| 桌面应用源码 | [`desktop/`](desktop/) |
+| 桌面应用使用与构建说明 | [`desktop/README.md`](desktop/README.md) |
+| 网页体验页 | [`website/index.html`](website/index.html) |
+| Windows 便携版 | [`website/FishCat-portable.exe`](website/FishCat-portable.exe) |
+| 落地页与小红书营销方案 | [`docs/FishCat-落地页改造与小红书营销.md`](docs/FishCat-落地页改造与小红书营销.md) |
+| 桌面交互验收 | [`qa/desktop-app/`](qa/desktop-app/) |
+| 历史归档 | [`archive/`](archive/) |
+
+## 桌面应用
+
+- **技术栈**：Tauri 2 + Rust + 原生 HTML/CSS/JavaScript
+- **当前版本**：v0.2.0
+- **核心体验**：透明全屏桌宠、键鼠感知、摸头/顺毛/逗猫棒等互动、状态与亲密度、六套皮肤、三档尺寸、托盘、开机自启和本地存档
+- **发布文件**：`website/FishCat-portable.exe`
+- **文件 SHA-256**：`4059E3D488B89BC224863EEDD8108640645CE466A48A6128925706CFC3102EBD`
+
+### 本地开发
+
+```powershell
+cd desktop
+npm install
+npm run dev
+```
+
+### 测试与构建
+
+```powershell
+cd desktop
+npm run test:zones
+npm run build
+```
+
+构建产物默认位于：
+
+```text
+desktop/src-tauri/target/release/
+desktop/src-tauri/target/release/bundle/
+```
+
+## 网页与部署
+
+网页文件集中在 `website/`。GitHub Pages 工作流配置为发布该目录；其中的下载链接使用相对路径，因此网页和 `FishCat-portable.exe` 必须保持在同一目录。
+
+本地预览可使用任意静态文件服务器，例如：
+
+```powershell
+python -m http.server 8080 --directory website
+```
+
+## 整理说明
+
+- 桌面应用源码从原工作目录整理至 `desktop/`。
+- 桌面源码、配置、测试和视觉证据共 44 个内容文件已逐项核对；除明确重写的说明、测试与 package 配置外，其余文件 SHA-256 与原目录一致。
+- `node_modules` 与约 11 GB 的 Rust `target` 编译缓存未纳入项目目录，可按需重新生成。
+- 原始补丁脚本保存在 `archive/dev-scripts/`，原始发布包和历史快照保存在 `archive/`。
+- 桌面应用与网页材料的原始发布包均保留在 `website/`。

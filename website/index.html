@@ -3,7 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>摸鱼喵 FishCat · 把一只猫养在你的电脑里</title>
+<title>你一敲键盘，它就探出头。｜摸鱼喵 FishCat</title>
+<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 5.4 MB 便携版。">
+<meta name="theme-color" content="#1b2a4a">
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="canonical" href="https://yanmingzhang2000.github.io/fishcat/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="摸鱼喵 FishCat">
+<meta property="og:title" content="你一敲键盘，它就探出头。｜摸鱼喵 FishCat">
+<meta property="og:description" content="一只住在桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。">
+<meta property="og:url" content="https://yanmingzhang2000.github.io/fishcat/">
+<meta property="og:image" content="https://yanmingzhang2000.github.io/fishcat/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="摸鱼喵 FishCat：你一敲键盘，它就探出头。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="你一敲键盘，它就探出头。｜摸鱼喵 FishCat">
+<meta name="twitter:description" content="一只住在 Windows 桌面上的像素小猫。先在浏览器试玩，再下载便携版。">
+<meta name="twitter:image" content="https://yanmingzhang2000.github.io/fishcat/og-image.png">
+<meta name="twitter:image:alt" content="摸鱼喵 FishCat：你一敲键盘，它就探出头。">
 <style>
 :root { --cat-bg:#fff3dd; --cat-accent:#e08a2e; --cat-hover:#f5a742; --cat-text:#5c3a12; }
 * { margin:0; padding:0; box-sizing:border-box; user-select:none; }
@@ -137,26 +157,365 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   .skin { flex:0 0 24px; width:24px; height:24px; }
   #clock,#szS,#szM,#szL { display:none; }
 }
+/* ===== P0 landing optimization ===== */
+:root { --ink:#fff8e7; --muted:#b9c5e5; --panel:#151d35; --panel-line:#566897; --sun:#ffd76e; --orange:#ff9f43; }
+body::before { content:''; position:fixed; inset:0; z-index:1; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 64%,rgba(255,184,81,.18) 0%,rgba(255,184,81,0) 32%),
+             radial-gradient(ellipse at 13% 0%,rgba(98,139,226,.2),transparent 38%),
+             linear-gradient(180deg,rgba(10,17,36,.16),rgba(10,17,36,.38)); }
+.star { z-index:0; }
+#scene { z-index:2; }
+#hero { top:24px; padding:0 24px; display:flex; flex-direction:column; align-items:center; z-index:8;
+  transition:opacity .24s ease,transform .24s ease; }
+.hero-brand { display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border:1px solid rgba(255,215,110,.35);
+  border-radius:999px; background:rgba(18,27,52,.62); color:#ffe6a4; font-size:12px; font-weight:700; letter-spacing:.4px;
+  box-shadow:0 8px 24px rgba(0,0,0,.14); backdrop-filter:blur(10px); }
+.hero-brand .paw { font-size:14px; }
+#hero h1 { max-width:960px; margin-top:16px; color:var(--ink); font-size:clamp(38px,4.45vw,64px); line-height:1.08;
+  letter-spacing:-1.5px; text-shadow:0 5px 30px rgba(0,0,0,.26); }
+.hero-line { display:inline; }
+#hero .hero-lede { max-width:690px; margin-top:14px; color:var(--muted); font-size:16px; line-height:1.72; letter-spacing:.15px; }
+.hero-actions { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:21px; pointer-events:auto; }
+.hero-btn { min-height:48px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 22px;
+  border-radius:14px; border:1px solid transparent; font:inherit; font-size:14px; font-weight:800; text-decoration:none;
+  cursor:pointer; transition:transform .16s ease,box-shadow .16s ease,background .16s ease; }
+.hero-btn:hover { transform:translateY(-2px); }
+.hero-btn.primary { color:#4a2c0e; background:linear-gradient(135deg,#ffad4d,#ffd76e); box-shadow:0 10px 28px rgba(255,159,67,.28),0 1px 0 rgba(255,255,255,.7) inset; }
+.hero-btn.secondary { color:#f1f5ff; background:rgba(31,43,78,.82); border-color:#6076ae; box-shadow:0 8px 24px rgba(0,0,0,.16); backdrop-filter:blur(10px); }
+.hero-btn.secondary:hover { background:#334778; }
+.dl-mobile { display:none; }
+.trust-line { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:7px 11px; margin-top:13px;
+  color:#aebbe0; font-size:11px; line-height:1.5; pointer-events:auto; }
+.trust-line span+span::before { content:'·'; margin-right:11px; color:#7e8db8; }
+.trust-line button { padding:3px 0; border:0; background:none; color:#ffd76e; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+#hero, #hero button, #hero a, #bar button, #hud summary, #downloadInfo button, #downloadInfo a { outline:none; }
+#hero button:focus-visible, #hero a:focus-visible, #bar button:focus-visible, #hud summary:focus-visible,
+#downloadInfo button:focus-visible, #downloadInfo a:focus-visible, #playUi button:focus-visible, #playUi a:focus-visible {
+  outline:3px solid #ffe49a; outline-offset:3px; }
+/* ===== Refined companion HUD ===== */
+#hud {
+  top:18px; left:18px; z-index:10; width:auto; padding:0; overflow:visible;
+  color:#f5f2eb; background:transparent; border:0; border-radius:18px;
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif; font-size:12px;
+}
+#hud > summary {
+  width:158px; min-height:44px; display:flex; align-items:center; gap:8px; padding:0 11px;
+  list-style:none; cursor:pointer; color:#f7f3ea;
+  background:rgba(20,28,49,.82); border:1px solid rgba(151,168,211,.28); border-radius:999px;
+  box-shadow:0 10px 30px rgba(4,10,25,.24); backdrop-filter:blur(14px);
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#hud > summary:hover { background:rgba(28,38,66,.94); border-color:rgba(255,220,139,.4); }
+#hud > summary::-webkit-details-marker { display:none; }
+.hud-avatar {
+  --hud-cat-body:#f5a742; --hud-cat-stripe:#e08a2e; --hud-cat-light:#ffd28a;
+  --hud-cat-eye:#2b1c10; --hud-cat-white:#fff8ee; --hud-cat-pink:#ff9eb5;
+  width:30px; height:30px; flex:0 0 30px; display:grid; place-items:center; padding:3px;
+  background:linear-gradient(145deg,rgba(255,225,157,.17),rgba(255,255,255,.04));
+  border:1px solid rgba(255,222,140,.3); border-radius:9px; overflow:hidden;
+}
+.hud-avatar svg { width:100%; height:100%; display:block; }
+.hud-cat-body { fill:var(--hud-cat-body); }
+.hud-cat-stripe { fill:var(--hud-cat-stripe); }
+.hud-cat-light { fill:var(--hud-cat-light); }
+.hud-cat-eye { fill:var(--hud-cat-eye); }
+.hud-cat-white { fill:var(--hud-cat-white); }
+.hud-cat-pink { fill:var(--hud-cat-pink); }
+.hud-summary-copy { min-width:0; flex:1; display:flex; flex-direction:column; justify-content:center; }
+.hud-name-row { display:flex; align-items:center; gap:6px; }
+#hudTitle { min-width:0; color:#fff7e8; font-size:13px; font-weight:800; line-height:1.2; white-space:nowrap; }
+.hud-level { padding:2px 5px; color:#f5ca71; background:rgba(255,215,110,.08); border:1px solid rgba(255,215,110,.2);
+  border-radius:4px; font-size:8px; font-weight:800; letter-spacing:.2px; white-space:nowrap; }
+.hud-meta-line { display:flex; align-items:center; gap:5px; margin-top:3px; color:#94a2c8; font-size:9px; line-height:1.2; white-space:nowrap; }
+.hud-meta-line i { width:2px; height:2px; border-radius:50%; background:#647399; }
+.hud-collapsed { color:#aeb9d6; font-size:9px; white-space:nowrap; }
+.hud-arrow { width:24px; height:24px; flex:0 0 24px; display:grid; place-items:center; color:#aeb9d6; }
+.hud-arrow i { width:6px; height:6px; display:block; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor;
+  transform:rotate(45deg) translate(-1px,-1px); transition:transform .2s ease; }
+#hud:not([open]) .hud-level,
+#hud:not([open]) .hud-meta-line { display:none; }
+#hud:not([open]) .hud-avatar { width:24px; height:24px; flex-basis:24px; padding:2px; border-radius:7px; }
+#hud:not([open]) .hud-summary-copy { flex:0 1 auto; }
+#hud:not([open]) .hud-arrow { margin-left:auto; }
+#hud[open] {
+  width:332px; max-height:calc(100vh - 36px); display:flex; flex-direction:column;
+  background:linear-gradient(154deg,#1b2542 0%,#10182e 72%,#131b30 100%);
+  border:1px solid rgba(151,168,211,.23); border-radius:18px; overflow:hidden;
+  box-shadow:0 28px 80px rgba(3,8,22,.42),0 1px 0 rgba(255,255,255,.06) inset;
+  backdrop-filter:blur(18px);
+}
+#hud[open]::before {
+  content:''; position:absolute; z-index:0; inset:0 0 auto; height:132px; pointer-events:none;
+  background:radial-gradient(ellipse at 13% 0%,rgba(255,196,91,.15),transparent 58%),
+             linear-gradient(180deg,rgba(255,255,255,.025),transparent);
+}
+#hud[open] > summary {
+  width:100%; min-height:0; flex:0 0 auto; gap:11px; padding:15px 16px 14px; border:0; border-radius:0;
+  border-bottom:1px solid rgba(168,184,222,.12); background:transparent; box-shadow:none;
+}
+#hud[open] .hud-avatar { width:38px; height:38px; flex-basis:38px; padding:4px; border-radius:11px; animation:hudBreathe 4.2s ease-in-out infinite; }
+#hud[open] #hudTitle { flex:0 0 auto; font-size:16px; letter-spacing:.2px; }
+#hud[open] .hud-level { padding:2px 6px; font-size:9px; }
+#hud[open] .hud-meta-line { margin-top:4px; font-size:10px; }
+#hud[open] .hud-collapsed { display:none; }
+#hud[open] .hud-arrow i { transform:rotate(225deg) translate(-1px,-1px); }
+#hud[open] > * { position:relative; z-index:1; }
+.hud-body { min-height:0; padding:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#52617f transparent; }
+.hud-body::-webkit-scrollbar { width:5px; }
+.hud-body::-webkit-scrollbar-thumb { background:#52617f; border-radius:5px; }
+#hud h3 { display:none; }
+.hud-today { padding:16px 17px 14px; }
+.hud-kicker { display:flex; align-items:center; gap:6px; color:#9eacca; font-size:9px; letter-spacing:1px; }
+.hud-pulse { width:5px; height:5px; display:block; background:#f2c76e; box-shadow:0 0 0 3px rgba(242,199,110,.08); }
+.hud-duration { display:flex; align-items:baseline; gap:8px; margin-top:7px; }
+#companionDuration { color:#fff5dc; font-size:29px; line-height:1.12; font-weight:800; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+.hud-duration-unit { color:#7f8eb3; font-size:9px; letter-spacing:.4px; }
+.hud-presence { display:flex; align-items:center; gap:6px; margin-top:8px; color:#b4c0dd; font-size:10px; }
+.hud-presence::before { content:''; width:5px; height:5px; flex:0 0 5px; border-radius:50%; background:#89c5ae; box-shadow:0 0 0 3px rgba(137,197,174,.08); }
+.hud-stats { display:grid; gap:12px; padding:13px 17px 15px; border-top:1px solid rgba(168,184,222,.1); }
+.hud-stat-head { display:grid; grid-template-columns:1fr auto 28px; align-items:baseline; gap:8px; }
+.hud-stat-name { display:flex; align-items:center; gap:7px; color:#dce3f3; font-size:10px; font-weight:700; }
+.hud-stat-dot { width:5px; height:5px; display:block; border-radius:1px; transform:rotate(45deg); }
+.hud-stat-dot.hunger { background:#e9b65b; }
+.hud-stat-dot.mood { background:#db8fab; }
+.hud-stat-state { color:#8390b2; font-size:9px; white-space:nowrap; }
+.hud-stat-value { color:#f2e8d5; font-size:10px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+.bar-track { height:3px; margin-top:7px; background:rgba(255,255,255,.065); border:0; border-radius:2px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:2px; transition:width .55s cubic-bezier(.22,.8,.24,1); }
+#hungerFill { background:linear-gradient(90deg,#c98238,#edc36a); }
+#moodFill { background:linear-gradient(90deg,#ba5f84,#e9a0b7); }
+.hud-next { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:10px;
+  padding:12px 17px; border-top:1px solid rgba(168,184,222,.1); border-bottom:1px solid rgba(168,184,222,.1); background:rgba(255,255,255,.025); }
+.hud-next-mark { width:28px; height:28px; display:grid; place-items:center; border:1px solid rgba(242,199,110,.22);
+  border-radius:8px; background:rgba(242,199,110,.065); color:#f2c76e; }
+.hud-next-mark::before { content:''; width:8px; height:8px; display:block; border:1px solid currentColor; transform:rotate(45deg); }
+.hud-next-copy { min-width:0; }
+.hud-next-kicker { display:block; color:#8290b3; font-size:8px; letter-spacing:.8px; }
+#unlockLine { display:block; margin-top:3px; overflow:hidden; color:#f7dfaa; font-size:12px; font-weight:700; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+.hud-next-progress { min-width:54px; text-align:right; }
+#unlockProgress { color:#8f9cbd; font-size:8px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.hud-progress-track { width:54px; height:2px; margin-top:5px; background:rgba(255,255,255,.075); overflow:hidden; }
+#unlockFill { width:0; height:100%; display:block; background:#e8bd61; transition:width .55s cubic-bezier(.22,.8,.24,1); }
+#quietBtn {
+  width:calc(100% - 32px); min-height:52px; display:flex; align-items:center; gap:10px; margin:13px 16px 9px; padding:0 13px;
+  color:#33230d; background:linear-gradient(135deg,#efbd60,#ffdb8c); border:1px solid #f4d281; border-radius:12px;
+  box-shadow:0 10px 24px rgba(222,160,55,.15),0 1px 0 rgba(255,255,255,.58) inset; font:inherit; text-align:left; cursor:pointer;
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+#quietBtn:hover { transform:translateY(-1px); box-shadow:0 13px 28px rgba(222,160,55,.2),0 1px 0 rgba(255,255,255,.62) inset; }
+#quietBtn:active { transform:translateY(0); }
+#quietBtn.is-quiet { color:#dce5f8; background:rgba(255,255,255,.055); border-color:rgba(168,184,222,.24); box-shadow:none; }
+.hud-cta-icon { width:20px; height:20px; flex:0 0 20px; display:grid; place-items:center; opacity:.82; }
+.hud-cta-icon svg { width:18px; height:18px; display:block; }
+.hud-cta-copy { min-width:0; flex:1; }
+#quietLabel { display:block; font-size:12px; font-weight:800; line-height:1.25; }
+#quietSub { display:block; margin-top:2px; overflow:hidden; font-size:8px; line-height:1.3; opacity:.62; text-overflow:ellipsis; white-space:nowrap; }
+.hud-cta-arrow { color:currentColor; font-size:18px; line-height:1; opacity:.5; }
+#relationBook, #hudHelp { margin:0; padding:0; color:#dfe6ff; background:transparent; border:0; border-top:1px solid rgba(168,184,222,.1); border-radius:0; font-size:10px; }
+#relationBook summary, #hudHelp summary { display:flex; align-items:center; gap:9px; padding:10px 16px; list-style:none; cursor:pointer; }
+#relationBook summary::-webkit-details-marker, #hudHelp summary::-webkit-details-marker { display:none; }
+#relationBook summary::before { display:none; }
+.hud-row-icon { width:24px; height:24px; flex:0 0 24px; display:grid; place-items:center; color:#c9d3ea;
+  border:1px solid rgba(154,171,210,.16); border-radius:7px; background:rgba(255,255,255,.025); font-size:10px; font-weight:800; }
+.hud-row-icon.relation::before { content:''; width:7px; height:7px; border:1px solid currentColor; transform:rotate(45deg); }
+.hud-row-copy { min-width:0; flex:1; display:flex; align-items:baseline; gap:7px; }
+.hud-row-copy b { color:#dce3f3; font-size:10px; font-weight:700; }
+.hud-row-copy small { overflow:hidden; color:#7f8cad; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
+#relationCount { color:#8e9bbc; font-size:8px; font-weight:400; }
+.hud-row-arrow { width:auto; height:auto; flex:0 0 auto; color:#7e8caf; font-size:18px; line-height:1; transition:color .18s ease; }
+.hud-row-arrow::before { content:'›'; }
+#relationBook[open] .hud-row-arrow::before, #hudHelp[open] .hud-row-arrow::before { content:'⌄'; }
+#relationList { display:grid; gap:0; max-height:190px; margin:0 16px 11px; padding:2px 0 0; overflow:auto; border-top:1px solid rgba(168,184,222,.08); }
+.relation-item { padding:7px 0; opacity:.43; border-bottom:1px solid rgba(168,184,222,.055); }
+.relation-item:last-child { border-bottom:0; }
+.relation-item.on { opacity:1; }
+.relation-main { display:flex; justify-content:space-between; gap:8px; color:#cdd6e9; font-size:9px; }
+.relation-main b { color:#7e8cad; font-weight:600; white-space:nowrap; }
+.relation-item.on .relation-main b { color:#e9bd62; }
+.relation-item small { display:block; margin-top:2px; color:#7885a6; line-height:1.4; }
+#tip { margin:0; padding:0 16px 11px; color:#8390b1; font-size:9px; line-height:1.5; }
+.hud-help-row { display:grid; grid-template-columns:42px minmax(0,1fr); gap:9px; padding:7px 0; border-top:1px solid rgba(168,184,222,.07); }
+.hud-help-row:first-child { padding-top:2px; border-top:0; }
+.hud-help-row b { color:#cbd5e9; font-size:9px; font-weight:700; }
+.hud-help-row span { color:#8290b1; }
+#backBtn { display:none; width:calc(100% - 32px); margin:0 16px 13px; padding:10px 0; color:#f0c96f; background:transparent;
+  border:0; border-top:1px solid rgba(168,184,222,.1); font:inherit; font-size:10px; text-align:left; cursor:pointer; }
+.hud-stat.is-changed .hud-stat-value { animation:hudValuePulse .42s ease; }
+#hud.just-unlocked .hud-next-mark { animation:hudUnlock .8s ease; }
+#hud.just-unlocked #unlockLine { animation:hudUnlockText .8s ease; }
+@keyframes hudBreathe { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-1px) scale(1.025)} }
+@keyframes hudValuePulse { 0%{color:#fff4d1;transform:translateY(-1px)} 100%{color:#f2e8d5;transform:translateY(0)} }
+@keyframes hudUnlock { 0%,100%{box-shadow:none} 38%{box-shadow:0 0 0 5px rgba(242,199,110,.1),0 0 18px rgba(242,199,110,.18)} }
+@keyframes hudUnlockText { 0%,100%{color:#f7dfaa} 45%{color:#fff2c9} }
+#onboarding { display:none !important; }
+#bar { display:none; height:52px; background:rgba(13,18,33,.88); border-top-color:rgba(89,108,159,.55); backdrop-filter:blur(14px); }
+body.is-playing #bar { display:flex; }
+#bar .btn { min-height:36px; border-radius:10px; }
+#bar .skin { width:24px; height:24px; }
+#clock { font-variant-numeric:tabular-nums; }
+#playUi { display:none; position:fixed; top:18px; left:50%; transform:translateX(-50%); z-index:20; align-items:center; gap:8px;
+  padding:7px 8px 7px 13px; border:1px solid #5b6fab; border-radius:999px; color:#eaf0ff; background:rgba(18,26,48,.88);
+  box-shadow:0 10px 32px rgba(0,0,0,.25); backdrop-filter:blur(14px); font-size:12px; }
+body.is-playing #hero { opacity:0; transform:translateY(-16px); pointer-events:none; }
+body.is-playing #playUi { display:flex; }
+.trial-mobile { display:none; }
+#playUi .trial-time { color:#ffe08a; font-weight:700; white-space:nowrap; }
+#playUi button, #playUi a { min-height:34px; display:inline-flex; align-items:center; padding:0 11px; border-radius:999px; font:inherit; font-size:11px; text-decoration:none; cursor:pointer; }
+#playUi button { color:#dbe5ff; background:transparent; border:1px solid #536697; }
+#playUi a { color:#4a2c0e; background:#ffd76e; border:1px solid #ffd76e; font-weight:800; }
+#toast { position:fixed; left:50%; bottom:70px; z-index:120; max-width:min(520px,calc(100vw - 28px)); transform:translate(-50%,14px);
+  padding:11px 16px; border:1px solid #6578ad; border-radius:12px; color:#f3f6ff; background:rgba(18,25,46,.96);
+  box-shadow:0 16px 44px rgba(0,0,0,.35); font-size:12px; line-height:1.55; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s ease,transform .2s ease; }
+#toast.show { opacity:1; transform:translate(-50%,0); }
+.sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+#downloadInfo { width:min(620px,calc(100vw - 32px)); max-height:calc(100vh - 32px); padding:0; border:1px solid #e6c58e; border-radius:20px;
+  color:#3f2a13; background:#fff8e9; box-shadow:0 30px 90px rgba(0,0,0,.48); overflow:auto; }
+#downloadInfo::backdrop { background:rgba(7,12,26,.72); backdrop-filter:blur(5px); }
+.info-shell { position:relative; padding:26px 28px 24px; }
+.info-close { position:absolute; top:14px; right:14px; width:38px; height:38px; border:1px solid rgba(92,58,18,.2); border-radius:50%;
+  color:#5c3a12; background:rgba(255,255,255,.56); font:inherit; font-size:20px; cursor:pointer; }
+.info-kicker { color:#b76718; font-size:11px; font-weight:800; letter-spacing:1.1px; }
+#downloadInfo h2 { margin-top:7px; padding-right:35px; font-size:26px; line-height:1.25; letter-spacing:-.7px; }
+.info-intro { margin-top:8px; color:#745937; font-size:13px; line-height:1.7; }
+.trust-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:18px; }
+.trust-fact { min-height:82px; padding:12px; border:1px solid #ead3aa; border-radius:11px; background:rgba(255,255,255,.52); }
+.trust-fact span { display:block; color:#9a7543; font-size:10px; }
+.trust-fact b { display:block; margin-top:5px; color:#4b3217; font-size:13px; line-height:1.45; }
+.privacy-note { margin-top:13px; padding:13px 14px; border-radius:11px; color:#5f4a2f; background:#fff0d1; font-size:12px; line-height:1.72; }
+.privacy-note b { color:#7f470f; }
+.hash-box { margin-top:12px; padding:10px 12px; border:1px dashed #d7b982; border-radius:10px; color:#755835; background:rgba(255,255,255,.45); font-size:10px; line-height:1.55; }
+.hash-box code { display:block; margin-top:3px; color:#4d351b; word-break:break-all; user-select:text; }
+.info-actions { display:flex; gap:10px; margin-top:17px; }
+.info-actions a { min-height:44px; flex:1; display:inline-flex; align-items:center; justify-content:center; padding:0 14px; border-radius:11px; text-decoration:none; font-size:12px; font-weight:800; }
+.info-actions .download { color:#4a2c0e; background:linear-gradient(135deg,#ffad4d,#ffd76e); }
+.info-actions .github { color:#5c3a12; border:1px solid #d9b77d; background:rgba(255,255,255,.45); }
+.fine-print { margin-top:11px; color:#9b7a52; font-size:10px; line-height:1.55; }
+@media (max-width:640px) {
+  #hero { top:56px; padding:0 18px; }
+  .hero-brand { padding:6px 11px; font-size:10px; }
+#hero h1 { max-width:360px; margin-top:12px; font-size:clamp(29px,8.9vw,38px); line-height:1.13; letter-spacing:-.9px; }
+  .hero-line { display:block; }
+  #hero .hero-lede { max-width:350px; margin-top:11px; font-size:13px; line-height:1.65; word-break:normal; overflow-wrap:normal; }
+  .hero-actions { width:100%; max-width:360px; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:17px; }
+  .hero-btn { width:100%; min-height:48px; padding:0 8px; border-radius:12px; font-size:12px; white-space:nowrap; }
+  .dl-desktop { display:none; }
+  .dl-mobile { display:inline; }
+  .trust-line { max-width:360px; margin-top:11px; gap:5px 8px; font-size:10px; line-height:1.55; }
+  .trust-line span+span::before { margin-right:8px; }
+  #hud { top:10px; left:auto; right:10px; max-width:calc(100vw - 20px); }
+  #hud > summary { width:auto; min-height:38px; padding:0 10px; background:rgba(20,27,48,.72); }
+  #hudTitle { font-size:11px; }
+  .hud-collapsed { display:none; }
+  #hud:not([open]) .hud-summary-copy { display:none; }
+  #hud[open] { top:56px; left:10px; right:10px; width:auto; max-height:calc(100vh - 66px); max-height:calc(100dvh - 66px); }
+  #hud[open] > summary { padding:13px 14px 12px; }
+  #hud[open] .hud-avatar { width:36px; height:36px; flex-basis:36px; }
+  #hud[open] #hudTitle { font-size:15px; }
+  .hud-today { padding:14px 15px 13px; }
+  #companionDuration { font-size:27px; }
+  .hud-stats { padding:12px 15px 14px; }
+  .hud-next { padding:11px 15px; }
+  #quietBtn { width:calc(100% - 28px); margin:12px 14px 8px; }
+  #relationBook summary, #hudHelp summary { padding:10px 14px; }
+  #relationList { margin-left:14px; margin-right:14px; max-height:150px; }
+  #tip { padding-left:14px; padding-right:14px; }
+  #backBtn { width:calc(100% - 28px); margin-left:14px; margin-right:14px; }
+  #bar { display:none !important; }
+  #playUi { top:10px; gap:5px; padding:5px 6px 5px 11px; max-width:calc(100vw - 112px); }
+  .trial-desktop { display:none; }
+  .trial-mobile { display:inline; }
+  #playUi .trial-time { font-size:10px; }
+  #playUi button, #playUi a { min-height:34px; padding:0 9px; font-size:10px; }
+  #toast { bottom:18px; }
+  #downloadInfo { border-radius:18px 18px 0 0; margin:auto 0 0; max-height:90vh; }
+  .info-shell { padding:23px 18px 22px; }
+  #downloadInfo h2 { font-size:22px; }
+  .trust-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .info-actions { flex-direction:column; }
+  .info-actions a { flex:auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .star { animation:none !important; }
+  #hero, #toast, .hero-btn, .hud-arrow i, .bar-fill, #unlockFill { transition:none !important; }
+  #hud[open] .hud-avatar, #hud.just-unlocked .hud-next-mark, #hud.just-unlocked #unlockLine,
+  .hud-stat.is-changed .hud-stat-value { animation:none !important; }
+}
 </style>
 </head>
 <body>
 <div id="hero">
-  <h1>摸鱼喵 FishCat</h1>
-  <p>把一只赛博猫养在你的电脑里 · 右键「撸一下」、双击看卡片，专注时安静陪着</p>
-  <a id="dl" href="./FishCat-portable.exe?v=20261208-hand4" download="摸鱼喵-FishCat-便携版.exe">⬇ 下载桌面版（5.9 MB · 双击即用）</a>
+  <div class="hero-brand"><span class="paw" aria-hidden="true">🐾</span><span>摸鱼喵 FishCat · Windows 桌面宠物</span></div>
+  <h1><span class="hero-line">你一敲键盘，</span><span class="hero-line">它就探出头。</span></h1>
+  <p class="hero-lede">一只住在桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。</p>
+  <div class="hero-actions">
+    <button class="hero-btn primary" id="playBtn" type="button">先玩 30 秒 <span aria-hidden="true">→</span></button>
+    <a class="hero-btn secondary js-download" id="downloadBtn" data-download href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe">
+      <span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span>
+    </a>
+  </div>
+  <div class="trust-line" aria-label="版本与下载信息">
+    <span>v0.2.0</span><span>Windows 10/11</span><span>便携版 · 双击即用</span><span>开源</span>
+    <button id="safetyBtn" type="button">下载与安全说明</button>
+  </div>
 </div>
-<canvas id="scene"></canvas>
-<div id="hud">
-  <h3>🐱 小橘 · 状态</h3>
-  <div class="bar-row"><div class="bar-label">饱食度</div><div class="bar-track"><div class="bar-fill" id="hungerFill"></div></div></div>
-  <div class="bar-row"><div class="bar-label">心情</div><div class="bar-track"><div class="bar-fill" id="moodFill"></div></div></div>
-  <div id="companionLine">第 1 天 · Lv.1 初见 · 今天 0 分钟</div>
-  <div id="unlockLine">下个动作：爱心蹭蹭</div>
-  <details id="relationBook"><summary><span>关系动作</span><b id="relationCount">已解锁 1/10</b></summary><div id="relationList"></div></details>
-  <button id="quietBtn">🌙 安静 30 分钟</button>
-  <div id="tip">🖐 按住轻晃=摸摸 · 拖远=挪窝<br>👆 单击=戳 · 右键=撸一下<br>⌨ 在页面打字=猫猫来围观</div>
-  <div id="backBtn">🐱 把猫叫回来</div>
+<canvas id="scene" role="img" aria-label="一只会和你互动的像素小猫。先点它一下，也可以拖动或右键试试。"></canvas>
+<div id="playUi" aria-live="polite">
+  <span class="trial-time" id="trialCount">试玩中 · 30 秒</span>
+  <button id="backIntro" type="button"><span class="trial-desktop">返回介绍</span><span class="trial-mobile">返回</span></button>
+  <a class="js-download" data-download href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop trial-desktop">下载电脑版</span><span class="dl-mobile trial-mobile">下载</span></a>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
+<details id="hud">
+  <summary aria-label="展开或收起小猫状态">
+    <span class="hud-avatar" aria-hidden="true">
+      <svg id="hudAvatar" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <path class="hud-cat-stripe" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/>
+        <path class="hud-cat-body" d="M6 9h20v16H6z"/>
+        <path class="hud-cat-light" d="M10 20h12v5H10z"/>
+        <path class="hud-cat-eye" d="M9 14h4v4H9zM19 14h4v4h-4z"/>
+        <path class="hud-cat-white" d="M14 14h2v2h-2zM18 14h2v2h-2z"/>
+        <path class="hud-cat-pink" d="M15 20h2v2h-2z"/>
+        <path class="hud-cat-light" d="M5 8h4v4H5zM23 8h4v4h-4z"/>
+      </svg>
+    </span>
+    <span class="hud-summary-copy">
+      <span class="hud-name-row"><b id="hudTitle">小橘</b><span class="hud-level" id="hudLevel">Lv.1</span></span>
+      <span class="hud-meta-line"><span id="hudDay">第 1 天</span><i aria-hidden="true"></i><span id="hudBondName">初见</span></span>
+    </span>
+    <span class="hud-collapsed">陪伴状态</span>
+    <span class="hud-arrow" aria-hidden="true"><i></i></span>
+  </summary>
+  <div class="hud-body">
+    <section class="hud-today" aria-label="今日陪伴">
+      <div class="hud-kicker"><span class="hud-pulse" aria-hidden="true"></span>今天陪了你</div>
+      <div class="hud-duration"><span id="companionDuration">0 分钟</span><span class="hud-duration-unit">专注时光</span></div>
+      <div class="hud-presence"><span id="companionMode">安静陪着你</span></div>
+    </section>
+    <section class="hud-stats" aria-label="小猫状态">
+      <div class="hud-stat" id="hungerStat">
+        <div class="hud-stat-head"><span class="hud-stat-name"><i class="hud-stat-dot hunger" aria-hidden="true"></i>饱食度</span><span class="hud-stat-state" id="hungerState">刚好吃饱</span><b class="hud-stat-value" id="hungerValue">80</b></div>
+        <div class="bar-track"><div class="bar-fill" id="hungerFill"></div></div>
+      </div>
+      <div class="hud-stat" id="moodStat">
+        <div class="hud-stat-head"><span class="hud-stat-name"><i class="hud-stat-dot mood" aria-hidden="true"></i>心情</span><span class="hud-stat-state" id="moodState">心情不错</span><b class="hud-stat-value" id="moodValue">70</b></div>
+        <div class="bar-track"><div class="bar-fill" id="moodFill"></div></div>
+      </div>
+    </section>
+    <section class="hud-next" aria-label="关系成长">
+      <span class="hud-next-mark" aria-hidden="true"></span>
+      <div class="hud-next-copy"><span class="hud-next-kicker">下一个默契动作</span><b id="unlockLine">爱心蹭蹭</b></div>
+      <div class="hud-next-progress"><span id="unlockProgress">0 / 4</span><div class="hud-progress-track"><i id="unlockFill"></i></div></div>
+    </section>
+    <button id="quietBtn" type="button" aria-pressed="false">
+      <span class="hud-cta-icon" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" d="M8 1h5v2h1v2h-1v8h1v2H8v-1H6v-1H4v-2H3V7h1V5h1V3h1V2h2z"/></svg></span>
+      <span class="hud-cta-copy"><b id="quietLabel">安静陪伴 30 分钟</b><small id="quietSub">收起打扰，专心做自己的事</small></span>
+      <span class="hud-cta-arrow" aria-hidden="true">›</span>
+    </button>
+    <details id="relationBook"><summary><span class="hud-row-icon relation" aria-hidden="true"></span><span class="hud-row-copy"><b>关系动作</b><small id="relationCount">已解锁 1/10</small></span><span class="hud-row-arrow" aria-hidden="true"></span></summary><div id="relationList"></div></details>
+    <details id="hudHelp"><summary><span class="hud-row-icon help" aria-hidden="true">?</span><span class="hud-row-copy"><b>怎么互动？</b><small>摸摸、拖拽和右键</small></span><span class="hud-row-arrow" aria-hidden="true"></span></summary><div id="tip"><div class="hud-help-row"><b>摸摸</b><span>按住轻轻晃动；拖远可以给我挪窝</span></div><div class="hud-help-row"><b>招呼</b><span>单击戳一下；右键打开四种互动</span></div><div class="hud-help-row"><b>陪伴</b><span>在页面里打字，我会凑过来看看</span></div></div></details>
+    <button id="backBtn" type="button">把猫叫回来</button>
+  </div>
+</details>
 <div id="bar">
   <button class="btn" id="feedBtn" aria-label="投喂" title="投喂">🍚 投喂</button>
   <button class="btn" id="danceBtn" aria-label="跳舞" title="跳舞">🎵 跳舞</button>
@@ -177,6 +536,27 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   <div class="ob-dots" id="obDots"></div>
   <div class="ob-actions"><button id="obSkip">跳过</button><button id="obNext">下一步</button></div>
 </div>
+<dialog id="downloadInfo" aria-labelledby="downloadInfoTitle">
+  <div class="info-shell">
+    <button class="info-close" id="infoClose" type="button" aria-label="关闭下载说明">×</button>
+    <div class="info-kicker">WINDOWS 便携版 · 下载前说明</div>
+    <h2 id="downloadInfoTitle">先把下载这件事说清楚</h2>
+    <p class="info-intro">FishCat 是一只本地运行的桌面小猫。下面是版本、隐私、退出和卸载信息，确认合适再下载。</p>
+    <div class="trust-grid">
+      <div class="trust-fact"><span>版本</span><b>v0.2.0<br>Windows 10/11</b></div>
+      <div class="trust-fact"><span>文件</span><b>5.4 MB<br>便携 EXE · 免安装</b></div>
+      <div class="trust-fact"><span>运行方式</span><b>双击启动<br>开源项目</b></div>
+    </div>
+    <div class="privacy-note"><b>键鼠隐私：</b>桌面版只把“发生了按键或点击”作为活动信号，不保存具体键值或输入内容。当前代码未包含联网业务请求，存档写入系统本地应用数据目录。</div>
+    <div class="privacy-note"><b>退出与卸载：</b>右键或双击小猫打开卡片，点「退出 FishCat」即可结束。卸载时直接删除便携 EXE；如需清理存档，可删除 <code>%APPDATA%</code> 下 FishCat 的本地数据目录。</div>
+    <div class="hash-box">SHA-256（请核对下载文件）<code>4059E3D488B89BC224863EEDD8108640645CE466A48A6128925706CFC3102EBD</code></div>
+    <div class="info-actions">
+      <a class="download js-download" data-download href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span></a>
+      <a class="github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看开源项目 ↗</a>
+    </div>
+    <p class="fine-print">macOS 暂不支持。当前为个人开源桌面宠物项目，如遇安全软件提示，请先核对 SHA-256 并在源码仓库查看实现。</p>
+  </div>
+</dialog>
 <script>
 (function(){
 'use strict';
@@ -186,8 +566,8 @@ let W = 0, H = 0;
 function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
 addEventListener('resize', resize); resize();
 
-const GROUND_PAD = 78, S = 6;
-let sizeScale = 1;
+const GROUND_PAD = innerWidth <= 640 ? Math.max(132, Math.round(H * 0.22)) : 118, S = 6;
+let sizeScale = innerWidth <= 640 ? 1.25 : 1.55;
 const C = { body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5', eye:'#2b1c10', white:'#fff8ee', dark:'#3a2a1a' };
 const SKIN_NAMES = { orange:'小橘', grey:'小灰', calico:'三花', black:'煤球', cow:'奶牛', cyber:'赛博咪咪' };
 const SKINS = {
@@ -301,8 +681,8 @@ PIXEL_HAND.img.onerror = function(){
   cv.style.cursor = 'default';
 };
 PIXEL_HAND.mirror.onerror = PIXEL_HAND.img.onerror;
-PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261208-hand4';
-PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261208-hand4';
+PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261209-approved1';
+PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261209-approved1';
 
 function dateKey(d){
   var x = d || new Date();
@@ -383,7 +763,7 @@ function syncRelationBook(){
 const ONBOARDING_STEPS = [
   {title:'先点我一下',body:'左键点我，我会喵一声回应你。以后我就住在这个页面里陪你。'},
   {title:'按住摸一摸',body:'按住我左右移动是摸摸。拖远一点，就能把我搬到别处。'},
-  {title:'右键打开「撸一下」',body:'摸头、挠下巴、投喂、跳舞和睡觉都在这里；再玩会儿还有更多动作。'}
+  {title:'右键打开「撸一下」',body:'摸头、挠下巴、顺毛和捏爪爪都在这里。先试试最喜欢哪一个。'}
 ];
 function syncOnboarding(){
   if (onboardingStep<0) return;
@@ -416,6 +796,102 @@ function finishOnboarding(skipped){
 }
 document.getElementById('obNext').addEventListener('click',function(){ advanceOnboarding(); });
 document.getElementById('obSkip').addEventListener('click',function(){ finishOnboarding(true); });
+
+// P0 landing actions: trial mode, mobile-safe download and trust dialog.
+var landingMedia = window.matchMedia('(max-width: 640px), (pointer: coarse)');
+var toastEl = document.getElementById('toast');
+var toastTimer = 0;
+var trialTimer = 0;
+var trialLeft = 30;
+var trialGroundOffset = 0;
+function showToast(message, duration){
+  if (!toastEl) return;
+  clearTimeout(toastTimer);
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+  toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, duration || 4200);
+}
+function updateTrialCount(){
+  var el = document.getElementById('trialCount');
+  if (el) el.textContent = trialLeft > 0 ? '试玩中 · ' + trialLeft + ' 秒' : '30 秒到啦';
+}
+function startTrial(){
+  if (!document.body.classList.contains('is-playing') && innerWidth > 640){
+    cat.y -= 120; trialGroundOffset = 120;
+  }
+  if (toastEl) toastEl.classList.remove('show');
+  document.body.classList.add('is-playing');
+  document.getElementById('onboarding').style.display = 'none';
+  onboardingStep = -1;
+  clearInterval(trialTimer);
+  trialLeft = 30;
+  updateTrialCount();
+  say('点我一下试试，拖动也可以', 2800);
+  setTimeout(function(){
+    if (!document.body.classList.contains('is-playing')) return;
+    setPose('peek'); cat.peekUntil=performance.now()+2200;
+    say('你一敲键盘，我就来啦', 2300);
+  }, 850);
+  trialTimer = setInterval(function(){
+    trialLeft--;
+    updateTrialCount();
+    if (trialLeft <= 0){
+      clearInterval(trialTimer);
+      showToast('玩得开心吗？下载 Windows 版，就能让它常驻桌面陪你。', 5600);
+    }
+  }, 1000);
+}
+function stopTrial(){
+  clearInterval(trialTimer);
+  document.body.classList.remove('is-playing');
+  if (trialGroundOffset){ cat.y += trialGroundOffset; trialGroundOffset = 0; }
+  if (toastEl) toastEl.classList.remove('show');
+}
+function fallbackCopy(text){
+  var input = document.createElement('textarea');
+  input.value = text;
+  input.setAttribute('readonly','');
+  input.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(input);
+  input.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  input.remove();
+  showToast(ok ? '电脑版下载链接已复制，发到电脑上打开即可。' : '复制失败，请手动复制：' + text, ok ? 4600 : 8000);
+}
+function copyDownloadLink(link){
+  var url = new URL(link.getAttribute('href'), location.href).href;
+  if (navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(url).then(function(){
+      showToast('电脑版下载链接已复制，发到电脑上打开即可。', 4600);
+    }).catch(function(){ fallbackCopy(url); });
+  } else {
+    fallbackCopy(url);
+  }
+}
+document.querySelectorAll('.js-download').forEach(function(link){
+  link.addEventListener('click', function(event){
+    if (!landingMedia.matches) return;
+    event.preventDefault();
+    copyDownloadLink(link);
+  });
+});
+document.getElementById('playBtn').addEventListener('click', startTrial);
+document.getElementById('backIntro').addEventListener('click', stopTrial);
+var infoDialog = document.getElementById('downloadInfo');
+document.getElementById('safetyBtn').addEventListener('click', function(){
+  if (typeof infoDialog.showModal === 'function') infoDialog.showModal();
+  else infoDialog.setAttribute('open','');
+});
+document.getElementById('infoClose').addEventListener('click', function(){
+  if (typeof infoDialog.close === 'function') infoDialog.close();
+  else infoDialog.removeAttribute('open');
+});
+infoDialog.addEventListener('click', function(event){
+  if (event.target !== infoDialog) return;
+  if (typeof infoDialog.close === 'function') infoDialog.close();
+  else infoDialog.removeAttribute('open');
+});
 function formatDuration(ms){
   var mins = Math.floor(Math.max(0, ms || 0)/60000);
   if (mins < 60) return mins+' 分钟';
@@ -451,6 +927,7 @@ const T = {
 
 function applySkin(id, silent){
   const v = SKINS[id]; if (!v) return;
+  currentSkin = id;
   Object.keys(v).forEach(function(k){ C[k]=v[k]; });
   const rs = document.documentElement.style;
   rs.setProperty('--cat-bg', v.white);
@@ -458,7 +935,7 @@ function applySkin(id, silent){
   rs.setProperty('--cat-hover', v.body);
   rs.setProperty('--cat-text', v.eye);
   document.querySelectorAll('.skin').forEach(function(el){ el.classList.toggle('on', el.dataset.skin===id); });
-  document.querySelector('#hud h3').textContent = '🐱 ' + (SKIN_NAMES[id] || '猫咪') + ' · 状态';
+  document.getElementById('hudTitle').textContent = '🐱 ' + (SKIN_NAMES[id] || '猫咪');
   if (!silent){ say(pick(T.skinOk)); spawnParticle(cat.x, cat.y-110, '✨'); saveNow(); }
 }
 
@@ -571,7 +1048,13 @@ addEventListener('blur', function(){
   overCatNow = false;
   cv.style.cursor = 'default';
 });
-document.addEventListener('keydown', function(){ lastUserActivity=performance.now(); lastTyping=performance.now(); });
+document.addEventListener('keydown', function(e){
+  lastUserActivity=performance.now(); lastTyping=performance.now();
+  if (document.body.classList.contains('is-playing') && !e.repeat && cat.pose!=='sleep' && cat.pose!=='eat'){
+    setPose('peek'); cat.peekUntil=performance.now()+1400;
+    if (!cat.bubbleT) say('听见你敲键盘啦', 1200);
+  }
+});
 
 cv.addEventListener('pointerdown', function(e){
   pointerSeen = true;
@@ -665,37 +1148,24 @@ function finishPet(e,cancelled){
 addEventListener('pointerup', function(e){ finishPet(e,false); });
 addEventListener('pointercancel', function(e){ finishPet(e,true); });
 
-// 右键「撸一下」：高频动作在第一页，完整动作收在第二页。
-const CAT_MENU_PAGES = [
-  [
-    {id:'head',label:'摸头',tone:'warm'}, {id:'chin',label:'挠下巴',tone:'warm'},
-    {id:'brush',label:'顺毛',tone:'warm'}, {id:'paw',label:'捏爪爪',tone:'warm'},
-    {id:'wand',label:'逗猫棒',tone:'play'}
-  ],
-  [
-    {id:'feed',label:'投喂',tone:'play'}, {id:'dance',label:'跳舞',tone:'play'},
-    {id:'sleep',label:'睡觉',tone:'play'}, {id:'highfive',label:'击掌',tone:'warm'},
-    {id:'stretch',label:'伸懒腰',tone:'warm'}, {id:'spin',label:'转圈',tone:'play'}
-  ]
+// 落地页只展示已经稳定、最值得体验的四个贴近互动。
+const CAT_MENU_ACTIONS = [
+  {id:'head',label:'摸头',tone:'warm'}, {id:'chin',label:'挠下巴',tone:'warm'},
+  {id:'brush',label:'顺毛',tone:'warm'}, {id:'paw',label:'捏爪爪',tone:'warm'}
 ];
 const MENU_LINES = {
   head:['摸摸头…舒服','呼噜呼噜','再摸一下嘛'], chin:['下巴也要挠','这里最舒服','咕噜咕噜…'],
   brush:['毛顺了喵','今天也很蓬松','呼噜…好舒服'], paw:['爪爪不给捏！','轻轻按一下','喵！'],
-  wand:['抓到了！','再高一点！','逗猫棒！！'], highfive:['啪！击掌','喵爪对上了','默契满分'],
+  highfive:['啪！击掌','喵爪对上了','默契满分'],
   stretch:['伸个大大的懒腰','骨头都舒展开了'], spin:['转一圈！','喵喵回旋','看我的！']
 };
 const catMenu = document.getElementById('catmenu');
-let catActionPage = 0;
-function renderCatMenu(page){
-  catActionPage = page===1 ? 1 : 0;
-  var actions = CAT_MENU_PAGES[catActionPage];
-  var keys = actions.map(function(action){
+function renderCatMenu(){
+  var keys = CAT_MENU_ACTIONS.map(function(action){
     return '<button type="button" class="cm-key '+action.tone+'" role="menuitem" data-action="'+action.id+'"><span>'+action.label+'</span></button>';
   }).join('');
-  var nextKey = catActionPage===0 ? '<button type="button" class="cm-key cm-next" data-page="1"><span>再玩会儿</span><b>›</b></button>' : '';
-  var pager = catActionPage===1 ? '<button type="button" class="cm-back" data-page="0"><b>‹</b><span>返回</span></button>' : '';
-  catMenu.innerHTML = '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>'+(catActionPage===0?'撸一下':'再玩会儿')+'</b></div><span class="cm-count">'+(catActionPage+1)+'/2</span></div>'+
-    '<div class="cm-grid">'+keys+nextKey+'</div><div class="cm-foot'+(pager?' has-back':'')+'">'+pager+'<button type="button" class="cm-hide" data-action="hide">躲起来</button></div>';
+  catMenu.innerHTML = '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>撸一下</b></div></div>'+
+    '<div class="cm-grid core">'+keys+'</div><div class="cm-foot"><button type="button" class="cm-hide" data-action="hide">躲起来</button></div>';
 }
 function placeCatMenu(x,y){
   var mw=catMenu.offsetWidth||244, mh=catMenu.offsetHeight||235;
@@ -704,7 +1174,7 @@ function placeCatMenu(x,y){
   var top=Math.max(12,Math.min(barTop-mh-8,y+10));
   catMenu.style.left=left+'px'; catMenu.style.top=top+'px';
 }
-function openCatMenu(x,y){ renderCatMenu(0); catMenu.style.display='block'; placeCatMenu(x,y); if(onboardingStep===2) finishOnboarding(false); }
+function openCatMenu(x,y){ renderCatMenu(); catMenu.style.display='block'; placeCatMenu(x,y); if(onboardingStep===2) finishOnboarding(false); }
 function finishWandPlay(now) {
   if (!wandPlay.active) return;
   wandPlay.active = false;
@@ -775,7 +1245,6 @@ function playCatMenuAction(action){
   if(action==='feed'){ feed(); return; }
   if(action==='dance'){ dance(); return; }
   if(action==='sleep'){ sleepCmd(); return; }
-  if(action==='wand'){ startWandPlay(performance.now()); return; }
   reactFromMenu(action);
 }
 cv.addEventListener('contextmenu', function(e){
@@ -786,8 +1255,6 @@ catMenu.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 catMenu.addEventListener('click', function(e){
   var key=e.target.closest('[data-action]');
   if(key){ playCatMenuAction(key.dataset.action); catMenu.style.display='none'; return; }
-  var pager=e.target.closest('[data-page]');
-  if(pager){ renderCatMenu(Number(pager.dataset.page)); placeCatMenu((parseFloat(catMenu.style.left)||12)-10,(parseFloat(catMenu.style.top)||12)-10); }
 });
 addEventListener('pointerdown', function(e){
   if(catMenu.style.display==='block' && !catMenu.contains(e.target)) catMenu.style.display='none';
@@ -1611,7 +2078,7 @@ function drawMiniCat(now, d){
   }
 }
 function drawDecoCats(now){
-  for (var i=0;i<DECO_CATS.length;i++){ if (W <= 640 && DECO_CATS[i].skin==='orange') continue; drawMiniCat(now, DECO_CATS[i]); }
+  /* P0 landing: keep the hero focused on one cat. */
 }
 function drawBubble(){
   if (!cat.bubble || cat.bubbleT<=0) return;
@@ -2026,26 +2493,95 @@ function loadSave(){
     }
   } catch(e){}
   applySkin(currentSkin, true);
-  if (!companion.onboardingDone) startOnboarding();
+  if (!companion.onboardingDone){ companion.onboardingDone = true; setTimeout(function(){ say('点我一下试试', 3600); }, 700); }
   syncRelationBook();
   setInterval(saveNow,5000);
 }
 loadSave();
 addEventListener('beforeunload',saveNow);
 
-// HUD 数值条
-setInterval(function(){
-  document.getElementById('hungerFill').style.width = stats.hunger+'%';
-  document.getElementById('moodFill').style.width = stats.mood+'%';
-  document.getElementById('companionLine').textContent =
-    '第 '+companionDay()+' 天 · Lv.'+(bondLevel()+1)+' '+BOND_NAMES[bondLevel()]+
-    ' · 今天 '+formatDuration(companion.todayActiveMs);
-  var nextUnlock = bondLevel()<9 ? bondUnlock(bondLevel()+1) : null;
-  document.getElementById('unlockLine').textContent = nextUnlock ? '下个动作：'+nextUnlock.name : '关系动作已全部解锁';
+// 陪伴状态卡
+var hudLastLevel = null;
+function hudHungerLabel(value){
+  if (value >= 75) return '刚好吃饱';
+  if (value >= 50) return '状态不错';
+  if (value >= 25) return '有点想吃';
+  return '该开饭啦';
+}
+function hudMoodLabel(value){
+  if (value >= 85) return '心情很好';
+  if (value >= 60) return '心情不错';
+  if (value >= 35) return '想被陪陪';
+  return '有点低落';
+}
+function syncHudStat(name, value){
+  var el = document.getElementById(name+'Value');
+  var row = document.getElementById(name+'Stat');
+  if (!el) return;
+  var next = String(value);
+  if (el.dataset.last && el.dataset.last !== next && row){
+    row.classList.remove('is-changed');
+    void row.offsetWidth;
+    row.classList.add('is-changed');
+    clearTimeout(row._hudPulse);
+    row._hudPulse = setTimeout(function(){ row.classList.remove('is-changed'); }, 460);
+  }
+  el.dataset.last = next;
+  el.textContent = next;
+}
+function updateHud(){
+  var hunger = Math.round(stats.hunger), mood = Math.round(stats.mood);
+  var level = bondLevel(), qm = quietLeftMin();
+  document.getElementById('hungerFill').style.width = Math.max(0,Math.min(100,hunger))+'%';
+  document.getElementById('moodFill').style.width = Math.max(0,Math.min(100,mood))+'%';
+  syncHudStat('hunger', hunger);
+  syncHudStat('mood', mood);
+  document.getElementById('hungerState').textContent = hudHungerLabel(hunger);
+  document.getElementById('moodState').textContent = hudMoodLabel(mood);
+  document.getElementById('hudTitle').textContent = SKIN_NAMES[currentSkin] || '小橘';
+  document.getElementById('hudLevel').textContent = 'Lv.'+(level+1);
+  document.getElementById('hudDay').textContent = '第 '+companionDay()+' 天';
+  document.getElementById('hudBondName').textContent = BOND_NAMES[level];
+  document.getElementById('companionDuration').textContent = formatDuration(companion.todayActiveMs);
+  document.getElementById('companionMode').textContent = qm ? '安静陪伴中 · 还剩 '+qm+' 分钟' : modeLabel(curMode);
+  var avatar = document.getElementById('hudAvatar'), skin = SKINS[currentSkin];
+  if (avatar && skin){
+    avatar.style.setProperty('--hud-cat-body', skin.body);
+    avatar.style.setProperty('--hud-cat-stripe', skin.stripe);
+    avatar.style.setProperty('--hud-cat-light', skin.light);
+    avatar.style.setProperty('--hud-cat-eye', skin.eye);
+    avatar.style.setProperty('--hud-cat-white', skin.white);
+    avatar.style.setProperty('--hud-cat-pink', skin.pink);
+  }
+  var nextUnlock = level<9 ? bondUnlock(level+1) : null;
+  document.getElementById('unlockLine').textContent = nextUnlock ? nextUnlock.name : '默契动作已全部解锁';
+  if (nextUnlock){
+    var floor = BOND_LEVELS[level], ceiling = BOND_LEVELS[level+1];
+    var gained = Math.floor(Math.max(0, companion.bond-floor)), span = Math.max(1, ceiling-floor);
+    document.getElementById('unlockProgress').textContent = gained+' / '+span;
+    document.getElementById('unlockFill').style.width = Math.min(100,gained/span*100)+'%';
+  } else {
+    document.getElementById('unlockProgress').textContent = '全部解锁';
+    document.getElementById('unlockFill').style.width = '100%';
+  }
   syncRelationBook();
-  var qm = quietLeftMin();
-  document.getElementById('quietBtn').textContent = qm ? '🌙 结束安静（剩 '+qm+' 分）' : '🌙 安静 30 分钟';
-},500);
+  var quietBtn = document.getElementById('quietBtn');
+  document.getElementById('quietLabel').textContent = qm ? '结束安静陪伴' : '安静陪伴 30 分钟';
+  document.getElementById('quietSub').textContent = qm ? '还剩 '+qm+' 分钟 · 点此恢复互动' : '收起打扰，专心做自己的事';
+  quietBtn.classList.toggle('is-quiet', !!qm);
+  quietBtn.setAttribute('aria-pressed', qm ? 'true' : 'false');
+  var hud = document.getElementById('hud');
+  if (hud && hudLastLevel!==null && level>hudLastLevel){
+    hud.classList.remove('just-unlocked');
+    void hud.offsetWidth;
+    hud.classList.add('just-unlocked');
+    clearTimeout(hud._unlockTimer);
+    hud._unlockTimer = setTimeout(function(){ hud.classList.remove('just-unlocked'); }, 900);
+  }
+  hudLastLevel = level;
+}
+updateHud();
+setInterval(updateHud,500);
 
 // 星星
 for (var si=0;si<60;si++){
