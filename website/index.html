@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>一只住在桌面上的小猫｜摸鱼喵 FishCat</title>
-<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 5.4 MB 便携版。">
+<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 5.7 MB 便携版。">
 <meta name="theme-color" content="#1b2a4a">
 <meta name="fishcat-build" content="2026-12-09-p0.1">
 <meta name="fishcat-app-version" content="0.2.0">
-<meta name="fishcat-file-version" content="20261209-approved1">
+<meta name="fishcat-file-version" content="20261209-approved2">
 <meta name="fishcat-analytics-provider" content="goatcounter">
 <meta name="fishcat-goatcounter-url" content="https://fishcat-moyumiao.goatcounter.com/count">
 <meta name="fishcat-goatcounter-script" content="./goatcounter-count.js">
@@ -171,17 +171,17 @@ body::before { content:''; position:fixed; inset:0; z-index:1; pointer-events:no
              linear-gradient(180deg,rgba(10,17,36,.16),rgba(10,17,36,.38)); }
 .star { z-index:0; }
 #scene { z-index:2; }
-#hero { top:24px; padding:0 24px; display:flex; flex-direction:column; align-items:center; z-index:8;
+#hero { top:16px; padding:0 24px; display:flex; flex-direction:column; align-items:center; z-index:8;
   transition:opacity .24s ease,transform .24s ease; }
 .hero-brand { display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border:1px solid rgba(255,215,110,.35);
   border-radius:999px; background:rgba(18,27,52,.62); color:#ffe6a4; font-size:12px; font-weight:700; letter-spacing:.4px;
   box-shadow:0 8px 24px rgba(0,0,0,.14); backdrop-filter:blur(10px); }
-.hero-brand .paw { font-size:14px; }
+.hero-brand .paw { font-size:12px; }
 #hero h1 { max-width:960px; margin-top:16px; color:var(--ink); font-size:clamp(38px,4.45vw,64px); line-height:1.08;
-  letter-spacing:-1.5px; text-shadow:0 5px 30px rgba(0,0,0,.26); }
-.hero-line { display:inline; }
-#hero .hero-lede { max-width:690px; margin-top:14px; color:var(--muted); font-size:16px; line-height:1.72; letter-spacing:.15px; }
-.hero-actions { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:21px; pointer-events:auto; }
+  letter-spacing:-1.5px; text-shadow:0 5px 30px rgba(0,0,0,.26); text-wrap:balance; }
+.hero-line { display:inline-block; white-space:nowrap; }
+#hero .hero-lede { max-width:620px; margin-top:10px; color:var(--muted); font-size:14px; line-height:1.62; letter-spacing:.15px; text-wrap:pretty; }
+.hero-actions { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:16px; pointer-events:auto; touch-action:manipulation; }
 .hero-btn { min-height:48px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 22px;
   border-radius:14px; border:1px solid transparent; font:inherit; font-size:14px; font-weight:800; text-decoration:none;
   cursor:pointer; transition:transform .16s ease,box-shadow .16s ease,background .16s ease; }
@@ -244,7 +244,7 @@ body::before { content:''; position:fixed; inset:0; z-index:1; pointer-events:no
 #hud:not([open]) .hud-summary-copy { flex:0 1 auto; }
 #hud:not([open]) .hud-arrow { margin-left:auto; }
 #hud[open] {
-  width:332px; max-height:calc(100vh - 36px); display:flex; flex-direction:column;
+  width:min(332px, calc(100vw - 36px)); max-height:min(86dvh, calc(100dvh - 36px)); display:flex; flex-direction:column;
   background:linear-gradient(154deg,#1b2542 0%,#10182e 72%,#131b30 100%);
   border:1px solid rgba(151,168,211,.23); border-radius:18px; overflow:hidden;
   box-shadow:0 28px 80px rgba(3,8,22,.42),0 1px 0 rgba(255,255,255,.06) inset;
@@ -266,7 +266,7 @@ body::before { content:''; position:fixed; inset:0; z-index:1; pointer-events:no
 #hud[open] .hud-collapsed { display:none; }
 #hud[open] .hud-arrow i { transform:rotate(225deg) translate(-1px,-1px); }
 #hud[open] > * { position:relative; z-index:1; }
-.hud-body { min-height:0; padding:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#52617f transparent; }
+.hud-body { min-height:0; padding:0; padding-bottom:max(12px, env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#52617f transparent; }
 .hud-body::-webkit-scrollbar { width:5px; }
 .hud-body::-webkit-scrollbar-thumb { background:#52617f; border-radius:5px; }
 #hud h3 { display:none; }
@@ -377,7 +377,7 @@ body.is-playing #playUi { display:flex; }
 #downloadInfo { width:min(620px,calc(100vw - 32px)); max-height:calc(100vh - 32px); padding:0; border:1px solid #e6c58e; border-radius:20px;
   color:#3f2a13; background:#fff8e9; box-shadow:0 30px 90px rgba(0,0,0,.48); overflow:auto; }
 #downloadInfo::backdrop { background:rgba(7,12,26,.72); backdrop-filter:blur(5px); }
-.info-shell { position:relative; padding:26px 28px 24px; }
+.info-shell { position:relative; padding:26px 28px max(24px, env(safe-area-inset-bottom)); }
 .info-close { position:absolute; top:14px; right:14px; width:38px; height:38px; border:1px solid rgba(92,58,18,.2); border-radius:50%;
   color:#5c3a12; background:rgba(255,255,255,.56); font:inherit; font-size:20px; cursor:pointer; }
 .info-kicker { color:#b76718; font-size:11px; font-weight:800; letter-spacing:1.1px; }
@@ -399,8 +399,8 @@ body.is-playing #playUi { display:flex; }
 @media (max-width:640px) {
   #hero { top:56px; padding:0 18px; }
   .hero-brand { padding:6px 11px; font-size:10px; }
-#hero h1 { max-width:360px; margin-top:12px; font-size:clamp(29px,8.9vw,38px); line-height:1.13; letter-spacing:-.9px; }
-  .hero-line { display:block; }
+#hero h1 { max-width:360px; margin-top:12px; font-size:clamp(26px,8.4vw,38px); line-height:1.13; letter-spacing:-.9px; text-wrap:balance; }
+  .hero-line { display:block; white-space:normal; text-wrap:balance; }
   #hero .hero-lede { max-width:350px; margin-top:11px; font-size:13px; line-height:1.65; word-break:normal; overflow-wrap:normal; }
   .hero-actions { width:100%; max-width:360px; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:17px; }
   .hero-btn { width:100%; min-height:48px; padding:0 8px; border-radius:12px; font-size:12px; white-space:nowrap; }
@@ -433,30 +433,78 @@ body.is-playing #playUi { display:flex; }
   #playUi .trial-time { font-size:10px; }
   #playUi button, #playUi a { min-height:34px; padding:0 9px; font-size:10px; }
   #toast { bottom:18px; }
-  #downloadInfo { border-radius:18px 18px 0 0; margin:auto 0 0; max-height:90vh; }
+  #downloadInfo { width:100%; max-width:100%; border-radius:18px 18px 0 0; margin:auto 0 0; max-height:90vh; }
   .info-shell { padding:23px 18px 22px; }
   #downloadInfo h2 { font-size:22px; }
   .trust-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .info-actions { flex-direction:column; }
   .info-actions a { flex:auto; }
 }
+@media (max-height: 560px) {
+  .landing-shell { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  #hero h1 { margin-top: 10px; font-size: clamp(28px, 6vw, 44px); line-height: 1.12; }
+  #hero .hero-lede { margin-top: 8px; font-size: 14px; line-height: 1.55; }
+  .hero-actions { margin-top: 12px; }
+  .hero-btn { min-height: 44px; padding: 0 16px; }
+  #hud, #hud[open] { justify-self: stretch; width: auto; max-width: none; }
+  #hud[open] { max-height: min(70dvh, calc(100dvh - 100px)); }
+}
+
 @media (prefers-reduced-motion:reduce) {
   .star { animation:none !important; }
   #hero, #toast, .hero-btn, .hud-arrow i, .bar-fill, #unlockFill { transition:none !important; }
   #hud[open] .hud-avatar, #hud.just-unlocked .hud-next-mark, #hud.just-unlocked #unlockLine,
   .hud-stat.is-changed .hud-stat-value { animation:none !important; }
 }
+
+/* ===== Responsive shell ===== */
+body.is-dialog-open #scene,
+body.is-dialog-open #hero,
+body.is-dialog-open #hud,
+body.is-dialog-open #bar,
+body.is-dialog-open #playUi { pointer-events: none; }
+.landing-shell {
+  position: fixed; inset: 0; z-index: 8;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "hud" "hero";
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+#hero { grid-area: hero; position: relative; top: auto; width: min(100%, 880px); justify-self: center; align-self: start; margin-top: clamp(4px, 1.5vw, 10px); pointer-events: none; }
+#scene { pointer-events: auto; }
+#playUi { pointer-events: auto; }
+#hud {
+  grid-area: hud;
+  position: relative;
+  top: auto; right: auto; left: auto;
+  justify-self: end;
+  align-self: start;
+  pointer-events: auto;
+}
+#hud > summary { max-width: calc(100vw - 36px); }
+#downloadInfo { max-height: min(90dvh, calc(100dvh - 32px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+@media (max-width: 640px) {
+  .landing-shell { padding-top: calc(74px + env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  #hero { padding: 0 18px; }
+
+  #hud, #hud[open] { justify-self: stretch; width: auto; max-width: none; }
+  #hud[open] { max-height: min(70dvh, calc(100dvh - 120px)); }
+  #downloadInfo { width: 100%; max-width: 100%; border-radius: 18px 18px 0 0; margin: auto 0 0; }
+  .info-shell { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+}
 </style>
 </head>
 <body>
+<div class="landing-shell">
 <div id="hero">
   <div class="hero-brand"><span class="paw" aria-hidden="true">🐾</span><span>Windows 桌面宠物</span></div>
   <h1><span class="hero-line">一只住在桌面上的小猫，</span><span class="hero-line">摸鱼喵 FishCat</span></h1>
   <p class="hero-lede">一只住在桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。</p>
   <div class="hero-actions">
     <button class="hero-btn primary" id="playBtn" type="button">先玩 30 秒 <span aria-hidden="true">→</span></button>
-    <a class="hero-btn secondary js-download" id="downloadBtn" data-download data-track-position="hero" href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe">
-      <span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span>
+    <a class="hero-btn secondary js-download" id="downloadBtn" data-download data-track-position="hero" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe">
+      <span class="dl-desktop">下载 Windows 版 · 5.7 MB</span><span class="dl-mobile">复制电脑下载链接</span>
     </a>
   </div>
   <div class="trust-line" aria-label="版本与下载信息">
@@ -468,11 +516,11 @@ body.is-playing #playUi { display:flex; }
 <div id="playUi" aria-live="polite">
   <span class="trial-time" id="trialCount">试玩中 · 30 秒</span>
   <button id="backIntro" type="button"><span class="trial-desktop">返回介绍</span><span class="trial-mobile">返回</span></button>
-  <a class="js-download" data-download data-track-position="trial" href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop trial-desktop">下载电脑版</span><span class="dl-mobile trial-mobile">下载</span></a>
+  <a class="js-download" data-download data-track-position="trial" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop trial-desktop">下载电脑版</span><span class="dl-mobile trial-mobile">下载</span></a>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<details id="hud">
-  <summary aria-label="展开或收起小猫状态">
+<details id="hud" aria-label="小猫状态面板">
+  <summary aria-label="展开或收起小猫状态" aria-expanded="false">
     <span class="hud-avatar" aria-hidden="true">
       <svg id="hudAvatar" viewBox="0 0 32 32" shape-rendering="crispEdges">
         <path class="hud-cat-stripe" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/>
@@ -522,6 +570,7 @@ body.is-playing #playUi { display:flex; }
     <button id="backBtn" type="button">把猫叫回来</button>
   </div>
 </details>
+</div>
 <div id="bar">
   <button class="btn" id="feedBtn" aria-label="投喂" title="投喂">🍚 投喂</button>
   <button class="btn" id="danceBtn" aria-label="跳舞" title="跳舞">🎵 跳舞</button>
@@ -542,23 +591,23 @@ body.is-playing #playUi { display:flex; }
   <div class="ob-dots" id="obDots"></div>
   <div class="ob-actions"><button id="obSkip">跳过</button><button id="obNext">下一步</button></div>
 </div>
-<dialog id="downloadInfo" aria-labelledby="downloadInfoTitle">
+<dialog id="downloadInfo" aria-labelledby="downloadInfoTitle" aria-modal="true">
   <div class="info-shell">
-    <button class="info-close" id="infoClose" type="button" aria-label="关闭下载说明">×</button>
+    <button class="info-close" id="infoClose" type="button" aria-label="关闭下载说明" autofocus>×</button>
     <div class="info-kicker">WINDOWS 便携版 · 下载前说明</div>
     <h2 id="downloadInfoTitle">先把下载这件事说清楚</h2>
     <p class="info-intro">FishCat 是一只本地运行的桌面小猫。下面是版本、隐私、退出和卸载信息，确认合适再下载。</p>
     <div class="trust-grid">
       <div class="trust-fact"><span>版本</span><b>v0.2.0<br>Windows 10/11</b></div>
-      <div class="trust-fact"><span>文件</span><b>5.4 MB<br>便携 EXE · 免安装</b></div>
+      <div class="trust-fact"><span>文件</span><b>5.7 MB<br>便携 EXE · 免安装</b></div>
       <div class="trust-fact"><span>运行方式</span><b>双击启动<br>开源项目</b></div>
     </div>
     <div class="privacy-note"><b>键鼠隐私：</b>桌面版只把“发生了按键或点击”作为活动信号，不保存具体键值或输入内容，也不发送业务数据。网页端会记录匿名访问与下载事件（不含键鼠内容）；存档写入系统本地应用数据目录。</div>
     <div class="privacy-note"><b>退出与卸载：</b>右键或双击小猫打开卡片，点「退出 FishCat」即可结束。卸载时直接删除便携 EXE；如需清理存档，可删除 <code>%APPDATA%</code> 下 FishCat 的本地数据目录。</div>
     <div class="privacy-note"><b>首次运行提示：</b>Windows 可能弹出“Microsoft Defender SmartScreen 已保护你的电脑”。这是未签名小程序的正常提示，点击弹窗中的<b>更多信息</b>，再点<b>仍要运行</b>即可。也可以右键 EXE → 属性 → 勾选「解除锁定」后再运行。如仍不放心，可先核对下方 SHA-256，或到开源仓库查看源码。</div>
-    <div class="hash-box">SHA-256（请核对下载文件）<code>4059E3D488B89BC224863EEDD8108640645CE466A48A6128925706CFC3102EBD</code></div>
+    <div class="hash-box">SHA-256（请核对下载文件）<code>18C916A9AB6B9B4758A50DF7BCF8E58FC5947A4413F66DF91ADA9C43C07A515B</code></div>
     <div class="info-actions">
-      <a class="download js-download" data-download data-track-position="dialog" href="./FishCat-portable.exe?v=20261209-approved1" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span></a>
+      <a class="download js-download" data-download data-track-position="dialog" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版 · 5.7 MB</span><span class="dl-mobile">复制电脑下载链接</span></a>
       <a class="github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看开源项目 ↗</a>
     </div>
     <p class="fine-print">macOS 暂不支持。当前为个人开源桌面宠物项目，如遇安全软件提示，请先核对 SHA-256 并在源码仓库查看实现。</p>
@@ -571,11 +620,26 @@ body.is-playing #playUi { display:flex; }
 const cv = document.getElementById('scene');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0;
-function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
-addEventListener('resize', resize); resize();
+let GROUND_PAD = 118;
+let sizeScale = 0.775;
+function updateResponsiveLayout(){
+  const shortLandscape = H < 520 && innerWidth > H;
+  if (shortLandscape){
+    sizeScale = 0.44;
+    GROUND_PAD = 22;
+  } else if (innerWidth <= 640){
+    sizeScale = H < 700 ? 0.55 : 0.625;
+    GROUND_PAD = H < 700 ? Math.max(56, Math.round(H * 0.12)) : Math.max(132, Math.round(H * 0.22));
+  } else {
+    sizeScale = 0.775;
+    GROUND_PAD = 84;
+  }
+}
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; updateResponsiveLayout(); }
+addEventListener('resize', function(){ resize(); cat.x = clampX(cat.x); cat.y = H - GROUND_PAD; });
+resize();
 
-const GROUND_PAD = innerWidth <= 640 ? Math.max(132, Math.round(H * 0.22)) : 118, S = 6;
-let sizeScale = innerWidth <= 640 ? 0.625 : 0.775;
+const S = 6;
 const C = { body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5', eye:'#2b1c10', white:'#fff8ee', dark:'#3a2a1a' };
 const SKIN_NAMES = { orange:'小橘', grey:'小灰', calico:'三花', black:'煤球', cow:'奶牛', cyber:'赛博咪咪' };
 const SKINS = {
@@ -970,18 +1034,35 @@ document.querySelectorAll('.js-download').forEach(function(link){
 document.getElementById('playBtn').addEventListener('click', startTrial);
 document.getElementById('backIntro').addEventListener('click', stopTrial);
 var infoDialog = document.getElementById('downloadInfo');
+const hud = document.getElementById('hud');
+const hudSummary = hud ? hud.querySelector('summary') : null;
+function syncHudState(){
+  if (!hud || !hudSummary) return;
+  hudSummary.setAttribute('aria-expanded', hud.open ? 'true' : 'false');
+  document.body.classList.toggle('is-hud-open', hud.open);
+}
+if (hud) hud.addEventListener('toggle', syncHudState);
+syncHudState();
+
+function syncDialogState(){
+  document.body.classList.toggle('is-dialog-open', infoDialog.open);
+}
 document.getElementById('safetyBtn').addEventListener('click', function(){
   if (typeof infoDialog.showModal === 'function') infoDialog.showModal();
   else infoDialog.setAttribute('open','');
+  syncDialogState();
 });
 document.getElementById('infoClose').addEventListener('click', function(){
   if (typeof infoDialog.close === 'function') infoDialog.close();
   else infoDialog.removeAttribute('open');
+  syncDialogState();
 });
+infoDialog.addEventListener('close', syncDialogState);
 infoDialog.addEventListener('click', function(event){
   if (event.target !== infoDialog) return;
   if (typeof infoDialog.close === 'function') infoDialog.close();
   else infoDialog.removeAttribute('open');
+  syncDialogState();
 });
 function formatDuration(ms){
   var mins = Math.floor(Math.max(0, ms || 0)/60000);
@@ -2177,8 +2258,9 @@ function drawBubble(){
   if (!cat.bubble || cat.bubbleT<=0) return;
   var txt = cat.bubble;
   ctx.font='13px "Microsoft YaHei"';
-  var w = ctx.measureText(txt).width + 24;
-  var x = cat.x - w/2;
+  var w = Math.min(ctx.measureText(txt).width + 24, W - 16);
+  var x = Math.max(8, Math.min(W - w - 8, cat.x - w/2));
+  var tipX = Math.max(x + 12, Math.min(x + w - 12, cat.x));
   var y = cat.y - 150*sizeScale - (cat.pose==='peek'?40:0);
   ctx.fillStyle='rgba(255,255,255,.95)';
   roundRect(x,y,w,30,8); ctx.fill();
@@ -2186,10 +2268,10 @@ function drawBubble(){
   roundRect(x,y,w,30,8); ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.95)';
   ctx.beginPath();
-  ctx.moveTo(cat.x-6,y+30); ctx.lineTo(cat.x+6,y+30); ctx.lineTo(cat.x,y+38);
+  ctx.moveTo(tipX-6,y+30); ctx.lineTo(tipX+6,y+30); ctx.lineTo(tipX,y+38);
   ctx.fill();
   ctx.fillStyle='#5a4632'; ctx.textAlign='center';
-  ctx.fillText(txt,cat.x,y+20);
+  ctx.fillText(txt,x+w/2,y+20);
 }
 
 function drawStats(){
@@ -2197,17 +2279,17 @@ function drawStats(){
   var txt = '饱食 ' + Math.round(stats.hunger) + '%   心情 ' + Math.round(stats.mood) + '%';
   var relation = '第 ' + companionDay() + ' 天 · ' + modeLabel(curMode) + ' · Lv.' + (bondLevel()+1) + ' ' + BOND_NAMES[bondLevel()];
   ctx.font='12px "Microsoft YaHei"';
-  var w = Math.max(ctx.measureText(txt).width, ctx.measureText(relation).width) + 20;
-  var x = cat.x - w/2;
+  var w = Math.min(Math.max(ctx.measureText(txt).width, ctx.measureText(relation).width) + 20, W - 16);
+  var x = Math.max(8, Math.min(W - w - 8, cat.x - w/2));
   var y = cat.y - 190*sizeScale;
   ctx.fillStyle='rgba(20,26,44,.92)';
   roundRect(x,y,w,43,8); ctx.fill();
   ctx.strokeStyle='#56679f'; ctx.lineWidth=1;
   roundRect(x,y,w,43,8); ctx.stroke();
   ctx.fillStyle='#ffe9b8'; ctx.textAlign='center'; ctx.font='12px "Microsoft YaHei"';
-  ctx.fillText(txt,cat.x,y+16);
+  ctx.fillText(txt,x+w/2,y+16);
   ctx.fillStyle='#aeb9e0'; ctx.font='11px "Microsoft YaHei"';
-  ctx.fillText(relation,cat.x,y+33);
+  ctx.fillText(relation,x+w/2,y+33);
 }
 
 function drawBowl(now){
