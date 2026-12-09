@@ -118,7 +118,7 @@
   }
 
   function pathSegment(value, maxLength) {
-    return cleanValue(value)
+    return String(cleanValue(value))
       .toLowerCase()
       .replace(/[^a-z0-9._-]+/g, '_')
       .replace(/^_+|_+$/g, '')

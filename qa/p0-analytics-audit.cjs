@@ -17,6 +17,15 @@ function url(tag) {
   return baseUrl + '?qa=' + encodeURIComponent(tag + '-' + Date.now()) + '&utm_source=xiaohongshu&utm_medium=social&utm_campaign=p0_analytics';
 }
 
+async function stubAnalyticsProvider(context) {
+  await context.route('https://gc.zgo.at/count.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: 'window.goatcounter=window.goatcounter||{};window.goatcounter.count=function(){};'
+  }));
+  await context.route('https://fishcat-moyumiao.goatcounter.com/**', route => route.fulfill({ status: 204, body: '' }));
+}
+
 async function events(page) {
   return page.evaluate(() => (window.dataLayer || []).filter(item => item && typeof item.event === 'string'));
 }
@@ -29,6 +38,7 @@ async function waitForEvent(page, name, count = 1) {
 
 async function openPage(browser, options, tag, routeMode = 'success') {
   const context = await browser.newContext({ acceptDownloads: true, ...options });
+  await stubAnalyticsProvider(context);
   const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];
@@ -168,6 +178,7 @@ function assertBase(event) {
     hasTouch: true,
     deviceScaleFactor: 1
   });
+  await stubAnalyticsProvider(mobileContext);
   await mobileContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseUrl).origin });
   await mobileContext.addInitScript(() => {
     try {
@@ -223,9 +234,9 @@ function assertBase(event) {
     if (requestUrl.pathname === '/' && route.request().resourceType() === 'document') {
       const response = await route.fetch();
       let html = await response.text();
-      html = html.replace('<meta name="fishcat-analytics-provider" content="">', '<meta name="fishcat-analytics-provider" content="goatcounter">');
-      html = html.replace('<meta name="fishcat-goatcounter-url" content="">', '<meta name="fishcat-goatcounter-url" content="http://127.0.0.1:8080/qa-goatcounter-count">');
-      html = html.replace('<meta name="fishcat-goatcounter-script" content="https://gc.zgo.at/count.js">', '<meta name="fishcat-goatcounter-script" content="./qa-goatcounter-mock.js">');
+      html = html.replace(/<meta name="fishcat-analytics-provider" content="[^"]*">/, '<meta name="fishcat-analytics-provider" content="goatcounter">');
+      html = html.replace(/<meta name="fishcat-goatcounter-url" content="[^"]*">/, '<meta name="fishcat-goatcounter-url" content="http://127.0.0.1:8080/qa-goatcounter-count">');
+      html = html.replace(/<meta name="fishcat-goatcounter-script" content="[^"]*">/, '<meta name="fishcat-goatcounter-script" content="./qa-goatcounter-mock.js">');
       await route.fulfill({ response, body: html });
       return;
     }

@@ -13,8 +13,18 @@ function qaUrl(tag) {
   return baseUrl + '?qa=' + encodeURIComponent(tag + '-' + Date.now());
 }
 
+async function stubAnalyticsProvider(context) {
+  await context.route('https://gc.zgo.at/count.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: 'window.goatcounter=window.goatcounter||{};window.goatcounter.count=function(){};'
+  }));
+  await context.route('https://fishcat-moyumiao.goatcounter.com/**', route => route.fulfill({ status: 204, body: '' }));
+}
+
 async function openPage(browser, options, tag) {
   const context = await browser.newContext(options);
+  await stubAnalyticsProvider(context);
   await context.addInitScript(() => localStorage.clear());
   const page = await context.newPage();
   const errors = [];
@@ -168,6 +178,7 @@ async function layoutSnapshot(page) {
 
   // Social sharing artwork, rendered from the real landing page at the required 1200x630 canvas.
   const ogContext = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+  await stubAnalyticsProvider(ogContext);
   await ogContext.addInitScript(() => localStorage.clear());
   const og = await ogContext.newPage();
   const ogErrors = [];
