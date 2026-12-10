@@ -457,17 +457,66 @@ body.is-playing #playUi { display:flex; }
   .hud-stat.is-changed .hud-stat-value { animation:none !important; }
 }
 
+/* ===== 顶部导航 / 页脚 / 功能弹窗 ===== */
+#topNav { grid-area: nav; display:flex; align-items:center; justify-content:space-between; gap:12px; pointer-events:auto; z-index:12; transition:opacity .25s ease; }
+#topNav .nav-brand { display:flex; align-items:center; gap:7px; color:#f3f6ff; font-weight:800; font-size:13px; letter-spacing:.4px; text-decoration:none; }
+#topNav .nav-brand .paw { font-size:15px; }
+#topNav nav { display:flex; align-items:center; gap:2px; }
+.nav-link { border:0; background:transparent; color:#dce3f3; font:inherit; font-size:12px; padding:8px 11px; border-radius:9px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+.nav-link:hover { background:rgba(255,255,255,.09); color:#fff; }
+.nav-github { color:#ffd76e; }
+.nav-cta { color:#5c3a12; background:linear-gradient(135deg,#ffad4d,#ffd76e); font-weight:800; padding:8px 14px; border-radius:9px; text-decoration:none; }
+.nav-cta:hover { filter:brightness(1.05); }
+#siteFooter { position:fixed; left:0; right:0; bottom:10px; z-index:6; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px 14px; pointer-events:auto; font-size:11px; color:#7f8cad; transition:opacity .25s ease; }
+#siteFooter a, #siteFooter button { color:#aeb9e0; font:inherit; font-size:11px; background:none; border:0; cursor:pointer; text-decoration:none; padding:2px 0; }
+#siteFooter a:hover, #siteFooter button:hover { color:#ffd76e; }
+#siteFooter .foot-brand { color:#aeb9e0; font-weight:800; }
+#siteFooter .foot-copy { opacity:.7; }
+body.is-playing #topNav, body.is-playing #siteFooter,
+body.is-intro-playing #topNav, body.is-intro-playing #siteFooter { opacity:0; pointer-events:none; }
+.feat-dialog { width:min(620px,calc(100vw - 32px)); max-height:min(92dvh, calc(100dvh - 32px)); padding:0; border:1px solid #e6c58e; border-radius:20px; color:#3f2a13; background:#fff8e9; box-shadow:0 30px 90px rgba(0,0,0,.48); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.feat-dialog::backdrop { background:rgba(7,12,26,.72); backdrop-filter:blur(5px); }
+.feat-dialog h2 { margin-top:7px; padding-right:35px; font-size:26px; line-height:1.25; letter-spacing:-.7px; }
+.skin-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:16px; }
+.skin-card { display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 10px 12px; border:2px solid #ead3aa; border-radius:14px; background:rgba(255,255,255,.52); font:inherit; cursor:pointer; text-align:center; transition:border-color .15s ease, transform .15s ease; }
+.skin-card:hover { border-color:#e08a2e; transform:translateY(-2px); }
+.skin-card.on { border-color:#e08a2e; background:#fff0d1; }
+.skin-card .skin-preview { width:64px; height:52px; display:flex; align-items:center; justify-content:center; }
+.skin-card .skin-preview svg { width:100%; height:100%; }
+.skin-card b { font-size:13px; color:#4b3217; }
+.skin-card small { font-size:11px; color:#8a6b42; line-height:1.5; }
+.size-row { display:flex; align-items:center; gap:8px; margin-top:16px; }
+.size-label { font-size:12px; color:#9a7543; font-weight:800; }
+.size-chip { min-width:64px; min-height:40px; border:1px solid #d9b77d; border-radius:10px; background:rgba(255,255,255,.5); color:#5c3a12; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.size-chip.on { background:linear-gradient(135deg,#ffad4d,#ffd76e); border-color:#e08a2e; color:#4a2c0e; }
+.faq-list { display:grid; gap:9px; margin-top:16px; }
+.faq-item { border:1px solid #ead3aa; border-radius:12px; background:rgba(255,255,255,.52); padding:0 14px; }
+.faq-item summary { padding:12px 0; cursor:pointer; font-weight:800; font-size:13px; color:#4b3217; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.faq-item summary::-webkit-details-marker { display:none; }
+.faq-item summary::after { content:'+'; color:#b76718; font-size:16px; }
+.faq-item[open] summary::after { content:'-'; }
+.faq-body { padding:0 0 12px; color:#5f4a2f; font-size:12px; line-height:1.72; }
+@media (max-width:640px) {
+  .feat-dialog { width:100%; max-width:100%; border-radius:18px 18px 0 0; margin:auto 0 0; }
+  .skin-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #siteFooter { display:none; }
+  .nav-link { padding:8px 8px; font-size:11px; }
+  .nav-github { display:none; }
+}
+
 /* ===== Responsive shell ===== */
 body.is-dialog-open #scene,
 body.is-dialog-open #hero,
 body.is-dialog-open #hud,
 body.is-dialog-open #bar,
-body.is-dialog-open #playUi { pointer-events: none; }
+body.is-dialog-open #playUi,
+body.is-dialog-open #topNav,
+body.is-dialog-open #siteFooter { pointer-events: none; }
 .landing-shell {
   position: fixed; inset: 0; z-index: 8;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "hud" "hero";
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "nav" "hud" "hero";
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   pointer-events: none;
 }
@@ -485,7 +534,7 @@ body.is-dialog-open #playUi { pointer-events: none; }
 #hud > summary { max-width: calc(100vw - 36px); }
 #downloadInfo { max-height: min(90dvh, calc(100dvh - 32px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 @media (max-width: 640px) {
-  .landing-shell { padding-top: calc(74px + env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .landing-shell { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
   #hero { padding: 0 18px; }
 
   #hud, #hud[open] { justify-self: stretch; width: auto; max-width: none; }
@@ -497,6 +546,16 @@ body.is-dialog-open #playUi { pointer-events: none; }
 </head>
 <body>
 <div class="landing-shell">
+<header id="topNav">
+  <a class="nav-brand" href="#hero"><span class="paw" aria-hidden="true">🐾</span><span>摸鱼喵 FishCat</span></a>
+  <nav aria-label="页面导航">
+    <button class="nav-link" id="navDemo" type="button">动作演示</button>
+    <button class="nav-link" id="navSkins" type="button">皮肤</button>
+    <button class="nav-link" id="navFaq" type="button">FAQ</button>
+    <a class="nav-link nav-github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a class="nav-cta js-download" data-download data-track-position="nav" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe">下载</a>
+  </nav>
+</header>
 <div id="hero">
   <div class="hero-brand"><span class="paw" aria-hidden="true">🐾</span><span>Windows 桌面宠物</span></div>
   <h1><span class="hero-line">一只住在桌面上的小猫，</span><span class="hero-line">摸鱼喵 FishCat</span></h1>
@@ -584,6 +643,14 @@ body.is-dialog-open #playUi { pointer-events: none; }
   <div id="clock">--:--</div>
 </div>
 <div id="catmenu"><div class="mi" data-act="hide">躲起来</div></div>
+<footer id="siteFooter">
+  <span class="foot-brand">摸鱼喵 FishCat</span>
+  <a href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">GitHub</a>
+  <a href="https://github.com/yanmingzhang2000/fishcat/releases" target="_blank" rel="noopener noreferrer">更新记录</a>
+  <a href="https://github.com/yanmingzhang2000/fishcat/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+  <button id="footPrivacy" type="button">隐私说明</button>
+  <span class="foot-copy">© 2026 FishCat</span>
+</footer>
 <div id="onboarding" role="dialog">
   <div class="ob-kicker"><span id="obStep">1 / 3</span><span>第一次见面</span></div>
   <div class="ob-title" id="obTitle"></div>
@@ -611,6 +678,35 @@ body.is-dialog-open #playUi { pointer-events: none; }
       <a class="github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看开源项目 ↗</a>
     </div>
     <p class="fine-print">macOS 暂不支持。当前为个人开源桌面宠物项目，如遇安全软件提示，请先核对 SHA-256 并在源码仓库查看实现。</p>
+  </div>
+</dialog>
+<dialog id="skinPicker" class="feat-dialog" aria-labelledby="skinPickerTitle">
+  <div class="info-shell">
+    <button class="info-close" type="button" aria-label="关闭皮肤选择">×</button>
+    <div class="info-kicker">六套皮肤 · 三档尺寸</div>
+    <h2 id="skinPickerTitle">今天想养哪一只？</h2>
+    <p class="info-intro">点一下卡片，桌上的小猫会立刻换上新皮肤；换装和尺寸会自动保存，下次打开还是这只。</p>
+    <div class="skin-grid"><button class="skin-card on" data-skin="orange" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd28a" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#f5a742" x="6" y="9" width="20" height="16"/><rect fill="#e08a2e" x="12" y="9" width="3" height="4"/><rect fill="#2b1c10" x="9" y="14" width="4" height="4"/><rect fill="#2b1c10" x="19" y="14" width="4" height="4"/><rect fill="#fff8ee" x="15" y="14" width="2" height="2"/><rect fill="#ff9eb5" x="15" y="20" width="2" height="2"/></svg></span><b>橘猫 · 小橘</b><small>最会找键盘旁边晒太阳</small></button><button class="skin-card" data-skin="grey" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#dfe2ec" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#b9bcc9" x="6" y="9" width="20" height="16"/><rect fill="#8f93a6" x="12" y="9" width="3" height="4"/><rect fill="#23283b" x="9" y="14" width="4" height="4"/><rect fill="#23283b" x="19" y="14" width="4" height="4"/><rect fill="#f4f6fb" x="15" y="14" width="2" height="2"/><rect fill="#f2a7b8" x="15" y="20" width="2" height="2"/></svg></span><b>灰猫 · 小灰</b><small>安静派，适合认真工作时看它发呆</small></button><button class="skin-card" data-skin="calico" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffffff" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#f6f1e7" x="6" y="9" width="20" height="16"/><rect fill="#e8944a" x="12" y="9" width="3" height="4"/><rect fill="#3a2a1a" x="9" y="14" width="4" height="4"/><rect fill="#3a2a1a" x="19" y="14" width="4" height="4"/><rect fill="#fff8ee" x="15" y="14" width="2" height="2"/><rect fill="#ff9eb5" x="15" y="20" width="2" height="2"/></svg></span><b>三花 · 三花</b><small>小动作很多，像有自己的主意</small></button><button class="skin-card" data-skin="black" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#62626e" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#454550" x="6" y="9" width="20" height="16"/><rect fill="#2e2e38" x="12" y="9" width="3" height="4"/><rect fill="#ffd76e" x="9" y="14" width="4" height="4"/><rect fill="#ffd76e" x="19" y="14" width="4" height="4"/><rect fill="#b9bdc9" x="15" y="14" width="2" height="2"/><rect fill="#ff8fae" x="15" y="20" width="2" height="2"/></svg></span><b>黑猫 · 煤球</b><small>夜里不吵，适合深色桌面</small></button><button class="skin-card" data-skin="cow" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffffff" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#f7f7f4" x="6" y="9" width="20" height="16"/><rect fill="#33333a" x="12" y="9" width="3" height="4"/><rect fill="#2b2b33" x="9" y="14" width="4" height="4"/><rect fill="#2b2b33" x="19" y="14" width="4" height="4"/><rect fill="#f7f7f4" x="15" y="14" width="2" height="2"/><rect fill="#ff8fae" x="15" y="20" width="2" height="2"/></svg></span><b>奶牛猫 · 奶牛</b><small>黑白配色，和多数桌搭都能搭</small></button><button class="skin-card" data-skin="cyber" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffc9e5" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#ff9ecf" x="6" y="9" width="20" height="16"/><rect fill="#b0509a" x="12" y="9" width="3" height="4"/><rect fill="#6b2fb3" x="9" y="14" width="4" height="4"/><rect fill="#6b2fb3" x="19" y="14" width="4" height="4"/><rect fill="#ffe3f2" x="15" y="14" width="2" height="2"/><rect fill="#ff5ca8" x="15" y="20" width="2" height="2"/></svg></span><b>赛博咪咪 · 赛博咪咪</b><small>粉色限定，给桌面一点不现实</small></button></div>
+    <div class="size-row" role="group" aria-label="尺寸切换">
+      <span class="size-label">尺寸</span>
+      <button class="size-chip" data-size="0.75" data-key="s" type="button">小</button>
+      <button class="size-chip on" data-size="1" data-key="m" type="button">标准</button>
+      <button class="size-chip" data-size="1.5" data-key="l" type="button">大</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="faqDialog" class="feat-dialog" aria-labelledby="faqTitle">
+  <div class="info-shell">
+    <button class="info-close" type="button" aria-label="关闭常见问题">×</button>
+    <div class="info-kicker">常见问题</div>
+    <h2 id="faqTitle">下载前，你可能想知道</h2>
+    <div class="faq-list">
+      <details class="faq-item"><summary>它是病毒吗？</summary><div class="faq-body">FishCat 是开源项目，源码在 GitHub 上可查，页面也提供了 SHA-256 供你核对下载的文件。它没有经过商业签名，首次运行 Windows 可能弹出 SmartScreen 提示，这是未签名小程序的正常提示。建议只从本页面或 GitHub Release 下载，必要时点「下载与安全说明」查看完整说明。</div></details>
+      <details class="faq-item"><summary>它会不会很打扰？</summary><div class="faq-body">小猫默认安静陪伴：你工作时它待在一旁，不会弹窗提醒。状态面板里有「安静陪伴」开关，也可以让它「躲起来」，右键菜单随时可以叫回或退出。</div></details>
+      <details class="faq-item"><summary>支持 Mac 吗？</summary><div class="faq-body">当前仅提供 Windows 10/11 版本，Mac 版暂未提供。macOS 用户可以先在浏览器里体验网页版。</div></details>
+      <details class="faq-item"><summary>它会读取我的输入吗？</summary><div class="faq-body">桌面版只把「发生了按键或点击」当作活动信号，用来决定小猫什么时候探头、什么时候趴下；不保存具体键值或输入内容，也不上传业务数据。网页端只记录匿名访问与下载事件，不含键鼠内容。</div></details>
+      <details class="faq-item"><summary>网页试玩和桌面版有什么区别？</summary><div class="faq-body">网页版用于 30 秒快速体验互动手感；桌面版才会常驻桌面，陪你工作、记录亲密度成长。两边存档互相独立。</div></details>
+    </div>
   </div>
 </dialog>
 <script src="./analytics.js"></script>
@@ -1034,6 +1130,8 @@ document.querySelectorAll('.js-download').forEach(function(link){
 document.getElementById('playBtn').addEventListener('click', startTrial);
 document.getElementById('backIntro').addEventListener('click', stopTrial);
 var infoDialog = document.getElementById('downloadInfo');
+var skinDialog = document.getElementById('skinPicker');
+var faqDialog = document.getElementById('faqDialog');
 const hud = document.getElementById('hud');
 const hudSummary = hud ? hud.querySelector('summary') : null;
 function syncHudState(){
@@ -1045,7 +1143,8 @@ if (hud) hud.addEventListener('toggle', syncHudState);
 syncHudState();
 
 function syncDialogState(){
-  document.body.classList.toggle('is-dialog-open', infoDialog.open);
+  var open = infoDialog.open || skinDialog.open || faqDialog.open;
+  document.body.classList.toggle('is-dialog-open', open);
 }
 document.getElementById('safetyBtn').addEventListener('click', function(){
   if (typeof infoDialog.showModal === 'function') infoDialog.showModal();
@@ -1064,6 +1163,47 @@ infoDialog.addEventListener('click', function(event){
   else infoDialog.removeAttribute('open');
   syncDialogState();
 });
+
+// ===== 导航 / 皮肤 / FAQ / 动作演示 =====
+function openFeatDialog(d){
+  if (typeof d.showModal === 'function') d.showModal();
+  else d.setAttribute('open','');
+  syncDialogState();
+}
+function closeFeatDialog(d){
+  if (typeof d.close === 'function') d.close();
+  else d.removeAttribute('open');
+  syncDialogState();
+}
+document.getElementById('navSkins').addEventListener('click', function(){ openFeatDialog(skinDialog); });
+document.getElementById('navFaq').addEventListener('click', function(){ openFeatDialog(faqDialog); });
+document.getElementById('navDemo').addEventListener('click', replayDemo);
+document.getElementById('footPrivacy').addEventListener('click', function(){ openFeatDialog(infoDialog); });
+[skinDialog, faqDialog].forEach(function(d){
+  d.addEventListener('close', syncDialogState);
+  d.addEventListener('click', function(event){
+    if (event.target !== d) return;
+    closeFeatDialog(d);
+  });
+});
+document.querySelectorAll('.feat-dialog .info-close').forEach(function(btn){
+  btn.addEventListener('click', function(){ closeFeatDialog(btn.closest('dialog')); });
+});
+document.querySelectorAll('.skin-card').forEach(function(el){
+  el.addEventListener('click', function(){ applySkin(el.dataset.skin); });
+});
+document.querySelectorAll('.size-chip').forEach(function(el){
+  el.addEventListener('click', function(){
+    document.querySelectorAll('.size-chip').forEach(function(c){ c.classList.toggle('on', c===el); });
+    setSize(parseFloat(el.dataset.size), el.dataset.key);
+  });
+});
+function replayDemo(){
+  if (INTRO.active) return;
+  if (document.body.classList.contains('is-playing')) stopTrial();
+  INTRO.pending = true; INTRO.ended = false;
+  startIntro();
+}
 function formatDuration(ms){
   var mins = Math.floor(Math.max(0, ms || 0)/60000);
   if (mins < 60) return mins+' 分钟';
@@ -1107,6 +1247,7 @@ function applySkin(id, silent){
   rs.setProperty('--cat-hover', v.body);
   rs.setProperty('--cat-text', v.eye);
   document.querySelectorAll('.skin').forEach(function(el){ el.classList.toggle('on', el.dataset.skin===id); });
+  document.querySelectorAll('.skin-card').forEach(function(el){ el.classList.toggle('on', el.dataset.skin===id); });
   document.getElementById('hudTitle').textContent = '🐱 ' + (SKIN_NAMES[id] || '猫咪');
   if (!silent){ say(pick(T.skinOk)); spawnParticle(cat.x, cat.y-110, '✨'); saveNow(); }
 }
@@ -2666,30 +2807,34 @@ function draw(){
 // ===== 开场动画：敲键盘 → 猫从右边探头 → 走到中间坐下求摸摸 =====
 const INTRO = { active:false, pending:false, startAt:0, lastHeartAt:0, ended:false };
 function introAllowed(){
-  if (location.search.indexOf('intro=1')>=0){ try { sessionStorage.removeItem('moyu_intro_played'); } catch(e){} }
-  else if (location.search.indexOf('nointro')>=0) return false;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  try { if (sessionStorage.getItem('moyu_intro_played')) return false; } catch(e){}
+  // 产品要求：所有用户每次进入都完整播放开屏动画，
+  // 不再支持 ?nointro 参数跳过，也不受 prefers-reduced-motion 影响。
   return true;
 }
 INTRO.pending = introAllowed();
+window.__skipIntro = skipIntro; // QA hook：测试脚本用它快速结束开场动画
 function easeOut(k){ k=Math.max(0,Math.min(1,k)); return 1-Math.pow(1-k,3); }
 function easeInOut(k){ k=Math.max(0,Math.min(1,k)); return k<0.5 ? 4*k*k*k : 1-Math.pow(-2*k+2,3)/2; }
+function introFit(){
+  if (W<=640) return 1;
+  return Math.max(1, Math.min(2.2, Math.min(W/1440, H/900)));
+}
 function introGeo(){
   var s = sizeScale*(W<=640?0.72:1);
-  return { s:s, cx:Math.round(W*0.5), baseY:H-GROUND_PAD+10, kbW:230*s };
+  return { s:s, fit:introFit(), cx:Math.round(W*0.5), baseY:H-GROUND_PAD+10, kbW:230*s };
 }
 function startIntro(){
   if (!INTRO.pending) return;
   INTRO.pending=false; INTRO.active=true; INTRO.startAt=performance.now()+350;
-  try { sessionStorage.setItem('moyu_intro_played','1'); } catch(e){}
+  document.body.classList.add('is-intro-playing');
 }
 function skipIntro(){ if (INTRO.active) endIntro(); }
 function endIntro(){
   if (INTRO.ended) return;
   INTRO.ended=true; INTRO.active=false;
+  document.body.classList.remove('is-intro-playing');
   cat.bubble=null; cat.bubbleT=0;
-  cat.x=Math.round(W*0.5); cat.y=H-GROUND_PAD; cat.dir=1;
+  cat.x=Math.round(W*0.5); cat.y=H-GROUND_PAD-(trialGroundOffset||0); cat.dir=1;
   setPose('sit'); cat.happy=1600;
   setTimeout(function(){ say('点我一下试试',3600); },420);
 }
@@ -2762,6 +2907,8 @@ function drawIntro(now){
 
   ctx.save();
   if (fadeK>0) ctx.globalAlpha=1-fadeK;
+  var fit=1+(g.fit-1)*(1-fadeK);
+  if (fit!==1){ ctx.translate(W/2,H); ctx.scale(fit,fit); ctx.translate(-W/2,-H); }
 
   // 探头：耳朵先从显示器后面冒出来，再露出脑袋
   if (t>=650 && t<1950){
@@ -2825,17 +2972,17 @@ function drawIntro(now){
   }
 
   // 右手：打字 → 伸手摸头 → 收回
-  var headX=g.cx-12*s, headY=g.baseY-96*s;
+  var headX=g.cx-12*s, headY=g.baseY-112*s;
   var handX,handY,handAlpha=1;
   if (t<4500){
     if (t>=300){
       var bobR=Math.sin(t/130+Math.PI)*3.2*s;
-      handX=g.cx+74*s; handY=kbTop+17*s+bobR;
+      handX=g.cx+74*s; handY=kbTop+19*s+bobR;
     }
   } else if (t<5200){
     var p=petIn;
     handX=g.cx+74*s+(headX+6*s-(g.cx+74*s))*p;
-    handY=(kbTop+17*s)+(headY-(kbTop+17*s))*p - Math.sin(p*Math.PI)*30*s;
+    handY=(kbTop+19*s)+(headY-(kbTop+19*s))*p - Math.sin(p*Math.PI)*30*s;
   } else if (t<6800){
     handX=headX+6*s+Math.sin(petT/380)*12*s;
     handY=headY+Math.cos(petT/190)*2*s;
@@ -2849,7 +2996,7 @@ function drawIntro(now){
     var back=easeInOut((t-6800)/700);
     var rx=handX!==undefined?handX:g.cx+74*s, ry=handY!==undefined?handY:g.baseY-100*s;
     var backK=easeOut((t-6800)/300);
-    var backX=rx+(g.cx+74*s-rx)*back, backY=ry+(kbTop+17*s-ry)*back;
+    var backX=rx+(g.cx+74*s-rx)*back, backY=ry+(kbTop+19*s-ry)*back;
     if (backK<0.85) drawIntroHand(PIXEL_HAND.img,backX,backY,0.35,0.075,1-backK/0.85,620,690);
     if (backK>0.15) drawIntroHand(PIXEL_HAND.typing,backX,backY,0.35,0.075,(backK-0.15)/0.85,450,810);
   } else if (handX!==undefined){
@@ -2931,7 +3078,20 @@ function loadSave(){
   setInterval(saveNow,5000);
 }
 loadSave();
-startIntro();
+(function introWhenReady(){
+  if (!INTRO.pending) return;
+  var imgs=[PIXEL_HAND.img,PIXEL_HAND.mirror,PIXEL_HAND.typing,PIXEL_HAND.typingMirror];
+  var left=imgs.length, started=false;
+  function go(){ if(started) return; started=true; startIntro(); }
+  for (var i=0;i<imgs.length;i++){
+    if (imgs[i].complete){ left--; continue; }
+    (function(im){
+      im.addEventListener('load',function(){ if(--left===0) go(); });
+      im.addEventListener('error',function(){ if(--left===0) go(); });
+    })(imgs[i]);
+  }
+  if (left===0) go(); else setTimeout(go,2500);
+})();
 addEventListener('beforeunload',saveNow);
 
 // 陪伴状态卡
