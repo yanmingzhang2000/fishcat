@@ -136,8 +136,8 @@ python -m http.server 8080 --directory website
 再运行：
 
 ```powershell
-node qa/p0-analytics-audit.cjs
-node qa/p0-audit.cjs
+node qa/audits/p0-analytics-audit.cjs
+node qa/audits/p0-audit.cjs
 ```
 
 第一项验证埋点事件、下载成功/失败、手机复制和页面错误；第二项验证现有落地页布局与交互没有回归。

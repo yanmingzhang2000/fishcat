@@ -8,9 +8,9 @@ FishCat 是一个 Windows 桌面电子宠物项目，包含 Tauri 桌面应用�
 fishcat/
 ├─ desktop/       Tauri 桌面应用源码
 ├─ website/       网页落地页、中文运营看板、素材和 Windows 下载文件
-├─ docs/          产品改造、营销和发布方案
-├─ scripts/       GoatCounter 看板数据生成脚本
-├─ qa/            桌面应用交互测试与视觉证据
+├─ marketing/     营销方案、小红书素材、埋点与回传说明
+├─ scripts/       看板数据生成与开发辅助脚本
+├─ qa/            桌面应用交互测试、落地页审计与视觉证据
 ├─ archive/       历史版本、重复构建和开发补丁
 ├─ .github/       GitHub Pages 自动部署
 └─ README.md
@@ -25,8 +25,8 @@ fishcat/
 | 网页体验页 | [`website/index.html`](website/index.html) |
 | 中文运营看板 | [`website/dashboard/index.html`](website/dashboard/index.html) |
 | Windows 便携版 | [`website/FishCat-portable.exe`](website/FishCat-portable.exe) |
-| 落地页与小红书营销方案 | [docs/FishCat-落地页改造与小红书营销.md](docs/FishCat-落地页改造与小红书营销.md) |
-| P0 埋点、漏斗与回传说明 | [docs/analytics.md](docs/analytics.md) |
+| 落地页与小红书营销方案 | [marketing/落地页改造与小红书营销.md](marketing/落地页改造与小红书营销.md) |
+| P0 埋点、漏斗与回传说明 | [marketing/analytics.md](marketing/analytics.md) |
 | 桌面交互验收 | [`qa/desktop-app/`](qa/desktop-app/) |
 | 历史归档 | [`archive/`](archive/) |
 
@@ -75,9 +75,9 @@ desktop/src-tauri/target/release/bundle/
 
 ```powershell
 python -m http.server 8080 --directory website
-node qa/dashboard-audit.cjs
-node qa/p0-analytics-audit.cjs
-node qa/p0-audit.cjs
+node qa/audits/dashboard-audit.cjs
+node qa/audits/p0-analytics-audit.cjs
+node qa/audits/p0-audit.cjs
 ```
 
 ## 整理说明
@@ -87,3 +87,5 @@ node qa/p0-audit.cjs
 - `node_modules` 与约 11 GB 的 Rust `target` 编译缓存未纳入项目目录，可按需重新生成。
 - 原始补丁脚本保存在 `archive/dev-scripts/`，原始发布包和历史快照保存在 `archive/`。
 - 桌面应用与网页材料的原始发布包均保留在 `website/`。
+
+
