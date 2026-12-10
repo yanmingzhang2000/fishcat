@@ -1690,7 +1690,7 @@ function getWandPlayFrame(now) {
     holding = false;
   }
 
-  bodyRoll = flat ? side * (1.34 + Math.sin(now / 480) * 0.02) : 0;
+  bodyRoll = flat ? -side * (1.34 + Math.sin(now / 480) * 0.02) : 0;
 
   const wf = {
     t, phase, side, scale: u, flat,
@@ -1742,7 +1742,16 @@ function drawWandTailLocal(now, wf, baseX, baseY) {
 }
 
 // 主猫同款头部：8×7 头 + drawEars + drawPetEyes，只平移不旋转
-function drawWandHeadLocal(now, wf, hx, hy) {
+// keepUpright: 仰躺时反向抵消身体 roll，让脸在世界坐标里保持朝上
+function drawWandHeadLocal(now, wf, hx, hy, keepUpright) {
+  if (keepUpright) {
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(-(wf.bodyRoll || 0) * cat.dir);
+    drawWandHeadLocal(now, wf, 0, 0, false);
+    ctx.restore();
+    return;
+  }
   const g = wf.gripLocal || { x: 6, y: -10 };
   const lookX = Math.max(-1.1, Math.min(1.1, (g.x - 5) * 0.06));
   const lookY = Math.max(-0.6, Math.min(1, (g.y + 10) * 0.05));
@@ -1806,7 +1815,7 @@ function drawWandLyingPose(now, wf) {
   r(-2.6, -2.2, 0.6, 0.4, C.pink);
   r(-0.9, -2.4, 0.6, 0.4, C.pink);
   r(0.8, -2.2, 0.6, 0.4, C.pink);
-  drawWandHeadLocal(now, wf, 2.5, -11);
+  drawWandHeadLocal(now, wf, 4.4, -2.8, true);
   wpLimb(4.5, -4.5, g.x - 1.1, g.y + 0.5, 2, C.body);
   wpPaw(g.x - 1.1, g.y + 0.5, 2.2, false);
   wpLimb(5.5, -4, g.x, g.y, 2.2, C.body);
