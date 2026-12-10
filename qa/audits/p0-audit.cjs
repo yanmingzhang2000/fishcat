@@ -99,7 +99,7 @@ async function layoutSnapshot(page) {
     return { open: d.open, scrollHeight: d.scrollHeight, clientHeight: d.clientHeight, overflowY: getComputedStyle(d).overflowY };
   });
   report.checks.desktop.errors = desktop.errors;
-  report.screenshots.push('qa/landing-p0-desktop-1440x900.png', 'qa/landing-p0-desktop-trial.png', 'qa/landing-p0-download-info.png');
+  report.screenshots.push('qa/screenshots/landing-p0-desktop-1440x900.png', 'qa/screenshots/landing-p0-desktop-trial.png', 'qa/screenshots/landing-p0-download-info.png');
   await desktop.context.close();
 
   // Primary mobile pass: copy-only download, compact trial controls and demo working.
@@ -156,7 +156,7 @@ async function layoutSnapshot(page) {
     return { scrollTop: d.scrollTop, atBottom: Math.abs(d.scrollHeight - d.clientHeight - d.scrollTop) <= 2 };
   });
   report.checks.mobile.errors = mobile.errors;
-  report.screenshots.push('qa/landing-p0-mobile-390x844.png', 'qa/landing-p0-mobile-trial.png', 'qa/landing-p0-mobile-download-info.png', 'qa/landing-p0-mobile-download-info-bottom.png');
+  report.screenshots.push('qa/screenshots/landing-p0-mobile-390x844.png', 'qa/screenshots/landing-p0-mobile-trial.png', 'qa/screenshots/landing-p0-mobile-download-info.png', 'qa/screenshots/landing-p0-mobile-download-info-bottom.png');
   await mobile.context.close();
 
   // Additional responsive checks.
@@ -166,14 +166,14 @@ async function layoutSnapshot(page) {
   await narrow.page.screenshot({ path: path.join(qa, 'landing-p0-mobile-375x812.png') });
   report.checks.mobile375 = await layoutSnapshot(narrow.page);
   report.checks.mobile375.errors = narrow.errors;
-  report.screenshots.push('qa/landing-p0-mobile-375x812.png');
+  report.screenshots.push('qa/screenshots/landing-p0-mobile-375x812.png');
   await narrow.context.close();
 
   const tablet = await openPage(browser, { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 1 }, 'tablet-768');
   await tablet.page.screenshot({ path: path.join(qa, 'landing-p0-tablet-768x1024.png') });
   report.checks.tablet768 = await layoutSnapshot(tablet.page);
   report.checks.tablet768.errors = tablet.errors;
-  report.screenshots.push('qa/landing-p0-tablet-768x1024.png');
+  report.screenshots.push('qa/screenshots/landing-p0-tablet-768x1024.png');
   await tablet.context.close();
 
   // Social sharing artwork, rendered from the real landing page at the required 1200x630 canvas.
@@ -197,3 +197,4 @@ async function layoutSnapshot(page) {
   console.log(JSON.stringify(report, null, 2));
   await browser.close();
 })().catch(err => { console.error(err); process.exit(1); });
+

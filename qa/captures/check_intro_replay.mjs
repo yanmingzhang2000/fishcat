@@ -22,3 +22,4 @@ const thirdT = await page.evaluate(() => window.__introT);
 
 console.log(JSON.stringify({ first: firstT, second: secondT, third: thirdT }));
 await browser.close();
+

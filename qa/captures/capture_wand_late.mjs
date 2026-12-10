@@ -8,7 +8,8 @@ await page.evaluate(() => { __startWandPlay(performance.now()); });
 let prev = 1200;
 for (const t of [9000, 10000, 11000, 12000, 13000, 14000, 15000]) {
   await page.waitForTimeout(t - prev); prev = t;
-  await page.screenshot({ path: `qa/wand-late-${t}.png` });
+  await page.screenshot({ path: `qa/screenshots/wand-late-${t}.png` });
 }
 await browser.close();
 console.log('done');
+

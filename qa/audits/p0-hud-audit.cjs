@@ -124,11 +124,11 @@ async function capture(browser, label, viewport, mobile) {
     skin,
     errors: env.errors,
     screenshots: [
-      `qa/landing-hud-${label}-collapsed.png`,
-      `qa/landing-hud-${label}-expanded.png`,
-      `qa/landing-hud-${label}-card.png`,
-      `qa/landing-hud-${label}-relation-open.png`,
-      `qa/landing-hud-${label}-help-open.png`
+      `qa/screenshots/landing-hud-${label}-collapsed.png`,
+      `qa/screenshots/landing-hud-${label}-expanded.png`,
+      `qa/screenshots/landing-hud-${label}-card.png`,
+      `qa/screenshots/landing-hud-${label}-relation-open.png`,
+      `qa/screenshots/landing-hud-${label}-help-open.png`
     ]
   };
   await env.context.close();
@@ -160,3 +160,4 @@ async function capture(browser, label, viewport, mobile) {
   await browser.close();
   if (failures.length) process.exit(1);
 })().catch(err => { console.error(err); process.exit(1); });
+

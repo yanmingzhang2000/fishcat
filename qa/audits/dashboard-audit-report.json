@@ -27,6 +27,12 @@
     },
     "errors": []
   },
+  "live": {
+    "syncStatus": "实时同步",
+    "syncTime": "更新于 2026/12/10 15:03",
+    "pageviews": "1,240",
+    "errors": []
+  },
   "readyMobile": {
     "overflow": {
       "viewportWidth": 390,
@@ -44,5 +50,5 @@
     "errors": []
   },
   "ok": true,
-  "generatedAt": "2026-12-09T06:18:35.640Z"
+  "generatedAt": "2026-12-10T07:03:22.934Z"
 }

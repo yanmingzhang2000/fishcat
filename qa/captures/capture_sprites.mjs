@@ -10,12 +10,13 @@ const skins = ['orange','grey','calico','black','cow','cyber'];
 for (const sk of skins) {
   await page.evaluate((s) => { document.querySelector(`.skin[data-skin="${s}"]`).click(); }, sk);
   await page.waitForTimeout(2600); // 等换装特效消失
-  await page.screenshot({ path: `qa/skin-${sk}.png`, clip: { x: 380, y: 520, width: 680, height: 380 } });
+  await page.screenshot({ path: `qa/screenshots/skin-${sk}.png`, clip: { x: 380, y: 520, width: 680, height: 380 } });
 }
 for (const [id, name] of [['szS','s'],['szM','m'],['szL','l']]) {
   await page.evaluate((i) => { document.getElementById(i).click(); }, id);
   await page.waitForTimeout(2600);
-  await page.screenshot({ path: `qa/size-${name}.png`, clip: { x: 380, y: 480, width: 680, height: 420 } });
+  await page.screenshot({ path: `qa/screenshots/size-${name}.png`, clip: { x: 380, y: 480, width: 680, height: 420 } });
 }
 await browser.close();
 console.log('done');
+

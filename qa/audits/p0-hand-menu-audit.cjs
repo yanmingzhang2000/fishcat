@@ -49,8 +49,9 @@ const out = path.join(root, 'qa');
   if (hand.resources.length < 2 || hand.cursorWhenOverCat !== 'none') throw new Error('hand asset failed: ' + JSON.stringify(hand));
   if (menu.actions.length !== 4 || menu.hasWand || menu.hasMore) throw new Error('landing menu validation failed: ' + JSON.stringify(menu));
   if (errors.length) throw new Error('runtime errors: ' + JSON.stringify(errors));
-  const report = { hit, hand, menu, errors, screenshots: ['qa/landing-p0-hand-white.png', 'qa/landing-p0-core-menu.png'] };
+  const report = { hit, hand, menu, errors, screenshots: ['qa/screenshots/landing-p0-hand-white.png', 'qa/screenshots/landing-p0-core-menu.png'] };
   fs.writeFileSync(path.join(out, 'landing-p0-hand-menu-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
   await browser.close();
 })().catch(err => { console.error(err); process.exit(1); });
+

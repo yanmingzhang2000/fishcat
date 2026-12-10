@@ -108,7 +108,7 @@ def card1():
 
     pw, ph = 760, 660
     px0, py0 = (W-pw)//2, 600
-    src = Image.open('qa/skin-orange.png').convert('RGB')
+    src = Image.open('qa/screenshots/skin-orange.png').convert('RGB')
     # 面板背景直接用猫所在区域拉伸铺满+轻模糊，颜色与贴图天然一致
     box = (218, 142, 388, 292)
     region = src.crop(box)
@@ -142,7 +142,7 @@ def card1():
 def card2():
     img, d = new_card(2)
     text_block(d, [("工位没有猫，", 84), ("那就自己养一只。", 84)], y=180, hl={"猫": ORANGE_DARK})
-    src = Image.open("qa/intro-1-peek.png").convert("RGB")
+    src = Image.open("qa/screenshots/intro-1-peek.png").convert("RGB")
     panel(img, d, (110, 500, W-110, 1280), src, (430, 560, 1010, 880))
     footer(d, 2)
     return img
@@ -150,7 +150,7 @@ def card2():
 def card3():
     img, d = new_card(3)
     text_block(d, [("我敲键盘，", 64), ("它从屏幕边探头。", 64), ("我停下来，", 64), ("它慢慢趴下。", 64)], y=130, gap=22, hl={"探头": ORANGE_DARK, "趴下": ORANGE_DARK})
-    src = Image.open("qa/intro-3-keyboard.png").convert("RGB")
+    src = Image.open("qa/screenshots/intro-3-keyboard.png").convert("RGB")
     panel(img, d, (110, 660, W-110, 1330), src, (430, 560, 1010, 880))
     footer(d, 3)
     return img
@@ -158,7 +158,7 @@ def card3():
 def card4():
     img, d = new_card(4)
     text_block(d, [("右键点它，会冒出爱心。", 62), ("不是任务，也不是打卡，", 46, False), ("只是一个小回应。", 46, False)], y=170)
-    src = Image.open("qa/intro-5-sit.png").convert("RGB")
+    src = Image.open("qa/screenshots/intro-5-sit.png").convert("RGB")
     panel(img, d, (110, 560, W-110, 1330), src, (430, 560, 1010, 880))
     footer(d, 4)
     return img
@@ -166,7 +166,7 @@ def card4():
 def card5():
     img, d = new_card(5)
     text_block(d, [("饿了可以投喂，", 60), ("无聊可以跳舞，", 60), ("忙起来可以睡觉。", 60), ("它有自己的小脾气。", 44, False)], y=130, gap=20, hl={"投喂": ORANGE_DARK, "跳舞": ORANGE_DARK, "睡觉": ORANGE_DARK})
-    src = Image.open("qa/landing-p0-desktop-trial.png").convert("RGB")
+    src = Image.open("qa/screenshots/landing-p0-desktop-trial.png").convert("RGB")
     panel(img, d, (110, 640, W-110, 1330), src, (560, 380, 880, 820))
     footer(d, 5)
     return img
@@ -183,7 +183,7 @@ def card6():
         r, c = divmod(i, 3)
         bx0 = x0 + c*(tw+gap)
         by0 = y0 + r*(th+gap+64)
-        src = Image.open("qa/"+fn).convert("RGB")
+        src = Image.open("qa/screenshots/"+fn).convert("RGB")
         crop = src.resize((tw, th), Image.NEAREST)
         mask = Image.new("L", (tw, th), 0)
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, tw, th), radius=28, fill=255)
@@ -201,7 +201,7 @@ def card7():
     y0 = 480
     for i, (fn, label) in enumerate(names):
         bx0 = x0 + i*(tw+gap)
-        src = Image.open("qa/"+fn).convert("RGB")
+        src = Image.open("qa/screenshots/"+fn).convert("RGB")
         crop = src.resize((tw, th), Image.NEAREST)
         mask = Image.new("L", (tw, th), 0)
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, tw, th), radius=28, fill=255)
@@ -213,7 +213,7 @@ def card7():
 def card8():
     img, d = new_card(8)
     text_block(d, [("浏览器可以先玩，", 64), ("不用先装软件。", 64), ("想常驻桌面，再看 Windows 版。", 44, False)], y=150, gap=22, hl={"先玩": ORANGE_DARK})
-    src = Image.open("qa/landing-p0-desktop-trial.png").convert("RGB")
+    src = Image.open("qa/screenshots/landing-p0-desktop-trial.png").convert("RGB")
     panel(img, d, (110, 580, W-110, 1330), src, (300, 0, 1140, 900))
     footer(d, 8)
     return img
@@ -222,7 +222,7 @@ def card9():
     img, d = new_card(9)
     text_block(d, [("它叫摸鱼喵 FishCat。", 74), ("一个安静的工位搭子。", 50, False)], y=200, gap=26, hl={"摸鱼喵": ORANGE_DARK})
     bg = navy_gradient(860, 720)
-    src = Image.open("qa/skin-orange.png").convert("RGB")
+    src = Image.open("qa/screenshots/skin-orange.png").convert("RGB")
     big, mask = big_cat(src, scale=3, feather=24)
     bg.paste(big, (430-big.width//2, 660-big.height), mask)
     panel(img, d, (110, 560, W-110, 1280), bg, (0, 0, 860, 720), border=False)
@@ -235,5 +235,7 @@ def card9():
 cards = [card1, card2, card3, card4, card5, card6, card7, card8, card9]
 for i, fn in enumerate(cards, 1):
     out = fn()
-    out.save(f"xhs/post1/{i:02d}.png")
-    print(f"saved xhs/post1/{i:02d}.png")
+    out.save(f"marketing/post1/{i:02d}.png")
+    print(f"saved marketing/post1/{i:02d}.png")
+
+

@@ -12,14 +12,15 @@ const label0 = await page.evaluate(() => document.getElementById('backBtn').text
 await page.evaluate(() => __setCatHidden(true));
 await page.waitForTimeout(300);
 const label1 = await page.evaluate(() => document.getElementById('backBtn').textContent);
-await page.screenshot({ path: 'qa/toggle-hidden.png' });
+await page.screenshot({ path: 'qa/screenshots/toggle-hidden.png' });
 await page.evaluate(() => document.getElementById('backBtn').click());
 await page.waitForTimeout(400);
 const label2 = await page.evaluate(() => document.getElementById('backBtn').textContent);
-await page.screenshot({ path: 'qa/toggle-back.png' });
+await page.screenshot({ path: 'qa/screenshots/toggle-back.png' });
 await page.evaluate(() => document.getElementById('backBtn').click());
 await page.waitForTimeout(300);
 const label3 = await page.evaluate(() => document.getElementById('backBtn').textContent);
 console.log(JSON.stringify({ initial: label0, afterHide: label1, afterBack: label2, afterHideAgain: label3 }));
 await browser.close();
+
 

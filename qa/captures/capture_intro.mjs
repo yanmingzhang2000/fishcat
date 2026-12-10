@@ -6,8 +6,9 @@ await page.goto('http://localhost:8792/', { waitUntil: 'load' });
 // 等开场动画开始，然后在打字阶段抓几帧
 for (const t of [1200, 2500, 3800, 6000]) {
   await page.waitForFunction((target) => window.__introT !== undefined && window.__introT >= target, t, { timeout: 15000 });
-  await page.screenshot({ path: `qa/intro-frame-${t}.png` });
+  await page.screenshot({ path: `qa/screenshots/intro-frame-${t}.png` });
 }
 await browser.close();
 console.log('done');
+
 
