@@ -374,29 +374,46 @@ body.is-playing #playUi { display:flex; }
   box-shadow:0 16px 44px rgba(0,0,0,.35); font-size:12px; line-height:1.55; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s ease,transform .2s ease; }
 #toast.show { opacity:1; transform:translate(-50%,0); }
 .sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-#downloadInfo { width:min(620px,calc(100vw - 32px)); max-height:calc(100vh - 32px); padding:0; border:1px solid #e6c58e; border-radius:20px;
-  color:#3f2a13; background:#fff8e9; box-shadow:0 30px 90px rgba(0,0,0,.48); overflow:auto; }
+/* ===== Download info dialog ===== */
+#downloadInfo { width:min(560px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); margin:auto; padding:0;
+  border:1px solid #e6c58e; border-radius:20px; color:#3f2a13; background:#fff8e9;
+  box-shadow:0 30px 90px rgba(0,0,0,.48); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#d7b982 transparent; }
 #downloadInfo::backdrop { background:rgba(7,12,26,.72); backdrop-filter:blur(5px); }
-.info-shell { position:relative; padding:26px 28px max(24px, env(safe-area-inset-bottom)); }
-.info-close { position:absolute; top:14px; right:14px; width:38px; height:38px; border:1px solid rgba(92,58,18,.2); border-radius:50%;
-  color:#5c3a12; background:rgba(255,255,255,.56); font:inherit; font-size:20px; cursor:pointer; }
-.info-kicker { color:#b76718; font-size:11px; font-weight:800; letter-spacing:1.1px; }
-#downloadInfo h2 { margin-top:7px; padding-right:35px; font-size:26px; line-height:1.25; letter-spacing:-.7px; }
-.info-intro { margin-top:8px; color:#745937; font-size:13px; line-height:1.7; }
-.trust-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:18px; }
-.trust-fact { min-height:82px; padding:12px; border:1px solid #ead3aa; border-radius:11px; background:rgba(255,255,255,.52); }
-.trust-fact span { display:block; color:#9a7543; font-size:10px; }
-.trust-fact b { display:block; margin-top:5px; color:#4b3217; font-size:13px; line-height:1.45; }
-.privacy-note { margin-top:13px; padding:13px 14px; border-radius:11px; color:#5f4a2f; background:#fff0d1; font-size:12px; line-height:1.72; }
-.privacy-note b { color:#7f470f; }
-.hash-box { margin-top:12px; padding:10px 12px; border:1px dashed #d7b982; border-radius:10px; color:#755835; background:rgba(255,255,255,.45); font-size:10px; line-height:1.55; }
-.hash-box code { display:block; margin-top:3px; color:#4d351b; word-break:break-all; user-select:text; }
-.info-actions { display:flex; gap:10px; margin-top:17px; }
-.info-actions a { min-height:44px; flex:1; display:inline-flex; align-items:center; justify-content:center; padding:0 14px; border-radius:11px; text-decoration:none; font-size:12px; font-weight:800; }
-.info-actions .download { color:#4a2c0e; background:linear-gradient(135deg,#ffad4d,#ffd76e); }
-.info-actions .github { color:#5c3a12; border:1px solid #d9b77d; background:rgba(255,255,255,.45); }
-.fine-print { margin-top:11px; color:#9b7a52; font-size:10px; line-height:1.55; }
-@media (max-width:640px) {
+#downloadInfo .info-shell { position:relative; padding:28px 30px max(24px, env(safe-area-inset-bottom)); }
+#downloadInfo .info-close { position:absolute; top:16px; right:16px; width:36px; height:36px; border:1px solid rgba(92,58,18,.2); border-radius:50%;
+  color:#5c3a12; background:rgba(255,255,255,.58); font:inherit; font-size:19px; line-height:1; cursor:pointer; transition:background .18s ease; }
+#downloadInfo .info-close:hover { background:#fff; }
+#downloadInfo .info-kicker { color:#b76718; font-size:10.5px; font-weight:800; letter-spacing:1.1px; }
+#downloadInfo h2 { margin-top:7px; padding-right:46px; font-size:28px; line-height:1.25; letter-spacing:-.7px; }
+#downloadInfo .info-intro { margin-top:7px; color:#745937; font-size:13px; line-height:1.6; }
+#downloadInfo .dl-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:16px; }
+#downloadInfo .dl-meta span { padding:6px 10px; border:1px solid #ead3aa; border-radius:999px; color:#6b4a20; background:rgba(255,255,255,.62);
+  font-size:11.5px; font-weight:700; line-height:1.2; }
+#downloadInfo .info-actions { display:grid; grid-template-columns:1.25fr 1fr; gap:9px; margin-top:17px; }
+#downloadInfo .info-actions a { min-height:48px; display:inline-flex; align-items:center; justify-content:center; padding:0 14px;
+  border-radius:11px; text-decoration:none; font-size:12.5px; font-weight:800; text-align:center; transition:transform .16s ease,background .16s ease; }
+#downloadInfo .info-actions a:hover { transform:translateY(-1px); }
+#downloadInfo .info-actions .download { color:#4a2c0e; background:linear-gradient(135deg,#ffad4d,#ffd76e); box-shadow:0 8px 20px rgba(255,159,67,.22); }
+#downloadInfo .info-actions .github { color:#5c3a12; border:1px solid #d9b77d; background:rgba(255,255,255,.45); }
+#downloadInfo .info-actions .github:hover { background:#fff; }
+#downloadInfo .dl-help { margin-top:15px; border:1px solid #ead3aa; border-radius:11px; background:rgba(255,255,255,.38); overflow:hidden; }
+#downloadInfo .dl-help summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 13px; color:#5a3c16;
+  font-size:11.5px; font-weight:700; cursor:pointer; list-style:none; user-select:none; }
+#downloadInfo .dl-help summary::-webkit-details-marker { display:none; }
+#downloadInfo .dl-help summary small { color:#a17b48; font-size:10.5px; font-weight:500; }
+#downloadInfo .dl-help summary small::after { content:" ＋"; }
+#downloadInfo .dl-help[open] summary small::after { content:" －"; }
+#downloadInfo .dl-help-body { padding:0 13px 12px; border-top:1px solid #f0dcb8; }
+#downloadInfo .dl-help-body > p { margin-top:10px; color:#755c3a; font-size:11.5px; line-height:1.55; }
+#downloadInfo .hash-box { margin-top:10px; padding:9px 10px 10px; border:1px dashed #d7b982; border-radius:9px; color:#755835; background:#fff9ed; }
+#downloadInfo .hash-head { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:10px; }
+#downloadInfo .hash-head button { padding:2px 9px; border:1px solid #e0c391; border-radius:999px; color:#8a5a1d; background:#fff6e2;
+  font:inherit; font-size:10px; cursor:pointer; }
+#downloadInfo .hash-head button:hover { background:#fff; }
+#downloadInfo .hash-box code { display:block; margin-top:4px; color:#4d351b; font-family:Consolas,"Cascadia Mono",monospace; font-size:10px; line-height:1.5; word-break:break-all; user-select:text; }
+#downloadInfo .fine-print { margin-top:11px; color:#9b7a52; font-size:10.5px; line-height:1.55; }
+#downloadInfo .fine-print a { color:#8a5a1d; text-decoration:none; }
+#downloadInfo .fine-print a:hover { text-decoration:underline; }@media (max-width:640px) {
   #hero { top:56px; padding:0 18px; }
   .hero-brand { padding:6px 11px; font-size:10px; }
 #hero h1 { max-width:360px; margin-top:12px; font-size:clamp(26px,8.4vw,38px); line-height:1.13; letter-spacing:-.9px; text-wrap:balance; }
@@ -433,12 +450,11 @@ body.is-playing #playUi { display:flex; }
   #playUi .trial-time { font-size:10px; }
   #playUi button, #playUi a { min-height:34px; padding:0 9px; font-size:10px; }
   #toast { bottom:18px; }
-  #downloadInfo { width:100%; max-width:100%; border-radius:18px 18px 0 0; margin:auto 0 0; max-height:90vh; }
-  .info-shell { padding:23px 18px 22px; }
-  #downloadInfo h2 { font-size:22px; }
-  .trust-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .info-actions { flex-direction:column; }
-  .info-actions a { flex:auto; }
+  #downloadInfo { width:100%; max-width:100%; border-radius:22px 22px 0 0; margin:auto 0 0; max-height:92dvh; }
+  #downloadInfo .info-shell { padding:24px 18px max(20px, env(safe-area-inset-bottom)); }
+  #downloadInfo h2 { font-size:23px; padding-right:42px; }
+  #downloadInfo .info-shell { padding-left:18px; padding-right:18px; }
+  #downloadInfo .info-actions { grid-template-columns:1fr; }
 }
 @media (max-height: 560px) {
   .landing-shell { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
@@ -553,7 +569,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
     <button class="nav-link" id="navSkins" type="button">皮肤</button>
     <button class="nav-link" id="navFaq" type="button">FAQ</button>
     <a class="nav-link nav-github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a class="nav-cta js-download" data-download data-track-position="nav" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe">下载</a>
+    <a class="nav-cta js-download" data-download data-track-position="nav" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">下载</a>
   </nav>
 </header>
 <div id="hero">
@@ -562,7 +578,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
   <p class="hero-lede">一只住在桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。</p>
   <div class="hero-actions">
     <button class="hero-btn primary" id="playBtn" type="button">先玩 30 秒 <span aria-hidden="true">→</span></button>
-    <a class="hero-btn secondary js-download" id="downloadBtn" data-download data-track-position="hero" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe">
+    <a class="hero-btn secondary js-download" id="downloadBtn" data-download data-track-position="hero" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">
       <span class="dl-desktop">下载 Windows 版 · 5.7 MB</span><span class="dl-mobile">复制电脑下载链接</span>
     </a>
   </div>
@@ -575,7 +591,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 <div id="playUi" aria-live="polite">
   <span class="trial-time" id="trialCount">试玩中 · 30 秒</span>
   <button id="backIntro" type="button"><span class="trial-desktop">返回介绍</span><span class="trial-mobile">返回</span></button>
-  <a class="js-download" data-download data-track-position="trial" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop trial-desktop">下载电脑版</span><span class="dl-mobile trial-mobile">下载</span></a>
+  <a class="js-download" data-download data-track-position="trial" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop trial-desktop">下载电脑版</span><span class="dl-mobile trial-mobile">下载</span></a>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <details id="hud" aria-label="小猫状态面板">
@@ -661,25 +677,27 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 <dialog id="downloadInfo" aria-labelledby="downloadInfoTitle" aria-modal="true">
   <div class="info-shell">
     <button class="info-close" id="infoClose" type="button" aria-label="关闭下载说明" autofocus>×</button>
-    <div class="info-kicker">WINDOWS 便携版 · 下载前说明</div>
-    <h2 id="downloadInfoTitle">先把下载这件事说清楚</h2>
-    <p class="info-intro">FishCat 是一只本地运行的桌面小猫。下面是版本、隐私、退出和卸载信息，确认合适再下载。</p>
-    <div class="trust-grid">
-      <div class="trust-fact"><span>版本</span><b>v0.2.0<br>Windows 10/11</b></div>
-      <div class="trust-fact"><span>文件</span><b>5.7 MB<br>便携 EXE · 免安装</b></div>
-      <div class="trust-fact"><span>运行方式</span><b>双击启动<br>开源项目</b></div>
+    <div class="info-kicker">WINDOWS 便携版</div>
+    <h2 id="downloadInfoTitle">免安装，双击就能用</h2>
+    <p class="info-intro">本地运行，不上传键鼠内容。</p>
+    <div class="dl-meta" aria-label="下载信息">
+      <span>v0.2.0</span><span>5.7 MB</span><span>Windows 10 / 11</span>
     </div>
-    <div class="privacy-note"><b>键鼠隐私：</b>桌面版只把“发生了按键或点击”作为活动信号，不保存具体键值或输入内容，也不发送业务数据。网页端会记录匿名访问与下载事件（不含键鼠内容）；存档写入系统本地应用数据目录。</div>
-    <div class="privacy-note"><b>退出与卸载：</b>右键或双击小猫打开卡片，点「退出 FishCat」即可结束。卸载时直接删除便携 EXE；如需清理存档，可删除 <code>%APPDATA%</code> 下 FishCat 的本地数据目录。</div>
-    <div class="privacy-note"><b>首次运行提示：</b>Windows 可能弹出“Microsoft Defender SmartScreen 已保护你的电脑”。这是未签名小程序的正常提示，点击弹窗中的<b>更多信息</b>，再点<b>仍要运行</b>即可。也可以右键 EXE → 属性 → 勾选「解除锁定」后再运行。如仍不放心，可先核对下方 SHA-256，或到开源仓库查看源码。</div>
-    <div class="privacy-note"><b>下载被拦截时：</b>如果浏览器提示“已阻止可疑下载操作”，说明是未签名新程序触发了浏览器保护，不代表文件有问题。点浏览器下载栏中的箭头，选<b>保留</b>即可继续；也可以改用下方「GitHub 镜像下载」，一般不会被拦截。</div>
-    <div class="hash-box">SHA-256（请核对下载文件）<code>18C916A9AB6B9B4758A50DF7BCF8E58FC5947A4413F66DF91ADA9C43C07A515B</code></div>
     <div class="info-actions">
-      <a class="download js-download" data-download data-track-position="dialog" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版 · 5.7 MB</span><span class="dl-mobile">复制电脑下载链接</span></a>
-      <a class="github" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" data-download data-track-position="dialog-mirror">浏览器拦截了？GitHub 镜像下载 ↗</a>
-      <a class="github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看开源项目 ↗</a>
+      <a class="download js-download" data-download data-track-position="dialog" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版</span><span class="dl-mobile">复制电脑下载链接</span></a>
+      <a class="github" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" data-download data-track-position="dialog-mirror">GitHub 镜像 ↗</a>
     </div>
-    <p class="fine-print">macOS 暂不支持。当前为个人开源桌面宠物项目，如遇安全软件提示，请先核对 SHA-256 并在源码仓库查看实现。</p>
+    <details class="dl-help">
+      <summary><span>首次运行与卸载</span><small>需要时再看</small></summary>
+      <div class="dl-help-body">
+        <p>SmartScreen 提示时点「更多信息 → 仍要运行」；浏览器拦截时选「保留」；卸载直接删除 EXE。</p>
+        <div class="hash-box">
+          <div class="hash-head"><span>SHA-256 校验</span><button type="button" id="hashCopy">复制</button></div>
+          <code>18C916A9AB6B9B4758A50DF7BCF8E58FC5947A4413F66DF91ADA9C43C07A515B</code>
+        </div>
+      </div>
+    </details>
+    <p class="fine-print">macOS 暂不支持 · <a href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
   </div>
 </dialog>
 <dialog id="skinPicker" class="feat-dialog" aria-labelledby="skinPickerTitle">
@@ -1084,38 +1102,11 @@ function triggerNativeDownload(link){
 }
 function requestDownload(link, position){
   var url = new URL(link.getAttribute('href'), location.href).href;
-  var filename = link.getAttribute('download') || 'FishCat-portable.exe';
-  showToast('正在准备下载，请稍候…', 2400);
-  fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then(function(response){
-    if (!response.ok){
-      var httpError = new Error('HTTP ' + response.status);
-      httpError.code = 'http_' + response.status;
-      throw httpError;
-    }
-    return response.blob();
-  }).then(function(blob){
-    if (!blob || !blob.size){
-      var emptyError = new Error('Empty download');
-      emptyError.code = 'empty_file';
-      throw emptyError;
-    }
-    var objectUrl = URL.createObjectURL(blob);
-    var anchor = document.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    anchor.style.display = 'none';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(function(){ URL.revokeObjectURL(objectUrl); }, 10000);
-    trackP0('download_complete', { cta_position: position, download_mode: 'file', file_bytes: blob.size });
-    showToast('下载已开始，请留意浏览器下载栏。', 4200);
-  }).catch(function(error){
-    var errorCode = error && error.code ? error.code : (error && error.name ? String(error.name).toLowerCase() : 'network');
-    trackP0('download_failed', { cta_position: position, download_mode: 'file', error_code: errorCode, fallback_started: true });
-    triggerNativeDownload(link);
-    showToast('已改用浏览器直连下载，请查看下载栏。', 4800);
-  });
+  // Direct navigation to the GitHub release asset: the browser handles the
+  // native download (Content-Disposition attachment), which avoids the
+  // blob-URL download path that Chrome/Edge flag as suspicious.
+  showToast('已开始下载，请留意浏览器下载栏。', 4200);
+  window.location.href = url;
 }
 document.querySelectorAll('.js-download').forEach(function(link){
   link.addEventListener('click', function(event){
@@ -1158,6 +1149,15 @@ document.getElementById('infoClose').addEventListener('click', function(){
   if (typeof infoDialog.close === 'function') infoDialog.close();
   else infoDialog.removeAttribute('open');
   syncDialogState();
+});
+
+var hashCopy = document.getElementById('hashCopy');
+if (hashCopy) hashCopy.addEventListener('click', function(){
+  var hashText = '18C916A9AB6B9B4758A50DF7BCF8E58FC5947A4413F66DF91ADA9C43C07A515B';
+  function done(ok){ showToast(ok ? 'SHA-256 已复制到剪贴板' : '复制失败，请手动选择复制', 3200); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(hashText).then(function(){ done(true); }, function(){ done(false); });
+  } else { done(false); }
 });
 infoDialog.addEventListener('close', syncDialogState);
 infoDialog.addEventListener('click', function(event){
