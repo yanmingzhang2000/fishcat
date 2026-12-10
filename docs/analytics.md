@@ -18,27 +18,24 @@
 <meta name="fishcat-goatcounter-script" content="./goatcounter-count.js">
 ```
 
-### GitHub Secret
+### 实时看板与两处 Token
 
-在 GitHub 仓库的 `Settings → Secrets and variables → Actions` 中创建：
+看板优先采用**实时模式**：浏览器直接调用 GoatCounter API，每 60 秒刷新一次，不再依赖定时部署。相关配置：
 
-```text
-GOATCOUNTER_API_TOKEN
-```
+- `website/dashboard/dashboard-config.js` 中的 `apiToken`：在 GoatCounter 用户菜单 → API → Add new API Token 中创建。Permissions 只勾选 `Read statistics`，Sites 只选择 `fishcat-moyumiao.goatcounter.com`。该 Token 会随网页公开，因此绝不能授予 Record pageviews、Export 或站点管理权限。
+- GitHub Actions Secret `GOATCOUNTER_API_TOKEN`：仅供小时快照构建脚本 `scripts/build-goatcounter-dashboard.mjs` 使用，作为实时接口不可用时的兜底。
 
-该 Token 仅由 `scripts/build-goatcounter-dashboard.mjs` 在 GitHub Actions 运行期间使用，用于读取 GoatCounter 聚合统计。**不要把 Token 写入源码、网页、截图或提交记录。**
-
-没有配置 Secret 时，部署流程不会失败：看板会发布等待状态，落地页照常上线。配置后可在 Actions 中手动运行一次 `Deploy FishCat Web`，随后看板每小时自动刷新。
+两份 Token 可以使用同一个只读 Token，也可以分别创建。**不要把具备写权限的 Token 放进 `dashboard-config.js`。**
 
 ### 看板数据与刷新
 
-- 数据源：GoatCounter `/api/v0/stats/hits`
-- 生成文件：`website/dashboard/analytics-data.json`
-- 刷新频率：每小时一次，由 `.github/workflows/deploy.yml` 触发
+- 实时模式：页面直接请求 GoatCounter `/api/v0/stats/hits`（GoatCounter 接口已允许跨域访问），默认每 60 秒刷新；单次刷新失败会保留上次实时数据并自动重试。
+- 兜底快照：`.github/workflows/deploy.yml` 每小时构建 `website/dashboard/analytics-data.json`；实时接口不可用时，看板自动回退到最近快照并明确标注“显示离线快照”。
+- 未填写 `apiToken` 时，看板仅使用小时快照模式。
 - 时间范围：今日、最近 7 天、最近 30 天
 - 时区：`Asia/Shanghai`
 - 页面公开可访问，但已设置 `noindex,nofollow`，不会主动进入搜索引擎索引
-- 快照超过 3 小时未更新时，看板会显示“数据可能已过期”
+- 仅兜底快照超过 3 小时未更新时，看板会显示“数据可能已过期”
 
 GoatCounter 的普通页面访问由 `count.js` 自动记录；自定义事件通过 `goatcounter.count({ event: true })` 回传。GoatCounter 要求事件名不能以 `/` 开头，且自定义事件没有任意字段，因此事件名会同时编码 CTA、结果和来源上下文。事件名示例：
 

@@ -1,8 +1,14 @@
+import { fetchLiveDashboardData } from './goatcounter-live.mjs';
+
 (() => {
   'use strict';
 
   const DATA_URL = './analytics-data.json';
   const STALE_AFTER_MS = 3 * 60 * 60 * 1000;
+  const CONFIG = window.FISHCAT_DASHBOARD_CONFIG || {};
+  const LIVE_TOKEN = String(CONFIG.apiToken || '').trim();
+  const LIVE_REFRESH_MS = Math.max(30000, Number(CONFIG.refreshMs) || 60000);
+  const SNAPSHOT_REFRESH_MS = 5 * 60 * 1000;
   const RANGE_LABELS = {
     today: '今日',
     '7d': '最近 7 天',
@@ -39,6 +45,7 @@
   const state = {
     data: null,
     activeRange: 'today',
+    refreshing: false,
   };
 
   const numberFormatter = new Intl.NumberFormat('zh-CN');
@@ -173,11 +180,11 @@
     if (notice) notice.hidden = true;
   }
 
-  function formatGeneratedAt(value) {
+  function formatGeneratedAt(value, prefix = '同步于') {
     if (!value) return '更新时间未知';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '更新时间未知';
-    return `同步于 ${dateTimeFormatter.format(date)}`;
+    return `${prefix} ${dateTimeFormatter.format(date)}`;
   }
 
   function makeCell(text, className) {
@@ -307,11 +314,10 @@
     if (!range) {
       setText('rangeBadge', RANGE_LABELS[state.activeRange]);
       resetContent();
-      showNotice('这个时间范围暂无数据', '请稍后刷新，或检查 GitHub Actions 的统计同步任务。');
+      showNotice('这个时间范围暂无数据', '请稍后刷新，或检查 GoatCounter 连接与统计同步状态。');
       return;
     }
 
-    hideNotice();
     setText('rangeBadge', String(range.label || RANGE_LABELS[state.activeRange]));
 
     const pageviews = getFunnelCount(range, 'pageviews');
@@ -369,10 +375,10 @@
   function setWaiting(data) {
     state.data = null;
     resetContent();
-    setSyncState('waiting', '等待首次同步', '每小时自动更新');
+    setSyncState('waiting', '等待首次同步', '正在等待数据');
     showNotice(
       '统计数据尚未连接',
-      data?.message || '看板已部署，等待 GitHub Actions 获取 GoatCounter 数据。配置统计密钥后会自动出现数据。',
+      data?.message || '看板已部署，等待首次统计同步。配置实时 Token 或等待快照生成后会自动出现数据。',
     );
     const generated = data?.generated_at ? formatGeneratedAt(data.generated_at) : '';
     if (generated) setText('syncTime', generated);
@@ -396,7 +402,7 @@
     return Date.now() - timestamp > STALE_AFTER_MS;
   }
 
-  async function loadDashboard() {
+  async function loadSnapshot({ viaFallback = false, fallbackReason = '' } = {}) {
     try {
       const response = await fetch(DATA_URL, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -409,14 +415,21 @@
 
       state.data = data;
       const stale = isStale(data.generated_at);
-      setSyncState(stale ? 'waiting' : 'ready', stale ? '数据可能已过期' : '数据已同步', formatGeneratedAt(data.generated_at));
 
-      if (stale) {
+      if (viaFallback) {
+        setSyncState('waiting', '显示离线快照', formatGeneratedAt(data.generated_at));
+        showNotice(
+          '实时读取失败，已切换到快照',
+          `${fallbackReason ? `${fallbackReason}。` : ''}当前显示的是 ${formatGeneratedAt(data.generated_at).replace(/^同步于 /, '')} 的快照，页面会自动重试实时读取。`,
+        );
+      } else if (stale) {
+        setSyncState('waiting', '数据可能已过期', formatGeneratedAt(data.generated_at));
         showNotice(
           '统计快照可能已过期',
           `最近一次快照为 ${formatGeneratedAt(data.generated_at).replace(/^同步于 /, '')}。GitHub Actions 可能延迟，当前数字仍可作为最近一次结果参考。`,
         );
       } else {
+        setSyncState('ready', '数据已同步', formatGeneratedAt(data.generated_at));
         hideNotice();
       }
 
@@ -424,6 +437,51 @@
     } catch (error) {
       setLoadError(error);
     }
+  }
+
+  async function loadLive() {
+    const data = await fetchLiveDashboardData({
+      siteUrl: CONFIG.siteUrl,
+      apiToken: LIVE_TOKEN,
+    });
+    state.data = data;
+    setSyncState('ready', '实时同步', formatGeneratedAt(data.generated_at, '更新于'));
+    hideNotice();
+    renderRange(state.activeRange);
+  }
+
+  async function refreshLive() {
+    if (state.refreshing || document.hidden) return;
+    state.refreshing = true;
+    try {
+      await loadLive();
+    } catch (error) {
+      console.warn('[FishCat Dashboard] Live refresh failed:', error);
+      if (state.data?.live) {
+        setSyncState('waiting', '实时刷新失败', '保留上次实时数据');
+      } else {
+        await loadSnapshot({
+          viaFallback: true,
+          fallbackReason: `暂时无法从 GoatCounter 读取实时数据（${String(error?.message || error).slice(0, 120)}）`,
+        });
+      }
+    } finally {
+      state.refreshing = false;
+    }
+  }
+
+  async function boot() {
+    if (!LIVE_TOKEN) {
+      await loadSnapshot();
+      window.setInterval(loadSnapshot, SNAPSHOT_REFRESH_MS);
+      return;
+    }
+
+    await refreshLive();
+    window.setInterval(refreshLive, LIVE_REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshLive();
+    });
   }
 
   document.querySelectorAll('.range-button[data-range]').forEach((button, index, buttons) => {
@@ -439,5 +497,5 @@
   });
 
   resetContent();
-  loadDashboard();
+  boot();
 })();
