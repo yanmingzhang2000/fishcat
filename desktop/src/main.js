@@ -43,7 +43,7 @@ const cat = {
 cat.y = H - GROUND_PAD;
 
 const stats = { hunger: 80, mood: 70 };
-const BOND_LEVELS = [0, 4, 10, 20, 35, 55, 80, 115, 155, 200];
+const BOND_LEVELS = [0, 10, 30, 60, 100, 150, 210, 280, 360, 450];
 const BOND_NAMES = ['初见', '认得你', '会蹭手', '小跟班', '默契搭子', '贴贴搭档', '死党', '守护猫', '灵魂搭子', '家人猫'];
 const BOND_UNLOCKS = [
   { level: 0, name: '眨眼与摇尾巴', hint: '待机时会眨眼、甩尾巴' },
@@ -65,6 +65,10 @@ const companion = {
   todayActiveMs: 0,
   interactions: 0,
   bond: 0,
+  momentDate: '',
+  momentFeed: false,
+  momentPet: false,
+  momentWand: false,
   quietUntil: 0,
   onboardingDone: false,
 };
@@ -437,6 +441,19 @@ function syncCompanionDate() {
     if (companion.today) companion.todayActiveMs = 0;
     companion.today = today;
   }
+  if (companion.momentDate !== today) {
+    companion.momentDate = today;
+    companion.momentFeed = false;
+    companion.momentPet = false;
+    companion.momentWand = false;
+  }
+}
+// 每日首次互动（喂饭/摸摸/逗猫棒）给小额亲密度加成，鼓励每天来一趟
+function dailyMoment(kind) {
+  syncCompanionDate();
+  if (companion['moment' + kind]) return 0;
+  companion['moment' + kind] = true;
+  return 0.5;
 }
 function companionDay() {
   const a = new Date(companion.firstSeen || Date.now());
@@ -486,7 +503,8 @@ function demonstrateBondUnlock(level, now) {
 
 function addBond(amount) {
   const before = bondLevel();
-  companion.bond = Math.max(0, companion.bond + amount);
+  // 上限跟随曲线终点，避免互动路径把亲密度顶过满级
+  companion.bond = Math.min(450, Math.max(0, companion.bond + amount));
   const after = bondLevel();
   if (after > before && curMode !== 'quiet' && curMode !== 'away') {
     say(bondLevelMessage(after), 3000);
@@ -944,8 +962,10 @@ function trackPetMove(e) {
   if (stats.hunger >= 12 && now - petFx.lastGainAt > 240) {
     petFx.lastGainAt = now;
     petMoves++;
-    stats.mood = Math.min(100, stats.mood + 0.9);
-    addBond(0.018);
+    // 边际递减：前 20 下正常给，之后只剩两成，避免靠狂撸刷级
+    stats.mood = Math.min(100, stats.mood + (petMoves <= 20 ? 0.9 : 0.2));
+    addBond(petMoves <= 20 ? 0.018 : 0.0036);
+    if (petMoves === 21) say('（被摸得有点腻了…）', 2200);
     cat.happy = 900;
     if (petMoves >= 2 && onboardingStep === 1) advanceOnboarding();
   } else if (stats.hunger < 12 && now - petFx.lastGainAt > 1000) {
@@ -986,7 +1006,7 @@ function finishWandPlay(now) {
   setPose('sit');
   cat.happy = 1800;
   cat.dir = (lastMouse.x >= cat.x) ? 1 : -1;
-  noteFunInteraction(5.2, 0.55);
+  noteFunInteraction(5.2, 0.55 + dailyMoment('Wand'));
   say(pick(['抓够了…舔舔爪子', '呼…这根归我了', '玩累了，靠你一会儿喵']), 2400);
   spawnParticle(cat.x - 22, cat.y - 104 * sizeScale, '♥');
   spawnParticle(cat.x + 24, cat.y - 118 * sizeScale, '✨');
@@ -1148,7 +1168,7 @@ function finishPointerPet(e, cancelled) {
     if (onboardingStep === 1) advanceOnboarding();
   } else if (movedCat > 0 && !cancelled) {
     companion.interactions++;
-    addBond(0.045 + Math.min(0.08, movedCat * 0.006));
+    addBond(0.045 + Math.min(0.08, movedCat * 0.006) + dailyMoment('Pet'));
     cat.happy = Math.max(cat.happy, 1000);
     saveNow();
     if (onboardingStep === 1) advanceOnboarding();
@@ -1508,6 +1528,7 @@ function getWandPlayFrame(now) {
   let rootDx = 0, rootDy = 0;
   let crouchK = 0, pounceK = 0, lieK = 0, kickK = 0;
   let groomK = 0, settleK = 0, bodyRoll = 0;
+  let flat = false;
   let actorAlpha = 1, propAlpha = 1;
   let holding = false, contactFresh = false, grip = 1;
   let handMotion = 0, handRetreat = 0;
@@ -1570,7 +1591,7 @@ function getWandPlayFrame(now) {
     pounceK = 1 - e;
     rootDx = side * wpLerp(29, 13, e) * u;
     rootDy = -Math.sin(p * Math.PI) * 3.5 * u;
-    bodyRoll = side * 1.34 * wpEaseOut(p);
+    flat = p > 0.35;
     holding = true;
     tipLocal = {
       x: wpLerp(7.45, 5.05, e),
@@ -1582,7 +1603,7 @@ function getWandPlayFrame(now) {
     phase = 'belly';
     lieK = 1;
     rootDx = side * (13 + Math.sin(now / 360) * 1.6) * u;
-    bodyRoll = side * (1.34 + Math.sin(now / 480) * 0.022);
+    flat = true;
     holding = true;
     tipLocal = {
       x: 5.05 + Math.sin(now / 250) * 0.3,
@@ -1594,7 +1615,7 @@ function getWandPlayFrame(now) {
     lieK = 1;
     kickK = wpEaseOut(wpSeg(t, 7.3, 7.7));
     rootDx = side * (13 + Math.sin(now / 120) * 2.0) * u;
-    bodyRoll = side * (1.34 + Math.sin(now / 165) * 0.018);
+    flat = true;
     holding = true;
     tipLocal = {
       x: 4.95 + Math.sin(now / 78) * 0.72,
@@ -1609,7 +1630,7 @@ function getWandPlayFrame(now) {
     kickK = 1 - wpEaseOut(wpSeg(p, 0.62, 1));
     rootDx = side * (13 + Math.sin(p * Math.PI) * 4) * u;
     rootDy = -Math.sin(p * Math.PI) * 4.5 * u;
-    bodyRoll = side * wpLerp(1.34, 4.94, e); // 沿背滚一圈，避免回身时从正面折返
+    flat = p < 0.5;
     holding = true;
     tipLocal = {
       x: wpLerp(4.95, 5.0, e),
@@ -1621,7 +1642,7 @@ function getWandPlayFrame(now) {
     lieK = 1;
     kickK = 0.18 + Math.sin(now / 180) * 0.07;
     rootDx = side * (13 + Math.sin(now / 390) * 1.2) * u;
-    bodyRoll = -side * (1.34 + Math.sin(now / 510) * 0.018);
+    flat = true;
     holding = true;
     tipLocal = {
       x: 5.0 + Math.sin(now / 280) * 0.24,
@@ -1634,7 +1655,7 @@ function getWandPlayFrame(now) {
     const open = wpEaseOut(wpSeg(p, 0, 0.3));
     lieK = 1 - wpEaseInOut(wpSeg(p, 0.12, 0.9));
     kickK = Math.max(0, 0.18 - p * 0.2);
-    bodyRoll = -side * 1.34 * (1 - wpEaseInOut(wpSeg(p, 0.08, 0.94)));
+    flat = lieK > 0.5;
     rootDx = side * wpLerp(13, 5, wpEaseInOut(p)) * u;
     holding = p < 0.42;
     grip = 1 - open;
@@ -1669,8 +1690,10 @@ function getWandPlayFrame(now) {
     holding = false;
   }
 
+  bodyRoll = flat ? side * (1.34 + Math.sin(now / 480) * 0.02) : 0;
+
   const wf = {
-    t, phase, side, scale: u,
+    t, phase, side, scale: u, flat,
     rootDx, rootDy, crouchK, pounceK, lieK, kickK, groomK, settleK,
     bodyRoll, actorAlpha, propAlpha, holding, contactFresh, grip, handMotion, handRetreat,
     tipX, tipY,
@@ -1683,14 +1706,10 @@ function getWandPlayFrame(now) {
   wf.gripLocal = wpCatLocalPoint(wf, wf.tipX, wf.tipY);
 
   const handBob = Math.sin(now / 126 + side * 0.8) * (2.2 + handMotion * 4.2) * u;
-  wf.handX = wf.tipX + side * (86 + handMotion * 6 + handRetreat * 146) * u;
-  wf.handY = wf.tipY - (50 + handMotion * 7) * u + handBob + handRetreat * 32 * u;
-  wf.wristX = wf.handX - side * (12 + handMotion * 2) * u;
-  wf.wristY = wf.handY + 7 * u;
-  wf.shoulderX = side > 0 ? W + 24 : -24;
-  wf.shoulderY = Math.max(66, Math.min(H - GROUND_PAD - 36, baseY - 150 * u + handMotion * 7 * u));
-  wf.rodEndX = wf.handX + (wf.tipX - wf.handX) * 0.66;
-  wf.rodEndY = wf.handY + (wf.tipY - wf.handY) * 0.66;
+  wf.handX = wf.tipX + side * (105 + handMotion * 5 + handRetreat * 146) * u;
+  wf.handY = wf.tipY - (48 + handMotion * 5) * u + handBob * 0.55 + handRetreat * 32 * u;
+  wf.rodEndX = wf.handX + (wf.tipX - wf.handX) * 0.58;
+  wf.rodEndY = wf.handY + (wf.tipY - wf.handY) * 0.58;
   wf.palmAngle = Math.atan2(wf.rodEndY - wf.handY, wf.rodEndX - wf.handX);
   const rdx = wf.tipX - wf.rodEndX, rdy = wf.tipY - wf.rodEndY;
   const rlen = Math.max(1, Math.hypot(rdx, rdy));
@@ -1700,192 +1719,103 @@ function getWandPlayFrame(now) {
   return wf;
 }
 
-function wpLocalSeg(x1, y1, x2, y2, width, color) {
-  const dx = x2 - x1, dy = y2 - y1;
-  const len = Math.max(0.01, Math.hypot(dx, dy));
-  ctx.save();
-  ctx.translate(x1, y1);
-  ctx.rotate(Math.atan2(dy, dx));
-  r(-width * 0.12, -width / 2, len + width * 0.24, width, color);
-  ctx.restore();
+// 与主猫同款的 L 形直角肢体与方爪，全部轴对齐，保持像素感
+function wpLimb(x1, y1, x2, y2, w, color) {
+  r(Math.min(x1, x2), y1 - w / 2, Math.abs(x2 - x1) + w, w, color);
+  r(x2 - w / 2, Math.min(y1, y2), w, Math.abs(y2 - y1) + w / 2, color);
 }
 
-function wpScreenSeg(x1, y1, x2, y2, width, color) {
-  const dx = x2 - x1, dy = y2 - y1;
-  const len = Math.max(0.01, Math.hypot(dx, dy));
-  ctx.save();
-  ctx.translate(x1, y1);
-  ctx.rotate(Math.atan2(dy, dx));
-  r(-width * 0.12, -width / 2, len + width * 0.24, width, color);
-  ctx.restore();
+function wpPaw(x, y, s, pad) {
+  r(x - s / 2, y - s / 2, s, s * 0.85, C.body);
+  if (pad) r(x - s * 0.16, y + s * 0.02, s * 0.32, s * 0.26, C.pink);
 }
 
-function drawWandPadLocal(x, y, rot, flip, alpha) {
-  const padK = alpha == null ? 0 : wpClamp01(alpha);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot || 0);
-  ctx.scale(flip ? -1 : 1, 1);
-  r(-1.35, -0.92, 2.7, 1.84, C.light);
-  r(-0.98, -0.64, 1.96, 1.3, '#ffd7a6');
-  if (padK > 0.02) {
-    ctx.globalAlpha *= padK;
-    r(-0.72, 0.18, 1.44, 0.62, C.pink);
-    r(-1.05, -0.62, 0.42, 0.34, C.pink);
-    r(-0.23, -0.88, 0.42, 0.34, C.pink);
-    r(0.58, -0.7, 0.42, 0.34, C.pink);
-  }
-  ctx.restore();
-}
-
-function drawWandTailLocal(now, wf, hipX, hipY) {
-  const wag = Math.sin(now / (wf.crouchK > 0.2 ? 105 : 240)) * (0.5 + wf.crouchK * 0.45);
-  const kick = wf.kickK * Math.sin(now / 88);
-  for (let i = 0; i < 7; i++) {
-    const k = i / 6;
-    const x = hipX - 0.7 - i * (1.08 + wag * 0.08) + kick * k * 0.22;
-    const y = hipY - i * 1.22 + Math.sin(k * Math.PI) * 0.3 + wag * k * 0.45 - kick * k * 0.16;
-    const s = 1.72 - k * 0.18;
-    r(x - 0.08, y - 0.08, s + 0.16, s + 0.16, i >= 4 ? C.stripe : C.body);
-    if (i === 4 || i === 6) r(x + s * 0.24, y + s * 0.2, s * 0.52, s * 0.24, C.light);
+// 主猫同款尾巴：2×2 阶梯块，末两节深色
+function drawWandTailLocal(now, wf, baseX, baseY) {
+  const t = now / 1000;
+  const amp = 0.5 + wf.crouchK * 0.45 + wf.kickK * 0.7;
+  const spd = 1.5 + wf.crouchK * 1.4 + wf.kickK * 3.5;
+  const sway = Math.sin(t * spd) * amp;
+  for (let i = 0; i < 5; i++) {
+    r(baseX - i * 0.9 - sway * 0.6, baseY - i * 1.5, 2, 2, i >= 3 ? C.stripe : C.body);
   }
 }
 
-function drawWandHeadLocal(now, wf, x, y, tilt, mode) {
-  const target = wf.gripLocal || { x: 8, y: -8 };
-  const gx = Math.max(-0.4, Math.min(0.4, (target.x - x) * 0.07));
-  const gy = Math.max(-0.22, Math.min(0.22, (target.y - y - 1.6) * 0.05));
-  const wide = mode === 'wide';
-  const closed = mode === 'content' || mode === 'closed';
+// 主猫同款头部：8×7 头 + drawEars + drawPetEyes，只平移不旋转
+function drawWandHeadLocal(now, wf, hx, hy) {
+  const g = wf.gripLocal || { x: 6, y: -10 };
+  const lookX = Math.max(-1.1, Math.min(1.1, (g.x - 5) * 0.06));
+  const lookY = Math.max(-0.6, Math.min(1, (g.y + 10) * 0.05));
   ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(tilt || 0);
+  ctx.translate(hx + lookX * 0.7, hy + lookY * 0.8);
+  r(1, 0, 8, 7, C.body);
+  drawEars(0, false, 0, (wf.phase === 'tease' || wf.phase === 'stalk') ? 0.35 : 0);
+  r(3, -1, 3, 1, C.stripe);
+  const wide = wf.phase === 'pounce' || wf.phase === 'catch' || wf.holding;
+  const content = wf.phase === 'release' || wf.phase === 'recover';
+  drawPetEyes(0, wide ? 'wide' : (content ? 'content' : 'look'), lookX * 0.4, lookY * 0.5);
+  if (content) r(4.5, 4, 1.5, 1, C.pink);
+  else r(4.5, 4, 1.2, 0.8, C.eye);
+  r(0.8, 3.5, 1, 1, C.pink);
+  r(8, 3.5, 1, 1, C.pink);
+  ctx.restore();
+}
 
-  r(-3.75, -4.7, 2.35, 2.9, C.body);
-  r(1.35, -4.7, 2.35, 2.9, C.body);
-  r(-3.18, -4.12, 1.15, 1.38, C.pink);
-  r(1.98, -4.12, 1.15, 1.38, C.pink);
-
-  r(-4.15, -3.0, 8.3, 6.9, C.body);
-  r(-3.82, -2.68, 7.64, 1.02, C.stripe);
-  r(-3.68, -1.46, 7.36, 4.98, C.body);
-
-  if (closed) {
-    r(-2.48 + gx * 0.25, 0.05, 1.8, 0.58, C.eye);
-    r(0.68 + gx * 0.25, 0.05, 1.8, 0.58, C.eye);
+// 站坐姿：与主猫同构图（身体 12×7、头 8×7、尾巴左上方向），蹲下/前扑只改变位置与尺寸
+function drawWandUprightPose(now, wf) {
+  const crouch = wf.crouchK;
+  const pounce = wf.pounceK;
+  const g = wf.gripLocal || { x: 6, y: -10 };
+  const bw = 12 + crouch * 0.8 + pounce * 1.6;
+  const bh = 7 - crouch * 0.9 - pounce * 0.6;
+  const bx = -6 - (bw - 12);
+  const by = -1 - bh;
+  drawWandTailLocal(now, wf, bx - 2, by + 2);
+  if (pounce > 0.15) r(bx - 1.2 - pounce * 2.4, by + bh - 2.2, 4, 2, C.body);
+  r(bx, by, bw, bh, C.body);
+  r(bx, by, 4, 1, C.light);
+  r(bx + 1, by + bh - 2, 3, 2, C.stripe);
+  r(bx + bw - 4, by + bh - 2, 3, 2, C.stripe);
+  drawWandHeadLocal(now, wf, 1, by - 6);
+  const reach = Math.max(wf.holding ? 1 : 0, Math.min(1, pounce * 1.15));
+  if (reach < 0.04) {
+    r(-3, -1, 2.5, 2, C.body);
+    r(2, -1, 2.5, 2, C.body);
   } else {
-    const eh = wide ? 2.56 : 2.26;
-    const ey = wide ? -0.63 : -0.48;
-    r(-2.52 + gx, ey + gy, 1.75, eh, C.eye);
-    r(0.77 + gx, ey + gy, 1.75, eh, C.eye);
-    r(-2.18 + gx, ey + 0.3 + gy, 0.46, 0.58, C.white);
-    r(1.11 + gx, ey + 0.3 + gy, 0.46, 0.58, C.white);
+    const px = wpLerp(3.2, g.x, reach);
+    const py = wpLerp(-0.4, g.y, reach);
+    wpLimb(2.4, -4.2, px - 1.2, py + 0.6, 2, C.body);
+    wpPaw(px - 1.2, py + 0.6, 2.2, false);
+    wpLimb(3.4, -4.4, px, py, 2.2, C.body);
+    wpPaw(px, py, 2.4, wf.holding);
   }
-
-  r(-3.5, 1.25, 1.2, 0.82, C.pink);
-  r(2.3, 1.25, 1.2, 0.82, C.pink);
-  if (wf.phase === 'catch' || wf.phase === 'belly' || wf.phase === 'kick' || wf.phase === 'belly2') {
-    r(-0.46, 2.02, 0.92, 0.7, C.pink);
-    r(-0.22, 2.33, 0.44, 0.18, '#ff7398');
-  }
-  ctx.restore();
 }
 
-function drawWandHindLegsLocal(now, wf, bodyX, bodyY) {
-  const wave = Math.sin(now / 88);
-  const lift = wf.lieK * 1.25 + wf.kickK * 1.05;
-  const farFoot = {
-    x: -4.35 + wave * wf.kickK * 0.42,
-    y: 0.08 - lift * 0.8 + wave * wf.kickK * 0.95,
-  };
-  const nearFoot = {
-    x: -1.6 - wave * wf.kickK * 0.5,
-    y: 0.02 - lift + wave * wf.kickK * 1.3,
-  };
-  const farHip = { x: bodyX - 3.25, y: bodyY + 1.4 };
-  const nearHip = { x: bodyX - 1.7, y: bodyY + 1.45 };
-  wpLocalSeg(farHip.x, farHip.y, farFoot.x, farFoot.y, 2.25, '#df955f');
-  drawWandPadLocal(farFoot.x, farFoot.y, Math.atan2(farFoot.y - farHip.y, farFoot.x - farHip.x) + Math.PI / 2, true, wf.lieK * 0.92);
-  wpLocalSeg(nearHip.x, nearHip.y, nearFoot.x, nearFoot.y, 2.5, C.body);
-  drawWandPadLocal(nearFoot.x, nearFoot.y, Math.atan2(nearFoot.y - nearHip.y, nearFoot.x - nearHip.x) + Math.PI / 2, false, wf.lieK);
-}
-
-function drawWandFrontLegsLocal(now, wf, bodyX, bodyY, farOnly) {
-  const reach = Math.max(wf.holding ? 1 : 0, wf.pounceK * 0.94);
-  const gp = wf.gripLocal || { x: 7.4, y: -4.4 };
-  const sway = Math.sin(now / 104) * 0.16 * reach;
-  const i = farOnly ? 0 : 1;
-  const shoulder = {
-    x: bodyX + (farOnly ? 2.55 : 3.52),
-    y: bodyY + (farOnly ? 0.02 : 0.28),
-  };
-  const planted = {
-    x: bodyX + (farOnly ? 3.62 : 4.72),
-    y: 0.06,
-  };
-  const target = {
-    x: gp.x + (farOnly ? -0.55 : 0.72) + sway,
-    y: gp.y + 0.8 + (farOnly ? 0.12 : 0),
-  };
-  const paw = {
-    x: wpLerp(planted.x, target.x, reach),
-    y: wpLerp(planted.y, target.y, reach),
-  };
-  wpLocalSeg(shoulder.x, shoulder.y, paw.x, paw.y, farOnly ? 2.18 : 2.48, farOnly ? '#df955f' : C.body);
-  drawWandPadLocal(paw.x, paw.y, Math.atan2(paw.y - shoulder.y, paw.x - shoulder.x) + Math.PI / 2, !farOnly, Math.max(wf.lieK, wf.pounceK * 0.62));
+// 仰面姿：整体旋转由外层控制，内部零件仍为主猫同款轴对齐色块
+function drawWandLyingPose(now, wf) {
+  const g = wf.gripLocal || { x: 5, y: -4 };
+  const kick = wf.kickK;
+  const kickUp = kick * 1.6;
+  drawWandTailLocal(now, wf, -8.5, -1);
+  r(-6.8, -6.5 - kickUp, 2.2, 4.5 + kickUp, C.body);
+  r(-3.9, -6 - kickUp * 0.7, 2.2, 4, C.body);
+  wpPaw(-5.7, -6.9 - kickUp, 2.3, true);
+  wpPaw(-2.8, -6.4 - kickUp * 0.7, 2.3, true);
+  r(-6.5, -3, 13, 6, C.body);
+  r(-4.5, -3, 8.5, 2.1, C.white);
+  r(-2.6, -2.2, 0.6, 0.4, C.pink);
+  r(-0.9, -2.4, 0.6, 0.4, C.pink);
+  r(0.8, -2.2, 0.6, 0.4, C.pink);
+  drawWandHeadLocal(now, wf, 2.5, -11);
+  wpLimb(4.5, -4.5, g.x - 1.1, g.y + 0.5, 2, C.body);
+  wpPaw(g.x - 1.1, g.y + 0.5, 2.2, false);
+  wpLimb(5.5, -4, g.x, g.y, 2.2, C.body);
+  wpPaw(g.x, g.y, 2.4, wf.holding);
 }
 
 function drawWandBodyLocal(now, wf) {
-  const breathe = Math.sin(now / 410) * 0.08;
-  const crouch = wf.crouchK;
-  const pounce = wf.pounceK;
-  const bodyX = 0.25 + crouch * 0.28 + pounce * 1.55 + Math.sin(now / 510) * 0.04;
-  const bodyY = -5.15 + crouch * 0.72 - pounce * 0.48 + breathe;
-  const bodyW = 10.8 + crouch * 0.7;
-  const bodyH = 5.75 - crouch * 0.32;
-  const headX = bodyX + 4.68 + crouch * 0.25 + pounce * 0.72;
-  const headY = bodyY - 6.0 + crouch * 0.38 - pounce * 0.18;
-
-  drawWandTailLocal(now, wf, bodyX - 4.45, bodyY + 1.32);
-  drawWandHindLegsLocal(now, wf, bodyX, bodyY);
-  drawWandFrontLegsLocal(now, wf, bodyX, bodyY, true);
-
-  r(bodyX - bodyW / 2, bodyY - bodyH / 2, bodyW, bodyH, C.body);
-  r(bodyX - bodyW * 0.46, bodyY - bodyH * 0.42, bodyW * 0.92, 0.88, C.light);
-  r(bodyX - bodyW * 0.39, bodyY - bodyH * 0.02, 0.78, 2.25, C.stripe);
-  r(bodyX + bodyW * 0.24, bodyY - bodyH * 0.06, 0.7, 2.12, C.stripe);
-
-  if (wf.lieK > 0.04) {
-    ctx.save();
-    ctx.globalAlpha *= wpClamp01(wf.lieK * 1.18);
-    r(bodyX - 3.16, bodyY + 0.35, 6.32, 2.22, C.white);
-    r(bodyX - 2.75, bodyY + 0.68, 5.5, 1.58, '#fffaf0');
-    r(bodyX - 2.18, bodyY + 0.94, 0.66, 0.42, C.pink);
-    r(bodyX - 0.56, bodyY + 0.86, 0.58, 0.4, C.pink);
-    r(bodyX + 1.07, bodyY + 1.05, 0.54, 0.38, C.pink);
-    ctx.restore();
-  }
-
-  const eyeMode = wf.phase === 'pounce' || wf.phase === 'catch' || wf.holding ? 'wide' :
-    (wf.phase === 'release' || wf.phase === 'recover' ? 'content' : 'look');
-  const tilt = (wf.phase === 'stalk' || wf.phase === 'pounce') ? 0.035 : Math.sin(now / 520) * 0.015;
-  drawWandHeadLocal(now, wf, headX, headY, tilt - Math.sin(wf.bodyRoll) * 0.08, eyeMode);
-  drawWandFrontLegsLocal(now, wf, bodyX, bodyY, false);
-
-  if (wf.groomK > 0.01) {
-    const wash = wpEaseInOut(wf.groomK);
-    const settle = wf.settleK || 0;
-    const lift = wash * (1 - settle * 0.86);
-    const lick = Math.max(0, Math.sin(now / 150));
-    const shoulder = { x: bodyX + 3.3, y: bodyY - 0.25 };
-    const paw = {
-      x: wpLerp(bodyX + 4.55, headX - 2.65, lift),
-      y: wpLerp(0.0, headY + 5.42 + lick * 0.18, lift),
-    };
-    wpLocalSeg(shoulder.x, shoulder.y, paw.x, paw.y, 2.42, C.body);
-    drawWandPadLocal(paw.x, paw.y, Math.atan2(paw.y - shoulder.y, paw.x - shoulder.x) + Math.PI / 2, false, 0.82 * lift + wf.settleK * 0.1);
-    if (lift > 0.35) r(headX + 1.1, headY + 5.22, 0.9, 0.34 + lick * 0.18, C.pink);
-  }
+  if (wf.flat) drawWandLyingPose(now, wf);
+  else drawWandUprightPose(now, wf);
 }
 
 function drawWandCatWorld(now, wf) {
@@ -1902,49 +1832,34 @@ function drawWandCatWorld(now, wf) {
   ctx.restore();
 }
 
-function drawWandArm(wf, now) {
+// 逗猫棒的手：纯像素小手，和猫的画风一致，握住短杆尾端。
+function drawWandPixelHand(wf, now) {
   const u = wf.scale;
-  const handWobble = Math.sin(now / 135 + wf.side * 0.7) * wf.handMotion * 0.8 * u;
-  wpScreenSeg(wf.shoulderX, wf.shoulderY, wf.wristX, wf.wristY + handWobble, 7.2 * u, '#e4a071');
-  wpScreenSeg(wf.shoulderX, wf.shoulderY - 1.15 * u, wf.wristX, wf.wristY - 1.05 * u + handWobble, 2.4 * u, '#ffd0a2');
-}
-
-function drawWandHandBack(wf, now) {
-  const u = wf.scale;
-  const open = 1 - wpClamp01(wf.grip);
-  const tilt = wf.palmAngle + Math.sin(now / 132) * 0.014 * wf.handMotion;
-  drawWandArm(wf, now);
+  const dx = wf.tipX - wf.handX, dy = wf.tipY - wf.handY;
+  const ang = Math.atan2(dy, dx);
+  const bob = Math.sin(now / 126 + wf.side * 0.8) * 0.03 * wf.handMotion;
   ctx.save();
   ctx.translate(wf.handX, wf.handY);
-  ctx.rotate(tilt);
-  ctx.scale(u, u);
-  r(-5.2, -4.5, 10.4, 9.0, '#e6a071');
-  r(-4.2, -3.55, 7.25, 6.15, '#f5bc8c');
-  r(-3.0, -2.7, 3.8, 1.55, '#ffd1a2');
-  r(-3.25, 2.45, 5.15, 1.25, '#d98f66');
-  if (open > 0.2) r(2.45, -2.8, 1.35, 4.8, '#edae7c');
-  ctx.restore();
-}
-
-function drawWandHandFront(wf, now) {
-  const u = wf.scale;
-  const grip = wpClamp01(wf.grip);
-  const tilt = wf.palmAngle + Math.sin(now / 132) * 0.014 * wf.handMotion;
-  ctx.save();
-  ctx.translate(wf.handX, wf.handY);
-  ctx.rotate(tilt);
-  ctx.scale(u, u);
-  if (grip > 0.08) {
-    const squeeze = 0.35 * (1 - grip);
-    r(1.25, -3.25 - squeeze, 2.65, 1.7, '#f0ae7d');
-    r(1.18, -0.15 + squeeze, 2.8, 1.58, '#f0ae7d');
-    r(-3.55, 1.55, 3.05, 1.55, '#d88f66');
-  } else {
-    r(2.0, -4.0, 1.25, 3.05, '#f2b181');
-    r(3.3, -3.2, 1.18, 3.25, '#f7bc8d');
-    r(4.5, -2.05, 1.08, 2.74, '#e9a574');
-    r(-3.6, 1.6, 3.15, 1.5, '#dc956b');
+  ctx.rotate(ang + bob);
+  // 手腕
+  r(-9.5 * u, -4.2 * u, 3.2 * u, 8.4 * u, '#dda87c');
+  // 手掌
+  r(-6.6 * u, -5.4 * u, 6.2 * u, 10.8 * u, '#efc39b');
+  r(-6.6 * u, -5.4 * u, 2.2 * u, 3.4 * u, '#ffe0ba');
+  // 四根手指包住杆身
+  const fingers = [
+    [-1.2, -6.0, '#f7d0a8'],
+    [-1.2, -2.0, '#efc39b'],
+    [-1.2, 2.0, '#f7d0a8'],
+    [-1.2, 6.0, '#efc39b'],
+  ];
+  for (const [fx, fy, col] of fingers) {
+    r(fx * u, (fy - 1.8) * u, 4.6 * u, 3.6 * u, col);
+    r(fx * u, (fy + 1.2) * u, 4.6 * u, 0.7 * u, '#d99f72');
   }
+  // 拇指压在杆上方
+  r(1.6 * u, -4.6 * u, 2.6 * u, 3.2 * u, '#ffe0ba');
+  r(1.6 * u, -2.2 * u, 2.6 * u, 0.8 * u, '#d99f72');
   ctx.restore();
 }
 
@@ -1954,31 +1869,33 @@ function drawWandRod(wf, now) {
   const dy = wf.rodEndY - wf.handY;
   const len = Math.max(1, Math.hypot(dx, dy));
   const ux = dx / len, uy = dy / len;
-  wpScreenSeg(wf.handX - ux * 3 * u, wf.handY - uy * 3 * u, wf.rodEndX, wf.rodEndY, 4.9 * u, '#6d4327');
-  wpScreenSeg(wf.handX, wf.handY, wf.rodEndX - ux * 1.5 * u, wf.rodEndY - uy * 1.5 * u, 2.25 * u, '#b57a49');
-  wpScreenSeg(wf.handX + ux * 1.25 * u, wf.handY + uy * 1.25 * u, wf.rodEndX - ux * 5 * u, wf.rodEndY - uy * 5 * u, 0.72 * u, '#e1ad74');
-  for (let i = 0; i < 4; i++) {
-    const d = (7 + i * 4.8) * u;
-    const x = wf.handX + ux * d, y = wf.handY + uy * d;
-    wpScreenSeg(x - uy * 2.2 * u, y + ux * 2.2 * u, x + uy * 2.2 * u, y - ux * 2.2 * u, 0.85 * u, '#744a2d');
+  const step = Math.max(2.4, 3 * u);
+  for (let d = 0; d < len; d += step) {
+    const band = Math.round(d / step);
+    const cx = wf.handX + ux * (d + step / 2);
+    const cy = wf.handY + uy * (d + step / 2);
+    const w = (band % 2 === 0 ? 4.1 : 3.5) * u;
+    r(cx - ux * step / 2 - w / 2, cy - uy * step / 2 - w / 2, w, w, band % 2 === 0 ? '#8a5a33' : '#7a4d2b');
+    // 左上高光小方块，保持像素受光感
+    r(cx - ux * step / 2 - w / 2 + w * 0.18, cy - uy * step / 2 - w / 2 + w * 0.14, w * 0.28, w * 0.28, '#c98d55');
   }
-  ctx.save();
-  ctx.translate(wf.rodEndX, wf.rodEndY);
-  ctx.rotate(Math.atan2(dy, dx));
-  r(-1.7 * u, -1.8 * u, 3.4 * u, 3.6 * u, '#c88752');
-  r(-0.8 * u, -1.1 * u, 1.7 * u, 2.2 * u, '#e4b077');
-  ctx.restore();
+  const cap = 2.6 * u;
+  r(wf.rodEndX - cap / 2, wf.rodEndY - cap / 2, cap, cap, '#5d3a20');
+  r(wf.rodEndX - cap * 0.22, wf.rodEndY - cap * 0.3, cap * 0.5, cap * 0.5, '#8a5a33');
 }
 
 function drawWandString(wf, now) {
   const u = wf.scale;
-  ctx.lineCap = 'butt';
-  ctx.strokeStyle = 'rgba(93,58,34,.9)';
-  ctx.lineWidth = 1.2 * u;
-  ctx.beginPath();
-  ctx.moveTo(wf.rodEndX, wf.rodEndY);
-  ctx.quadraticCurveTo(wf.ctrlX, wf.ctrlY, wf.tipX, wf.tipY);
-  ctx.stroke();
+  const dist = Math.hypot(wf.tipX - wf.rodEndX, wf.tipY - wf.rodEndY);
+  const n = Math.max(4, Math.round(dist / Math.max(1.8, 2.2 * u)));
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    const inv = 1 - k;
+    const x = inv * inv * wf.rodEndX + 2 * inv * k * wf.ctrlX + k * k * wf.tipX;
+    const y = inv * inv * wf.rodEndY + 2 * inv * k * wf.ctrlY + k * k * wf.tipY;
+    const d = Math.max(1.2, 1.7 * u);
+    r(x - d / 2, y - d / 2, d, d, i % 2 === 0 ? 'rgba(93,58,34,.95)' : 'rgba(140,92,55,.85)');
+  }
 }
 
 function drawWandLure(wf, now) {
@@ -2012,19 +1929,13 @@ function drawWandLure(wf, now) {
 function drawWandGripPaws(now, wf) {
   if (!wf.holding || wf.grip <= 0.03) return;
   const u = wf.scale;
-  const angle = Math.atan2(wf.tipY - wf.rodEndY, wf.tipX - wf.rodEndX) + Math.PI / 2;
-  const spread = (4.2 + (1 - wf.grip) * 4.4) * u;
-  const dx = Math.cos(angle) * spread;
-  const dy = Math.sin(angle) * spread;
-  for (const near of [false, true]) {
+  const spread = (2.8 + (1 - wf.grip) * 2.4) * u;
+  const bob = Math.round(Math.sin(now / 110) * 1.5) * 0.5 * u;
+  for (const s of [-1, 1]) {
     ctx.save();
-    ctx.globalAlpha *= wpClamp01(wf.actorAlpha) * wpClamp01(wf.grip * 1.2);
-    ctx.translate(wf.tipX + (near ? dx : -dx), wf.tipY + (near ? dy : -dy) + Math.sin(now / 110 + (near ? 1 : 0)) * 0.45 * u);
-    ctx.rotate(angle + (near ? 0.08 : -0.08));
-    ctx.scale(u, u);
-    r(-2.3, -1.55, 4.6, 3.1, near ? C.body : '#df955f');
-    r(-1.5, -1.0, 2.85, 1.6, C.light);
-    r(-0.42, 0.15, 0.84, 0.55, C.pink);
+    ctx.globalAlpha *= wpClamp01(wf.grip * 1.2);
+    r(wf.tipX + s * spread - 1.3 * u, wf.tipY - 1.2 * u + bob, 2.6 * u, 2.3 * u, C.body);
+    r(wf.tipX + s * spread - 0.45 * u, wf.tipY - 0.1 * u + bob, 0.9 * u, 0.7 * u, C.pink);
     ctx.restore();
   }
 }
@@ -2035,10 +1946,9 @@ function drawWandPlay(now) {
   if (wf.propAlpha <= 0.005 || wf.phase === 'groom' || wf.phase === 'settle') return;
   ctx.save();
   ctx.globalAlpha = wpClamp01(wf.propAlpha);
-  drawWandHandBack(wf, now);
   drawWandRod(wf, now);
+  drawWandPixelHand(wf, now);
   drawWandString(wf, now);
-  drawWandHandFront(wf, now);
   drawWandLure(wf, now);
   drawWandGripPaws(now, wf);
   if (wf.contactFresh) {
@@ -2510,7 +2420,7 @@ function updateCompanion(dt, now) {
   companion.todayActiveMs += dt;
   const before = bondLevel();
   const rate = curMode === 'fish' ? 0.15 : 1;               // 纯摸鱼也算陪伴，但慢一些
-  companion.bond = Math.min(200, companion.bond + dt / 3600000 * rate);
+  companion.bond = Math.min(450, companion.bond + dt / 3600000 * rate);
   if (bondLevel() > before && curMode !== 'quiet' && curMode !== 'away') {
     say(bondLevelMessage(bondLevel()), 3000);
     spawnParticle(cat.x, cat.y - 112, '✨');
@@ -2519,10 +2429,10 @@ function updateCompanion(dt, now) {
 }
 
 function finishMeal(now) {
-  stats.hunger = Math.min(100, stats.hunger + 30);
+  stats.hunger = Math.min(100, stats.hunger + 40);
   stats.mood = Math.min(100, stats.mood + 8);
   companion.interactions++;
-  addBond(1);
+  addBond(0.3 + dailyMoment('Feed'));
   bowl = null;
   feedStandX = null;
   feedPhase = 3;
@@ -2616,7 +2526,7 @@ function update(now) {
   }
 
   const dec = cat.pose === 'sleep' ? 0.5 : 1;
-  stats.hunger = Math.max(0, stats.hunger - dt * (100 / 18000000) * dec);
+  stats.hunger = Math.max(0, stats.hunger - dt * (100 / 108000000) * dec);
   stats.mood = Math.max(0, stats.mood - dt * (100 / 21600000) * dec);
 
   cat.blinkT -= dt;
@@ -2761,7 +2671,7 @@ async function init() {
       hadSave = true;
       const nowSec = Date.now() / 1000;
       const mins = Math.max(0, (nowSec - (s.t || nowSec)) / 60);
-      stats.hunger = Math.max(40, Math.min(100, (s.hunger ?? 80) - mins * 0.2));
+      stats.hunger = Math.max(40, Math.min(100, (s.hunger ?? 80) - mins * 0.028));
       stats.mood = Math.max(40, Math.min(100, (s.mood ?? 70) - mins * 0.2));
       if (typeof s.cx === 'number') cat.x = clampX(s.cx * innerWidth);
       if (typeof s.cy === 'number') cat.y = clampDragY(s.cy * innerHeight);
@@ -2777,7 +2687,7 @@ async function init() {
         if (companionGapMs > 2 * 3600000) pendingGreetingAt = performance.now() + 2800;
       }
       companion.firstSeen = Number(companion.firstSeen) || Date.now();
-      companion.bond = Math.max(0, Math.min(200, Number(companion.bond) || 0));
+      companion.bond = Math.max(0, Math.min(450, Number(companion.bond) || 0));
       companion.totalActiveMs = Math.max(0, Number(companion.totalActiveMs) || 0);
       companion.todayActiveMs = Math.max(0, Number(companion.todayActiveMs) || 0);
       companion.interactions = Math.max(0, Number(companion.interactions) || 0);
