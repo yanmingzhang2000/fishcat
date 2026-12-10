@@ -10,3 +10,7 @@
 - `fishcat-github-main-f02c0b3/`：上述压缩包的展开快照。
 
 当前使用的桌面程序、网页和下载文件请分别访问 `desktop/` 与 `website/`。
+- `hand-assets-pre-white-20261209/`：暖橘肤色手素材（替换前的原始版本）。
+- `hand-assets-warmwhite-20261210/`：偏白中间版本（曾短暂使用）。
+- `hand-assets-current-pale-20261210/`：混合前正在使用的偏白版本备份。
+- `hand-assets-mixed-20261210/`：**当前正在使用**。以 pre-white 为基础往暖白方向混 25% 的手素材，已替换到 `desktop/src/assets/` 与 `website/assets/`。
