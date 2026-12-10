@@ -1,7 +1,10 @@
+use std::sync::Mutex;
+
 use mouse_position::mouse_position::Mouse;
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow,
     menu::{Menu, MenuItem},
+    Wry,
     tray::TrayIconBuilder,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
@@ -103,13 +106,24 @@ fn set_click_through(window: WebviewWindow, enabled: bool) {
 }
 
 #[tauri::command]
-fn hide_window(window: WebviewWindow) {
+fn hide_window(app: AppHandle, window: WebviewWindow) {
     let _ = window.hide();
+    set_summon_hidden(&app, true);
 }
 
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
+}
+
+struct TrayState {
+    summon: MenuItem<Wry>,
+}
+
+fn set_summon_hidden(app: &AppHandle, hidden: bool) {
+    if let Some(state) = app.try_state::<TrayState>() {
+        let _ = state.summon.set_text(if hidden { "叫猫回来" } else { "躲起来" });
+    }
 }
 
 fn save_path(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -172,6 +186,21 @@ fn builtin_skins() -> Vec<serde_json::Value> {
             "id": "calico", "name": "三花 · 奶油",
             "colors": { "body": "#f6f1e7", "stripe": "#e8944a", "light": "#ffffff",
                         "pink": "#ff9eb5", "eye": "#3a2a1a", "white": "#fff8ee" }
+        }),
+        serde_json::json!({
+            "id": "black", "name": "黑猫 · 煤球",
+            "colors": { "body": "#454550", "stripe": "#2e2e38", "light": "#62626e",
+                        "pink": "#ff8fae", "eye": "#ffd76e", "white": "#b9bdc9" }
+        }),
+        serde_json::json!({
+            "id": "cow", "name": "奶牛",
+            "colors": { "body": "#f7f7f4", "stripe": "#33333a", "light": "#ffffff",
+                        "pink": "#ff8fae", "eye": "#2b2b33", "white": "#f7f7f4" }
+        }),
+        serde_json::json!({
+            "id": "cyber", "name": "赛博咪咪",
+            "colors": { "body": "#ff9ecf", "stripe": "#b0509a", "light": "#ffc9e5",
+                        "pink": "#ff5ca8", "eye": "#6b2fb3", "white": "#ffe3f2" }
         }),
     ]
 }
@@ -339,6 +368,7 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.set_focus();
+                set_summon_hidden(app, false);
             }
         }))
         .plugin(tauri_plugin_opener::init())
@@ -361,10 +391,12 @@ pub fn run() {
         ])
         .setup(|app| {
             // ---- 托盘 ----
-            let summon = MenuItem::with_id(app, "summon", "叫猫回来", true, None::<&str>)?;
+            let summon = MenuItem::with_id(app, "summon", "躲起来", true, None::<&str>)?;
             let card = MenuItem::with_id(app, "card", "小猫卡片…", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
 
-            let menu = Menu::with_items(app, &[&summon, &card])?;
+            let menu = Menu::with_items(app, &[&summon, &card, &quit])?;
+            app.manage(TrayState { summon: summon.clone() });
 
             let _tray = TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
@@ -375,9 +407,18 @@ pub fn run() {
                     match id.as_str() {
                         "summon" => {
                             if let Some(w) = app.get_webview_window("main") {
-                                let _ = w.show();
+                                match w.is_visible() {
+                                    Ok(true) => {
+                                        let _ = w.hide();
+                                        set_summon_hidden(app, true);
+                                    }
+                                    _ => {
+                                        let _ = w.show();
+                                        set_summon_hidden(app, false);
+                                        let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": "summon" }));
+                                    }
+                                }
                             }
-                            let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": "summon" }));
                         }
                         other => {
                             let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": other }));
