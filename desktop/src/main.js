@@ -1742,21 +1742,20 @@ function drawWandTailLocal(now, wf, baseX, baseY) {
 }
 
 // 主猫同款头部：8×7 头 + drawEars + drawPetEyes，只平移不旋转
-// keepUpright: 仰躺时反向抵消身体 roll，让脸在世界坐标里保持朝上
-function drawWandHeadLocal(now, wf, hx, hy, keepUpright) {
-  if (keepUpright) {
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(-(wf.bodyRoll || 0) * cat.dir);
-    drawWandHeadLocal(now, wf, 0, 0, false);
-    ctx.restore();
-    return;
-  }
+// 头随身体一起旋转（仰躺时整体侧转约 90 度，耳朵朝向身体头端一侧）
+function drawWandHeadLocal(now, wf, hx, hy, flipH) {
   const g = wf.gripLocal || { x: 6, y: -10 };
   const lookX = Math.max(-1.1, Math.min(1.1, (g.x - 5) * 0.06));
   const lookY = Math.max(-0.6, Math.min(1, (g.y + 10) * 0.05));
   ctx.save();
   ctx.translate(hx + lookX * 0.7, hy + lookY * 0.8);
+  if (flipH) {
+    // 头相对身体再转 ~167 度：身体翻滚 + 头部旋转 = 净顺时针约 90 度，耳朵朝右
+    const rot = Math.PI / 2 - (wf.bodyRoll || 0) * cat.dir;
+    ctx.translate(5, 3.5);
+    ctx.rotate(rot);
+    ctx.translate(-5, -3.5);
+  }
   r(1, 0, 8, 7, C.body);
   drawEars(0, false, 0, (wf.phase === 'tease' || wf.phase === 'stalk') ? 0.35 : 0);
   r(3, -1, 3, 1, C.stripe);
@@ -1815,7 +1814,7 @@ function drawWandLyingPose(now, wf) {
   r(-2.6, -2.2, 0.6, 0.4, C.pink);
   r(-0.9, -2.4, 0.6, 0.4, C.pink);
   r(0.8, -2.2, 0.6, 0.4, C.pink);
-  drawWandHeadLocal(now, wf, 4.4, -2.8, true);
+  drawWandHeadLocal(now, wf, 5.5, -3.5, true);
   wpLimb(4.5, -4.5, g.x - 1.1, g.y + 0.5, 2, C.body);
   wpPaw(g.x - 1.1, g.y + 0.5, 2.2, false);
   wpLimb(5.5, -4, g.x, g.y, 2.2, C.body);
