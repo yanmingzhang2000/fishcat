@@ -33,10 +33,10 @@ fishcat/
 ## 桌面应用
 
 - **技术栈**：Tauri 2 + Rust + 原生 HTML/CSS/JavaScript
-- **当前版本**：v0.2.2
+- **当前版本**：v0.2.3
 - **核心体验**：透明全屏桌宠、键鼠感知、摸头/顺毛/逗猫棒等互动、状态与亲密度、六套皮肤、三档尺寸、托盘、开机自启和本地存档
 - **发布文件**：`website/FishCat-portable.exe`
-- **文件 SHA-256**：`44BE95FA7B7BD0B22595B46A6FA2E9286E372570B2590F82E9C222A61070B638`
+- **文件 SHA-256**：`4C415A3475D5618F7FF6706AD1C716BD1220E7F349B912AC398B3724A3D1C218`
 
 ### 本地开发
 
@@ -87,6 +87,9 @@ node qa/audits/p0-audit.cjs
 - `node_modules` 与约 11 GB 的 Rust `target` 编译缓存未纳入项目目录，可按需重新生成。
 - 原始补丁脚本保存在 `archive/dev-scripts/`，原始发布包和历史快照保存在 `archive/`。
 - 桌面应用与网页材料的原始发布包均保留在 `website/`。
+
+
+
 
 
 

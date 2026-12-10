@@ -1,6 +1,6 @@
 [package]
 name = "fishcat"
-version = "0.2.2"
+version = "0.2.3"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2024"
@@ -36,6 +36,7 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
 
 
 
