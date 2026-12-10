@@ -69,6 +69,7 @@ const companion = {
   momentFeed: false,
   momentPet: false,
   momentWand: false,
+  surpriseDate: '',
   quietUntil: 0,
   onboardingDone: false,
 };
@@ -311,14 +312,23 @@ function summonCat() {
 
 // ============ 文案 ============
 const T = {
-  poke: ['喵？', '干嘛呀', '(=ↀωↀ=)', '喵呜~', '别戳了啦', '想我了？'],
+  poke: {
+    sweet: ['想我了？', '喵呜~', '再戳一下嘛', '(=ↀωↀ=)'],
+    neutral: ['喵？', '干嘛呀', '(=ↀωↀ=)'],
+    cold: ['别戳了啦', '哼。'],
+    mean: ['哼！不理你', '（尾巴甩了甩，背对你）'],
+  },
   attention: ['在忙吗？', '摸鱼时间到！', '陪我玩会儿嘛', '你好久没看我了…', '(=ＴェＴ=)'],
   tease: ['在摸鱼？我看见了哦', '别刷啦，猫都看饿了', '这个有猫好看吗', '工作五分钟，摸鱼一整天喵'],
   hungry: ['好饿…', '饭！饭！', '肚子在叫…', '饿到不想动'],
   danceOk: ['喵呜~♪', '看我的！', '律动摸鱼版'],
   danceNo: ['没心情跳…先摸摸我'],
   hungryNo: ['饿到跳不动了，先投喂！'],
-  eatDone: ['好吃！', '还想吃', '谢谢投喂喵~'],
+  eatDone: {
+    sweet: ['好吃！', '谢谢投喂喵~', '幸福感满满'],
+    neutral: ['好吃！', '还想吃'],
+    cold: ['（慢吞吞地吃完）', '勉强填饱肚子'],
+  },
   full: ['吃不下啦…肚子圆圆的'],
   ignored: ['哼！不理你'],
   skinOk: ['新皮肤，喵！', '换装完毕！', '今天也是好看的猫'],
@@ -326,10 +336,26 @@ const T = {
 };
 
 const ACTION_LINES = {
-  head: ['头顶最舒服…呼噜', '眼睛都睁不开了', '再摸一会儿嘛'],
-  chin: ['下巴这里…咕噜咕噜', '抬起来给你挠', '嗯…就这里'],
-  brush: ['顺着毛摸摸', '今天也很蓬松', '背上一整条都酥了'],
-  paw: ['爪爪轻轻按一下', '肉垫只给你碰', '喵…痒痒的'],
+  head: {
+    sweet: ['头顶最舒服…呼噜', '蹭你手心！', '再摸一会儿嘛'],
+    neutral: ['头顶最舒服…呼噜', '嗯，可以摸'],
+    cold: ['（偏头躲开）', '心情不好，先别摸头'],
+  },
+  chin: {
+    sweet: ['下巴这里…咕噜咕噜', '仰起头：再挠一下嘛', '嗯…就这里'],
+    neutral: ['抬起来给你挠', '下巴这里…咕噜咕噜'],
+    cold: ['（用爪挡住下巴）', '哼，今天不让挠'],
+  },
+  brush: {
+    sweet: ['顺着毛摸摸', '今天也很蓬松', '背上一整条都酥了'],
+    neutral: ['顺着毛摸摸', '嗯，还行'],
+    cold: ['（毛炸开抖了一下）', '别顺毛！正在炸毛'],
+  },
+  paw: {
+    sweet: ['爪爪轻轻按一下', '肉垫只给你碰', '喵…痒痒的'],
+    neutral: ['爪爪轻轻按一下', '（爪爪缩了半下）'],
+    cold: ['（嗖地抽走爪子）', '爪爪不是随便碰的'],
+  },
   wand: ['抓到了！', '再高一点！', '逗猫棒！！'],
   highfive: ['啪！击掌', '喵爪对上了', '默契满分'],
   stretch: ['伸个大大的懒腰', '骨头都舒展开了'],
@@ -447,6 +473,37 @@ function syncCompanionDate() {
     companion.momentPet = false;
     companion.momentWand = false;
   }
+}
+// ============ 随机性系统：心情加权反馈 ============
+// 心情分三档：>=70 撒娇 / 40~69 中性 / <40 高冷
+function moodTier() {
+  if (stats.mood >= 70) return 'sweet';
+  if (stats.mood >= 40) return 'neutral';
+  return 'cold';
+}
+// 各档心情下选词风格分布（撒娇 / 普通 / 高冷 / 使小性子）
+const TIER_MIX = {
+  sweet:   { sweet: 0.60, neutral: 0.30, cold: 0.10 },
+  neutral: { sweet: 0.25, neutral: 0.60, cold: 0.15 },
+  cold:    { sweet: 0.10, neutral: 0.30, cold: 0.40, mean: 0.20 },
+};
+// 按当前心情+亲密度加权挑台词；亲密度 Lv5+ 时负面权重减半（养熟了更少闹脾气）
+function weightedLine(pools) {
+  const mix = Object.assign({}, TIER_MIX[moodTier()]);
+  if (bondLevel() >= 5) {
+    if (mix.cold) mix.cold *= 0.5;
+    if (mix.mean) mix.mean *= 0.5;
+  }
+  let total = 0;
+  for (const w of Object.values(mix)) total += w;
+  let r = Math.random() * total;
+  let tier = Object.keys(mix)[0];
+  for (const k of Object.keys(mix)) {
+    r -= mix[k];
+    if (r < 0) { tier = k; break; }
+  }
+  const pool = pools[tier] || pools.neutral || Object.values(pools)[0];
+  return { tier: tier, line: pool[Math.floor(Math.random() * pool.length)] };
 }
 // 每日首次互动（喂饭/摸摸/逗猫棒）给小额亲密度加成，鼓励每天来一趟
 function dailyMoment(kind) {
@@ -828,17 +885,18 @@ if (listen) {
 function poke() {
   if (cat.pose === 'sleep') { wakeFromSleep(); return; }
   if (stats.hunger < 12) { say('（饿得没心情理你）'); return; }
-  if (stats.mood < 30 && Math.random() < 0.5) {
+  const reply = weightedLine(T.poke);
+  if (reply.tier === 'mean') {
     turnedUntil = performance.now() + 4000;
     cat.dir = lastMouse.x > cat.x ? -1 : 1; // 背对鼠标
-    say(pick(T.ignored), 2000);
+    say(reply.line, 2000);
     return;
   }
   stats.mood = Math.min(100, stats.mood + 1);
   companion.interactions++;
   addBond(0.1);
   cat.happy = 600;
-  say(pick(T.poke), 1400);
+  say(reply.line, 1400);
   spawnParticle(cat.x + (Math.random() * 40 - 20), cat.y - 110, '');
   if (onboardingStep === 0) advanceOnboarding();
 }
@@ -1062,7 +1120,7 @@ function playCatAction(kind) {
     const p = catZoneAnchor(zone);
     spawnParticle(p.x - 10, p.y - 8, '♥');
     spawnParticle(p.x + 16, p.y - 20, kind === 'brush' ? '✨' : '♥');
-    say(pick(ACTION_LINES[kind]), 1500);
+    say(weightedLine(ACTION_LINES[kind]).line, 1500);
     return;
   }
 
@@ -2449,7 +2507,16 @@ function finishMeal(now) {
   cat.target = null;
   setPose('sit');
   cat.happy = 1200;
-  if (curMode !== 'quiet') say(pick(T.eatDone));
+  if (curMode !== 'quiet') {
+    // 稀有惊喜：饭后叼袜子（心情好+亲密度达标，8% 概率，一天最多一次）
+    if (stats.mood >= 60 && bondLevel() >= 2 && companion.surpriseDate !== companion.today && Math.random() < 0.08) {
+      companion.surpriseDate = companion.today;
+      say('（叼来一只袜子）送你的！别嫌弃', 3200);
+      spawnParticle(cat.x, cat.y - 130, '✧');
+    } else {
+      say(weightedLine(T.eatDone).line);
+    }
+  }
   saveNow();
 }
 
@@ -2601,8 +2668,15 @@ function update(now) {
     cat.walkTimer -= dt;
     if (cat.walkTimer <= 0) {
       cat.walkTimer = (10000 + Math.random() * 12000) * freqMult;
-      const followCursor = bondLevel() >= 3 && Math.random() < 0.38;
-      walkTo(followCursor ? lastMouse.x + (Math.random() * 80 - 40) : cat.x + (Math.random() * 300 - 150));
+      // 稀有彩蛋：突然发疯跑酷，冲向屏幕另一端
+      if (stats.mood >= 50 && Math.random() < 0.04) {
+        say('（突然发疯跑酷！）', 1600);
+        cat.happy = 1500;
+        walkTo(cat.x < W / 2 ? W - 100 : 100);
+      } else {
+        const followCursor = bondLevel() >= 3 && Math.random() < 0.38;
+        walkTo(followCursor ? lastMouse.x + (Math.random() * 80 - 40) : cat.x + (Math.random() * 300 - 150));
+      }
     }
   }
 
