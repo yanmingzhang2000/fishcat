@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>一只住在桌面上的小猫｜摸鱼喵 FishCat</title>
-<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 5.7 MB 便携版。">
+<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 5.4 MB 便携版。">
 <meta name="theme-color" content="#1b2a4a">
 <meta name="fishcat-build" content="2026-12-09-p0.1">
-<meta name="fishcat-app-version" content="0.2.0">
+<meta name="fishcat-app-version" content="0.2.1">
 <meta name="fishcat-file-version" content="20261209-approved2">
 <meta name="fishcat-analytics-provider" content="goatcounter">
 <meta name="fishcat-goatcounter-url" content="https://fishcat-moyumiao.goatcounter.com/count">
@@ -579,11 +579,11 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
   <div class="hero-actions">
     <button class="hero-btn primary" id="playBtn" type="button">先玩 30 秒 <span aria-hidden="true">→</span></button>
     <a class="hero-btn secondary js-download" id="downloadBtn" data-download data-track-position="hero" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">
-      <span class="dl-desktop">下载 Windows 版 · 5.7 MB</span><span class="dl-mobile">复制电脑下载链接</span>
+      <span class="dl-desktop">下载 Windows 版 · 5.4 MB</span><span class="dl-mobile">复制电脑下载链接</span>
     </a>
   </div>
   <div class="trust-line" aria-label="版本与下载信息">
-    <span>v0.2.0</span><span>Windows 10/11</span><span>便携版 · 双击即用</span><span>开源</span>
+    <span>v0.2.1</span><span>Windows 10/11</span><span>便携版 · 双击即用</span><span>开源</span>
     <button id="safetyBtn" type="button">下载与安全说明</button>
   </div>
 </div>
@@ -681,7 +681,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
     <h2 id="downloadInfoTitle">免安装，双击就能用</h2>
     <p class="info-intro">本地运行，不上传键鼠内容。</p>
     <div class="dl-meta" aria-label="下载信息">
-      <span>v0.2.0</span><span>5.7 MB</span><span>Windows 10 / 11</span>
+      <span>v0.2.1</span><span>5.4 MB</span><span>Windows 10 / 11</span>
     </div>
     <div class="info-actions">
       <a class="download js-download" data-download data-track-position="dialog" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版</span><span class="dl-mobile">复制电脑下载链接</span></a>
@@ -693,7 +693,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
         <p>SmartScreen 提示时点「更多信息 → 仍要运行」；浏览器拦截时选「保留」；卸载直接删除 EXE。</p>
         <div class="hash-box">
           <div class="hash-head"><span>SHA-256 校验</span><button type="button" id="hashCopy">复制</button></div>
-          <code>18C916A9AB6B9B4758A50DF7BCF8E58FC5947A4413F66DF91ADA9C43C07A515B</code>
+          <code>88BC6BC0C13718BF2D56A2424253D8FE86095C195854ECB0C6A372CEF1B9835C</code>
         </div>
       </div>
     </details>
@@ -1153,7 +1153,7 @@ document.getElementById('infoClose').addEventListener('click', function(){
 
 var hashCopy = document.getElementById('hashCopy');
 if (hashCopy) hashCopy.addEventListener('click', function(){
-  var hashText = '18C916A9AB6B9B4758A50DF7BCF8E58FC5947A4413F66DF91ADA9C43C07A515B';
+  var hashText = '88BC6BC0C13718BF2D56A2424253D8FE86095C195854ECB0C6A372CEF1B9835C';
   function done(ok){ showToast(ok ? 'SHA-256 已复制到剪贴板' : '复制失败，请手动选择复制', 3200); }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(hashText).then(function(){ done(true); }, function(){ done(false); });
@@ -3203,4 +3203,6 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
+
 
