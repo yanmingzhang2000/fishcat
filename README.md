@@ -67,9 +67,9 @@ desktop/src-tauri/target/release/bundle/
 
 - 线上落地页：<https://yanmingzhang2000.github.io/fishcat/>
 - 中文运营看板：<https://yanmingzhang2000.github.io/fishcat/dashboard/>
-- 看板每小时从 GoatCounter 拉取一次汇总数据，并随 GitHub Pages 一起发布。
-- GoatCounter API Token 只存放在 GitHub Actions Secret `GOATCOUNTER_API_TOKEN`，不会进入网页或仓库。
-- 尚未配置 Secret 时，看板仍可访问，并会明确显示“等待首次同步”。
+- 看板优先实时读取 GoatCounter：浏览器每分钟直接调用一次 API，数据始终接近最新。
+- 实时读取失败时自动回退到最近一次小时快照；快照由 GitHub Actions 每小时生成并随 Pages 发布。兜底用的 API Token 存放在 GitHub Actions Secret `GOATCOUNTER_API_TOKEN`。
+- 实时模式使用 `website/dashboard/dashboard-config.js` 中的只读 Token（页面公开，需使用只读权限）。未填写时看板自动退化为仅快照模式。
 
 本地预览可使用任意静态文件服务器，例如：
 

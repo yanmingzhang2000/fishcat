@@ -8,7 +8,32 @@ const qaDir = path.join(root, 'qa');
 const baseUrl = 'http://127.0.0.1:8080/dashboard/';
 const chromePath = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const reportPath = path.join(qaDir, 'dashboard-audit-report.json');
+const liveApiPattern = /\/api\/v0\/stats\/hits(?:\?|$)/;
 
+function dashboardConfig(apiToken = '') {
+  return `window.FISHCAT_DASHBOARD_CONFIG = ${JSON.stringify({
+    siteUrl: 'https://fishcat-moyumiao.goatcounter.com',
+    apiToken,
+    refreshMs: 60000,
+  })};`;
+}
+
+function liveHits() {
+  const rows = [
+    ['/', 1240, false, '摸鱼喵 FishCat', 101],
+    ['fishcat-event-trial_start-src-xiaohongshu', 380, true, '', 102],
+    ['fishcat-event-trial_complete_30s-30-src-xiaohongshu', 240, true, '', 103],
+    ['fishcat-event-download_click-hero-file-src-xiaohongshu', 165, true, '', 104],
+    ['fishcat-event-download_complete-hero-file-src-xiaohongshu', 142, true, '', 105],
+    ['fishcat-event-download_failed-hero-file-src-xiaohongshu', 7, true, '', 106],
+    ['fishcat-event-copy_download_link-hero-success-src-xiaohongshu', 12, true, '', 107],
+    ['fishcat-event-page_error-script-runtime-src-xiaohongshu', 2, true, '', 108],
+  ];
+  return {
+    hits: rows.map(([hitPath, count, event, title, path_id]) => ({ path: hitPath, count, event, title, path_id })),
+    more: false,
+  };
+}
 function rangeData({ pageviews, trialStart, trialComplete, downloadClick, downloadComplete, downloadFailed, label, sourceCount, pageTitle }) {
   return {
     label,
@@ -96,14 +121,37 @@ function xssData() {
   return data;
 }
 
-async function createContext(browser, viewport, data) {
+async function createContext(browser, viewport, data, { live = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  await context.route(/\/dashboard\/dashboard-config\.js(?:\?|$)/, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript; charset=utf-8',
+    body: dashboardConfig(live ? 'test-read-only-token' : ''),
+  }));
   if (data) {
     await context.route('**/dashboard/analytics-data.json', (route) => route.fulfill({
       status: 200,
       contentType: 'application/json; charset=utf-8',
       body: JSON.stringify(data),
     }));
+  }
+  if (live) {
+    await context.route(liveApiPattern, (route) => {
+      const headers = {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, accept',
+        'access-control-allow-methods': 'GET, OPTIONS',
+      };
+      if (route.request().method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers });
+      }
+      return route.fulfill({
+        status: 200,
+        headers,
+        contentType: 'application/json; charset=utf-8',
+        body: JSON.stringify(liveHits()),
+      });
+    });
   }
   return context;
 }
@@ -209,6 +257,25 @@ async function overflow(page) {
     assert.deepEqual(readyErrors, []);
     await readyContext.close();
 
+    const liveErrors = [];
+    const liveContext = await createContext(browser, { width: 1440, height: 900 }, undefined, { live: true });
+    const livePage = await liveContext.newPage();
+    monitor(livePage, liveErrors);
+    await livePage.goto(baseUrl, { waitUntil: 'networkidle' });
+    await livePage.waitForFunction(() => document.querySelector('#syncStatus')?.textContent.includes('实时同步'));
+    assert.equal(await text(livePage, 'kpiPageviews'), '1,240');
+    assert.equal(await text(livePage, 'kpiTrialStart'), '380');
+    assert.equal(await text(livePage, 'kpiDownloadClick'), '165');
+    assert.equal(await text(livePage, 'kpiDownloadComplete'), '142');
+    assert.equal(await livePage.locator('#dataNotice').isVisible(), false);
+    report.live = {
+      syncStatus: await text(livePage, 'syncStatus'),
+      syncTime: await text(livePage, 'syncTime'),
+      pageviews: await text(livePage, 'kpiPageviews'),
+      errors: liveErrors,
+    };
+    assert.deepEqual(liveErrors, []);
+    await liveContext.close();
     const mobileErrors = [];
     const mobileContext = await createContext(browser, { width: 390, height: 844 }, readyData());
     const mobilePage = await mobileContext.newPage();
