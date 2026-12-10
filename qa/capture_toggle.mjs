@@ -5,6 +5,9 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on('pageerror', e => console.log('PAGEERROR:', e.message));
 await page.goto('http://localhost:8792/', { waitUntil: 'load' });
 await page.waitForTimeout(1200);
+// 用 QA hook 直接结束开场动画，不再依赖 ?nointro 参数
+await page.evaluate(() => window.__skipIntro && window.__skipIntro());
+await page.waitForTimeout(300);
 const label0 = await page.evaluate(() => document.getElementById('backBtn').textContent);
 await page.evaluate(() => __setCatHidden(true));
 await page.waitForTimeout(300);
@@ -19,3 +22,4 @@ await page.waitForTimeout(300);
 const label3 = await page.evaluate(() => document.getElementById('backBtn').textContent);
 console.log(JSON.stringify({ initial: label0, afterHide: label1, afterBack: label2, afterHideAgain: label3 }));
 await browser.close();
+
