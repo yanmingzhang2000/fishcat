@@ -515,7 +515,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 .landing-shell {
   position: fixed; inset: 0; z-index: 8;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto 44px minmax(0, 1fr);
   grid-template-areas: "nav" "hud" "hero";
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   pointer-events: none;
@@ -534,7 +534,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 #hud > summary { max-width: calc(100vw - 36px); }
 #downloadInfo { max-height: min(90dvh, calc(100dvh - 32px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 @media (max-width: 640px) {
-  .landing-shell { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .landing-shell { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); grid-template-rows: auto 38px minmax(0, 1fr); }
   #hero { padding: 0 18px; }
 
   #hud, #hud[open] { justify-self: stretch; width: auto; max-width: none; }
@@ -672,9 +672,11 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
     <div class="privacy-note"><b>键鼠隐私：</b>桌面版只把“发生了按键或点击”作为活动信号，不保存具体键值或输入内容，也不发送业务数据。网页端会记录匿名访问与下载事件（不含键鼠内容）；存档写入系统本地应用数据目录。</div>
     <div class="privacy-note"><b>退出与卸载：</b>右键或双击小猫打开卡片，点「退出 FishCat」即可结束。卸载时直接删除便携 EXE；如需清理存档，可删除 <code>%APPDATA%</code> 下 FishCat 的本地数据目录。</div>
     <div class="privacy-note"><b>首次运行提示：</b>Windows 可能弹出“Microsoft Defender SmartScreen 已保护你的电脑”。这是未签名小程序的正常提示，点击弹窗中的<b>更多信息</b>，再点<b>仍要运行</b>即可。也可以右键 EXE → 属性 → 勾选「解除锁定」后再运行。如仍不放心，可先核对下方 SHA-256，或到开源仓库查看源码。</div>
+    <div class="privacy-note"><b>下载被拦截时：</b>如果浏览器提示“已阻止可疑下载操作”，说明是未签名新程序触发了浏览器保护，不代表文件有问题。点浏览器下载栏中的箭头，选<b>保留</b>即可继续；也可以改用下方「GitHub 镜像下载」，一般不会被拦截。</div>
     <div class="hash-box">SHA-256（请核对下载文件）<code>18C916A9AB6B9B4758A50DF7BCF8E58FC5947A4413F66DF91ADA9C43C07A515B</code></div>
     <div class="info-actions">
       <a class="download js-download" data-download data-track-position="dialog" href="./FishCat-portable.exe?v=20261209-approved2" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版 · 5.7 MB</span><span class="dl-mobile">复制电脑下载链接</span></a>
+      <a class="github" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" data-download data-track-position="dialog-mirror">浏览器拦截了？GitHub 镜像下载 ↗</a>
       <a class="github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看开源项目 ↗</a>
     </div>
     <p class="fine-print">macOS 暂不支持。当前为个人开源桌面宠物项目，如遇安全软件提示，请先核对 SHA-256 并在源码仓库查看实现。</p>
@@ -701,6 +703,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
     <div class="info-kicker">常见问题</div>
     <h2 id="faqTitle">下载前，你可能想知道</h2>
     <div class="faq-list">
+      <details class="faq-item"><summary>浏览器把下载拦截了怎么办？</summary><div class="faq-body">未签名的小程序常会被浏览器提示“已阻止可疑下载操作”，这是正常的预防提示。点浏览器下载栏里的箭头，选「保留」就能继续；或者用下载弹窗里的「GitHub 镜像下载」，github.com 的下载一般不会被拦截。</div></details>
       <details class="faq-item"><summary>它是病毒吗？</summary><div class="faq-body">FishCat 是开源项目，源码在 GitHub 上可查，页面也提供了 SHA-256 供你核对下载的文件。它没有经过商业签名，首次运行 Windows 可能弹出 SmartScreen 提示，这是未签名小程序的正常提示。建议只从本页面或 GitHub Release 下载，必要时点「下载与安全说明」查看完整说明。</div></details>
       <details class="faq-item"><summary>它会不会很打扰？</summary><div class="faq-body">小猫默认安静陪伴：你工作时它待在一旁，不会弹窗提醒。状态面板里有「安静陪伴」开关，也可以让它「躲起来」，右键菜单随时可以叫回或退出。</div></details>
       <details class="faq-item"><summary>支持 Mac 吗？</summary><div class="faq-body">当前仅提供 Windows 10/11 版本，Mac 版暂未提供。macOS 用户可以先在浏览器里体验网页版。</div></details>
