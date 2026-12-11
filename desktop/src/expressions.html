@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>摸鱼喵 · 8 表情对照页 3.1</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh; overflow: hidden;
+    color: #53371c;
+    background:
+      radial-gradient(circle at 9% 8%, rgba(255, 212, 143, .48), transparent 28%),
+      radial-gradient(circle at 91% 90%, rgba(255, 154, 179, .22), transparent 30%),
+      linear-gradient(145deg, #fffaf0 0%, #fdf3df 58%, #f8ead5 100%);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(130, 92, 48, .045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(130, 92, 48, .045) 1px, transparent 1px);
+    background-size: 30px 30px;
+    mask-image: radial-gradient(circle at 50% 52%, #000 32%, transparent 88%);
+  }
+  .page {
+    position: relative; z-index: 1;
+    width: min(1280px, 100vw); min-height: 100vh;
+    margin: 0 auto; padding: 20px 24px 16px;
+    display: flex; flex-direction: column;
+  }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 15px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px; border-radius: 4px;
+    border: 1px solid rgba(216, 128, 35, .42);
+    background: rgba(255, 250, 241, .78);
+    color: #b9651b; font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+  }
+  .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 0; background: #ef9137; }
+  h1 { margin: 6px 0 2px; font-size: clamp(24px, 2.2vw, 32px); line-height: 1.1; letter-spacing: .8px; }
+  header p { margin: 4px 0 0; color: #8b6a45; font-size: 12px; }
+  .version {
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    padding: 7px 11px; border: 1px solid rgba(133, 94, 51, .22); border-radius: 6px;
+    background: rgba(255, 250, 242, .74); color: #7b5a36; font-size: 11px;
+    box-shadow: 0 7px 20px rgba(91, 61, 28, .07);
+  }
+  .version strong { color: #b25f1c; font-size: 13px; }
+  .legend { width: 1px; height: 20px; background: rgba(133, 94, 51, .18); }
+  .grid {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+  .card {
+    position: relative; min-height: 0; overflow: hidden;
+    border: 1px solid rgba(132, 91, 47, .18); border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255,253,247,.92), rgba(255,248,236,.77));
+    box-shadow: 0 12px 34px rgba(94, 60, 24, .08), inset 0 1px 0 rgba(255,255,255,.8);
+    display: flex; flex-direction: column;
+  }
+  .card::before {
+    content: ''; position: absolute; inset: 0 auto 0 0; width: 4px;
+    background: var(--accent, #eda144); opacity: .72;
+  }
+  .card:nth-child(1) { --accent: #f19236; }
+  .card:nth-child(2) { --accent: #f3b94d; }
+  .card:nth-child(3) { --accent: #d8a965; }
+  .card:nth-child(4) { --accent: #e2a23e; }
+  .card:nth-child(5) { --accent: #bb8f61; }
+  .card:nth-child(6) { --accent: #c86455; }
+  .card:nth-child(7) { --accent: #d88945; }
+  .card:nth-child(8) { --accent: #8f9bb7; }
+  .card-head { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px 0 15px; }
+  .index {
+    width: 22px; height: 22px; flex: 0 0 22px; border-radius: 3px;
+    display: grid; place-items: center;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, white);
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, white);
+    font-size: 10px; font-weight: 800;
+  }
+  .title-wrap { min-width: 0; }
+  .card h2 { margin: 0; color: #523317; font-size: 14px; line-height: 1.25; letter-spacing: .3px; }
+  .card .note { margin-top: 3px; color: #95724d; font-size: 10px; white-space: nowrap; }
+  .art { flex: 0 0 auto; width: 100%; height: auto; aspect-ratio: 340 / 300; display: block; margin: auto 0; image-rendering: pixelated; }
+  .foot {
+    display: flex; justify-content: space-between; gap: 16px; align-items: center;
+    padding: 3px 2px 0; color: #8a6a48; font-size: 10px;
+  }
+  .foot b { color: #6e4b28; font-weight: 600; }
+  #scene { position: fixed; left: -20px; top: -20px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    .page { min-height: auto; padding: 16px; }
+    header { align-items: flex-start; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+    .card { min-height: 260px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main class="page">
+  <header>
+    <div>
+      <span class="eyebrow">FISHCAT · EXPRESSION SHEET</span>
+      <h1>像素表情 3.1</h1>
+      <p>同一张方块脸、同一角度，只替换眼块、阶梯嘴、歪头和耳朵姿态。先看差异，再接回动作。</p>
+    </div>
+    <div class="version"><strong>8 表情</strong><span class="legend"></span><span>表情底层 v3.1</span></div>
+  </header>
+  <section class="grid" id="expressionGrid" aria-label="八种猫咪表情对照"></section>
+  <footer class="foot"><span><b>检查重点：</b>方块眼、半眯、错格眼缝、阶梯嘴和耳朵姿态是否能一眼区分。</span><span>以 3.1 像素表情层实时绘制</span></footer>
+</main>
+<script src="main.js"></script>
+<script>
+(function () {
+  'use strict';
+  var grid = document.getElementById('expressionGrid');
+  var api = window.__fishcatExpressionApi;
+  if (!api) throw new Error('表情绘制接口未加载');
+
+  api.presets.forEach(function (preset, index) {
+    var card = document.createElement('article');
+    card.className = 'card';
+    card.innerHTML =
+      '<div class="card-head"><span class="index">0' + (index + 1) + '</span>' +
+      '<div class="title-wrap"><h2>' + preset.name + '</h2><div class="note">' + preset.note + '</div></div></div>' +
+      '<canvas class="art" width="340" height="300"></canvas>';
+    grid.appendChild(card);
+    var canvas = card.querySelector('canvas');
+    var c = canvas.getContext('2d');
+    api.draw(c, preset.id, { x: canvas.width * 0.5, y: canvas.height * 0.61, scale: 17 });
+  });
+})();
+</script>
+</body>
+</html>

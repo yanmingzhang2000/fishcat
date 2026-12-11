@@ -9,7 +9,7 @@ try {
 } catch (e) { setDbg('TAURI ERR: ' + e.message); }
 
 const cv = document.getElementById('scene');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d');
 let W = innerWidth, H = innerHeight;
 cv.width = W; cv.height = H;
 function resize() {
@@ -38,6 +38,7 @@ const cat = {
   happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0,
   stretchEnd: 0, peekUntil: 0,
   reactKind: '', reactStart: 0, reactEnd: 0, spinEnd: 0,
+  moodFx: { kind: '', startAt: 0, dur: 0 },
   walkTimer: 8000 + Math.random() * 8000,
 };
 cat.y = H - GROUND_PAD;
@@ -317,7 +318,7 @@ const T = {
     sweet: ['想我了？', '喵呜~', '再戳一下嘛', '(=ↀωↀ=)'],
     neutral: ['喵？', '干嘛呀', '(=ↀωↀ=)'],
     cold: ['别戳了啦', '哼。'],
-    mean: ['哼！不理你', '（尾巴甩了甩，背对你）'],
+    mean: ['哼！不理你', '别戳了喵！'],
   },
   attention: ['在忙吗？', '摸鱼时间到！', '陪我玩会儿嘛', '你好久没看我了…', '(=ＴェＴ=)'],
   tease: ['在摸鱼？我看见了哦', '别刷啦，猫都看饿了', '这个有猫好看吗', '工作五分钟，摸鱼一整天喵'],
@@ -328,7 +329,7 @@ const T = {
   eatDone: {
     sweet: ['好吃！', '谢谢投喂喵~', '幸福感满满'],
     neutral: ['好吃！', '还想吃'],
-    cold: ['（慢吞吞地吃完）', '勉强填饱肚子'],
+    cold: ['没胃口…慢慢嚼', '勉强填饱肚子'],
   },
   full: ['吃不下啦…肚子圆圆的'],
   ignored: ['哼！不理你'],
@@ -340,27 +341,27 @@ const ACTION_LINES = {
   head: {
     sweet: ['头顶最舒服…呼噜', '蹭你手心！', '再摸一会儿嘛'],
     neutral: ['头顶最舒服…呼噜', '嗯，可以摸'],
-    cold: ['（偏头躲开）', '心情不好，先别摸头'],
+    cold: ['心情不好，先别摸头', '别碰我…哼'],
   },
   chin: {
     sweet: ['下巴这里…咕噜咕噜', '仰起头：再挠一下嘛', '嗯…就这里'],
     neutral: ['抬起来给你挠', '下巴这里…咕噜咕噜'],
-    cold: ['（用爪挡住下巴）', '哼，今天不让挠'],
+    cold: ['哼，今天不让挠', '下巴收好了喵'],
   },
   brush: {
     sweet: ['顺着毛摸摸', '今天也很蓬松', '背上一整条都酥了'],
     neutral: ['顺着毛摸摸', '嗯，还行'],
-    cold: ['（毛炸开抖了一下）', '别顺毛！正在炸毛'],
+    cold: ['别顺毛！正在炸毛', '毛都竖起来了喵'],
   },
   belly: {
     sweet: ['肚皮软乎乎的…呼噜', '翻过来让你摸摸肚皮', '这里最暖和了'],
     neutral: ['轻轻揉了揉肚皮', '肚皮…只摸一下'],
-    cold: ['（翻身护住肚皮）', '肚皮不行，今天不碰'],
+    cold: ['肚皮不行，今天不碰', '别碰肚皮喵！'],
   },
   paw: {
     sweet: ['爪爪轻轻按一下', '肉垫只给你碰', '喵…痒痒的'],
-    neutral: ['爪爪轻轻按一下', '（爪爪缩了半下）'],
-    cold: ['（嗖地抽走爪子）', '爪爪不是随便碰的'],
+    neutral: ['爪爪轻轻按一下', '爪爪…收一半'],
+    cold: ['爪爪不是随便碰的', '爪爪收回去了喵！'],
   },
   wand: ['抓到了！', '再高一点！', '逗猫棒！！'],
   highfive: ['啪！击掌', '喵爪对上了', '默契满分'],
@@ -895,6 +896,7 @@ function poke() {
   if (reply.tier === 'mean') {
     turnedUntil = performance.now() + 4000;
     cat.dir = lastMouse.x > cat.x ? -1 : 1; // 背对鼠标
+    triggerMoodFx('tailFlick', 1300);
     say(reply.line, 2000);
     return;
   }
@@ -995,6 +997,7 @@ function startPointerPet(zone, px, py) {
 }
 
 function trackPetMove(e) {
+  if (touchScene.active) return;
   const now = performance.now();
   const zone = catPetZone(e.clientX, e.clientY);
   if (!zone) return;
@@ -1133,12 +1136,20 @@ function playCatAction(kind) {
       ? (catMenuPetZone || 'head')
       : (kind === 'brush' ? 'back' : kind);
     const feedbackKind = PET_FEEDBACK_BY_ZONE[zone] || zone;
+    if (zone === 'paw' || zone === 'head') { startTouchScene(zone); return; }
     startManualPet(zone, feedbackKind);
     noteFunInteraction(3.2, 0.3);
     const p = catZoneAnchor(zone);
     spawnParticle(p.x - 10, p.y - 8, '♥');
     spawnParticle(p.x + 16, p.y - 20, feedbackKind === 'brush' ? '✨' : '♥');
-    say(weightedLine(ACTION_LINES[feedbackKind]).line, 1500);
+    const reply = weightedLine(ACTION_LINES[feedbackKind]);
+    say(reply.line, 1500);
+    if (reply.tier === 'cold') {
+      const fxKind = { head: 'headDodge', chin: 'chinBlock', brush: 'puff', belly: 'bellyGuard', paw: 'pawPull' }[feedbackKind] || 'headDodge';
+      triggerMoodFx(fxKind, feedbackKind === 'paw' ? 900 : 1200);
+    } else if (reply.tier === 'neutral' && feedbackKind === 'paw') {
+      triggerMoodFx('pawHalf', 700);
+    }
     return;
   }
 
@@ -1397,51 +1408,396 @@ function ctxText(txt, x, y, color, size) {
   ctx.fillText(txt, x, y);
 }
 
-function drawEars(hy, lower, relax, perk) {
+function drawEars(hy, lower, relax, perk, options) {
+  const o = options || {};
   const dy = lower ? 1.5 : 0;
-  const fold = Math.max(0, Math.min(1, relax || 0));
+  const baseFold = Math.max(0, Math.min(1, relax || 0));
   const lift = Math.max(-0.2, Math.min(0.8, perk || 0));
-  const leftX = 1 + fold * 0.55;
-  const rightX = 6.5 - fold * 0.55;
-  const earH = 3 - fold * 0.85;
-  r(leftX, hy - 2.5 + dy - lift + fold * 0.55, 2.5, earH, C.body);
-  r(rightX, hy - 2.5 + dy - lift + fold * 0.55, 2.5, earH, C.body);
-  if (!lower) {
-    r(leftX + 0.5, hy - 2 + dy - lift + fold * 0.6, 1, Math.max(0.7, 1.5 - fold * 0.55), C.pink);
-    r(rightX + 0.5, hy - 2 + dy - lift + fold * 0.6, 1, Math.max(0.7, 1.5 - fold * 0.55), C.pink);
+  const flat = Math.max(0, Math.min(1, o.flat || 0));
+  const foldL = Math.max(0, Math.min(1, baseFold + (o.foldL || 0)));
+  const foldR = Math.max(0, Math.min(1, baseFold + (o.foldR || 0)));
+  const liftL = o.liftL || 0;
+  const liftR = o.liftR || 0;
+  const twitchL = o.twitchL || 0;
+  const twitchR = o.twitchR || 0;
+
+  function ear(side, fold, liftOffset, twitch) {
+    const baseX = side < 0 ? 2.25 : 7.75;
+    const baseY = hy - 0.45 + dy - lift - liftOffset + fold * 0.38;
+    const earH = Math.max(0.85, 3 - fold * 0.82);
+    ctx.save();
+    ctx.translate(
+      baseX - side * (fold * 0.42 + flat * 0.1) + twitch * 0.55,
+      baseY + flat * 0.08
+    );
+
+    // 飞机耳不旋转矩形，否则会变成菱形贴片；改用四级阶梯摊向两侧。
+    if (flat > 0.18) {
+      const blocks = [
+        [-1.25, -0.92, 2.5, 0.9],
+        [-2.25, -1.2, 2.3, 0.7],
+        [-3.02, -1.43, 1.55, 0.5],
+        [-3.55, -1.6, 0.78, 0.34],
+      ];
+      for (const b of blocks) {
+        const bx = side < 0 ? b[0] : -b[0] - b[2];
+        r(bx, b[1], b[2], b[3], C.body);
+      }
+      if (!lower) {
+        const inner = [
+          [-0.82, -0.79, 1.45, 0.44],
+          [-1.87, -1.08, 1.15, 0.32],
+          [-2.56, -1.32, 0.66, 0.22],
+        ];
+        for (const b of inner) {
+          const bx = side < 0 ? b[0] : -b[0] - b[2];
+          r(bx, b[1], b[2], b[3], C.pink);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
+    r(-1.25, -earH, 2.5, earH, C.body);
+    if (!lower) {
+      r(-0.75, -earH + 0.55, 1, Math.max(0.7, 1.52 - fold * 0.55), C.pink);
+    }
+    ctx.restore();
+  }
+
+  ear(-1, foldL, liftL, twitchL);
+  ear(1, foldR, liftR, twitchR);
+}
+
+function drawPetLine(points, width, color) {
+  if (!points || points.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = color || C.eye;
+  ctx.lineWidth = width || 0.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i];
+    if (p.length === 4) ctx.quadraticCurveTo(p[0], p[1], p[2], p[3]);
+    else ctx.lineTo(p[0], p[1]);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 像素表情底层：只用方块与阶梯块，不用眼白、虹膜、圆眼或圆弧嘴。
+function drawPetOpenEye(cx, cy, w, h, options) {
+  const o = options || {};
+  const gx = Math.max(-0.35, Math.min(0.35, o.gazeX || 0));
+  const gy = Math.max(-0.2, Math.min(0.25, o.gazeY || 0));
+  const style = o.shape || 'normal';
+  const ew = Math.max(1.12, Math.min(1.82, w));
+  const eh = Math.max(0.7, h);
+
+  if (style === 'annoyed') {
+    // 错一格的窄眼缝，靠眼块本身表达不爽，不加人类式眉毛。
+    const outerW = ew * 0.56;
+    const innerW = ew * 0.54;
+    const x = cx - ew * 0.5 + gx;
+    if (cx < 5.2) {
+      r(x, cy - 0.3 + gy, outerW, 0.62, C.eye);
+      r(x + outerW + 0.02, cy - 0.08 + gy, innerW, 0.62, C.eye);
+    } else {
+      r(x, cy - 0.08 + gy, innerW, 0.62, C.eye);
+      r(x + innerW + 0.02, cy - 0.3 + gy, outerW, 0.62, C.eye);
+    }
+    return;
+  }
+
+  const left = cx - ew * 0.5 + gx;
+  const top = cy - eh * 0.5 + gy;
+  r(left, top, ew, eh, C.eye);
+  if (style !== 'squint' && o.highlight !== false) {
+    // 原版高光是偏左上的竖方块，不做圆形虹膜。
+    r(left + Math.min(0.62, ew * 0.34), top + Math.min(0.3, eh * 0.16),
+      Math.min(0.6, ew * 0.4), Math.min(0.8, eh * 0.36), C.white);
   }
 }
 
-function drawPetEyes(hy, mode, gazeX, gazeY) {
+function drawPetArcEye(cx, cy, w, depth, thickness) {
+  // 三块阶梯拼成的像素拱眼，硬边、无圆弧。
+  const th = Math.max(0.24, thickness || 0.28);
+  const half = w * 0.5;
+  r(cx - half, cy + depth * 0.03, w * 0.34, th, C.eye);
+  r(cx - w * 0.18, cy - depth * 0.44, w * 0.36, th, C.eye);
+  r(cx + half - w * 0.34, cy + depth * 0.03, w * 0.34, th, C.eye);
+}
+
+function drawPetBrows(hy, kind, gazeX) {
+  if (!kind || kind === 'none') return;
+  const gx = Math.max(-0.35, Math.min(0.35, gazeX || 0));
+  const y = hy + 0.78;
+  const lx = 3.8 + gx * 0.35;
+  const rx = 7 + gx * 0.35;
+  const eye = C.eye;
+  if (kind === 'angry') {
+    r(lx - 0.52, y, 0.46, 0.16, eye); r(lx - 0.06, y + 0.16, 0.46, 0.16, eye);
+    r(rx + 0.06, y, 0.46, 0.16, eye); r(rx - 0.4, y + 0.16, 0.46, 0.16, eye);
+  } else if (kind === 'worried') {
+    r(lx - 0.52, y + 0.16, 0.46, 0.16, eye); r(lx - 0.06, y, 0.46, 0.16, eye);
+    r(rx + 0.06, y + 0.16, 0.46, 0.16, eye); r(rx - 0.4, y, 0.46, 0.16, eye);
+  } else if (kind === 'raised') {
+    r(lx - 0.5, y + 0.08, 0.44, 0.16, eye); r(lx + 0.02, y - 0.04, 0.44, 0.16, eye);
+    r(rx - 0.02, y - 0.04, 0.44, 0.16, eye); r(rx + 0.46, y + 0.08, 0.44, 0.16, eye);
+  } else if (kind === 'curious') {
+    r(lx - 0.44, y + 0.08, 0.88, 0.15, eye);
+    r(rx - 0.44, y + 0.02, 0.42, 0.15, eye); r(rx + 0.02, y - 0.12, 0.42, 0.15, eye);
+  } else if (kind === 'soft' || kind === 'neutral') {
+    r(lx - 0.4, y + 0.08, 0.8, 0.14, eye);
+    r(rx - 0.4, y + 0.08, 0.8, 0.14, eye);
+  }
+}
+
+function drawPetEyes(hy, mode, gazeX, gazeY, options) {
+  const o = options || {};
+  const eyeMode = mode || 'normal';
   const gx = Math.max(-0.35, Math.min(0.35, gazeX || 0));
   const gy = Math.max(-0.2, Math.min(0.25, gazeY || 0));
-  if (mode === 'closed' || mode === 'content' || mode === 'blink') {
+  // 原版基准：左眼 x=3、右眼 x=6.2，1.6×2.4，顶部 hy+1.5。
+  const cy = hy + 2.7;
+  const lx = 3.8;
+  const rx = 7;
+  const eyeOpt = { gazeX: gx, gazeY: gy };
+
+  if (eyeMode === 'happy') {
+    drawPetArcEye(lx, cy + 0.06, 1.56, 0.66, 0.28);
+    drawPetArcEye(rx, cy + 0.06, 1.56, 0.66, 0.28);
+  } else if (eyeMode === 'content' || eyeMode === 'closed' || eyeMode === 'blink') {
+    // 沿用原版的闭眼横块；content 两端各抬一格。
     r(2.5, hy + 2.55, 2.15, 0.72, C.eye);
     r(6.05, hy + 2.55, 2.15, 0.72, C.eye);
-    if (mode === 'content') {
+    if (eyeMode === 'content') {
       r(2.3, hy + 2.35, 0.45, 0.5, C.eye);
       r(7.85, hy + 2.35, 0.45, 0.5, C.eye);
     }
-  } else if (mode === 'squint') {
-    r(2.65, hy + 2.1, 1.8, 1.2, C.eye);
-    r(6.1, hy + 2.1, 1.8, 1.2, C.eye);
-    r(3.3, hy + 2.15, 1.1, 0.45, C.white);
-    r(6.75, hy + 2.15, 1.1, 0.45, C.white);
-  } else if (mode === 'wide') {
-    r(2.7, hy + 1.1, 1.95, 2.7, C.eye);
-    r(6.15, hy + 1.1, 1.95, 2.7, C.eye);
-    r(3.2, hy + 1.45, 0.75, 0.9, C.white);
-    r(6.65, hy + 1.45, 0.75, 0.9, C.white);
-  } else if (mode === 'look') {
-    r(3 + gx, hy + 1.5 + gy, 1.6, 2.4, C.eye);
-    r(6.2 + gx, hy + 1.5 + gy, 1.6, 2.4, C.eye);
-    r(3.5 + gx, hy + 1.8 + gy, 0.6, 0.8, C.white);
-    r(6.7 + gx, hy + 1.8 + gy, 0.6, 0.8, C.white);
+  } else if (eyeMode === 'squint') {
+    r(2.65, hy + 2.28, 1.8, 1.2, C.eye);
+    r(6.1, hy + 2.28, 1.8, 1.2, C.eye);
+    r(3.3, hy + 2.34, 1.1, 0.45, C.white);
+    r(6.75, hy + 2.34, 1.1, 0.45, C.white);
+  } else if (eyeMode === 'wide') {
+    drawPetOpenEye(lx, cy, 1.7, 2.66, Object.assign({}, eyeOpt, { highlight: true }));
+    drawPetOpenEye(rx, cy, 1.7, 2.66, Object.assign({}, eyeOpt, { highlight: true }));
+  } else if (eyeMode === 'annoyed') {
+    drawPetOpenEye(lx, cy + 0.08, 1.7, 1.08, Object.assign({}, eyeOpt, { shape: 'annoyed' }));
+    drawPetOpenEye(rx, cy + 0.08, 1.7, 1.08, Object.assign({}, eyeOpt, { shape: 'annoyed' }));
+  } else if (eyeMode === 'half') {
+    drawPetOpenEye(lx, cy + 0.12, 1.6, 1.08, Object.assign({}, eyeOpt, { highlight: true }));
+    drawPetOpenEye(rx, cy + 0.12, 1.6, 1.08, Object.assign({}, eyeOpt, { highlight: true }));
+  } else if (eyeMode === 'worried') {
+    drawPetOpenEye(lx, cy + 0.06, 1.56, 2.08, Object.assign({}, eyeOpt, { highlight: true }));
+    drawPetOpenEye(rx, cy + 0.06, 1.56, 2.08, Object.assign({}, eyeOpt, { highlight: true }));
   } else {
-    r(3, hy + 1.5, 1.6, 2.4, C.eye);
-    r(6.2, hy + 1.5, 1.6, 2.4, C.eye);
-    r(3.5, hy + 1.8, 0.6, 0.8, C.white);
-    r(6.7, hy + 1.8, 0.6, 0.8, C.white);
+    drawPetOpenEye(lx, cy, 1.6, 2.4, eyeOpt);
+    drawPetOpenEye(rx, cy, 1.6, 2.4, eyeOpt);
+  }
+
+  const brow = o.brow === undefined ? null : o.brow;
+  drawPetBrows(hy, brow, gx);
+}
+
+function drawPetNose(hy, tone) {
+  // 原版默认是一枚小棕方鼻；只有开心、舒服时换成小粉鼻。
+  if (tone === 'pink') {
+    r(4.5, hy + 4, 1.5, 1, C.pink);
+  } else {
+    r(4.5, hy + 4, 1.2, 0.8, C.eye);
+  }
+}
+
+function drawPetMouth(hy, mode) {
+  const m = mode || 'none';
+  if (m === 'none' || m === 'neutral') return;
+  const mx = 5.1;
+  // 嘴紧贴鼻子下缘，避免把脸视觉上拉长。
+  const my = hy + 4.55;
+  const px = (x, y, w, h, color) => r(mx + x, my + y, w, h, color || C.eye);
+
+  if (m === 'grin' || m === 'happy') {
+    px(-0.5, 0.02, 0.96, 0.16);
+    px(-0.38, 0.18, 0.76, 0.18);
+    px(-0.22, 0.36, 0.44, 0.16);
+    px(-0.16, 0.35, 0.32, 0.1, C.pink);
+  } else if (m === 'o') {
+    px(-0.2, 0.03, 0.4, 0.14);
+    px(-0.3, 0.17, 0.6, 0.3);
+    px(-0.2, 0.47, 0.4, 0.14);
+  } else if (m === 'yawn') {
+    px(-0.34, 0.02, 0.68, 0.14);
+    px(-0.48, 0.16, 0.96, 0.34);
+    px(-0.34, 0.5, 0.68, 0.22);
+    px(-0.24, 0.58, 0.48, 0.12, C.pink);
+  } else if (m === 'w') {
+    px(-0.1, -0.02, 0.2, 0.22);
+    px(-0.46, 0.12, 0.36, 0.14);
+    px(-0.58, 0.26, 0.18, 0.14);
+    px(0.1, 0.12, 0.36, 0.14);
+    px(0.4, 0.26, 0.18, 0.14);
+  } else if (m === 'smile') {
+    px(-0.52, 0.02, 0.32, 0.14);
+    px(-0.24, 0.16, 0.48, 0.14);
+    px(0.2, 0.02, 0.32, 0.14);
+  } else if (m === 'flat') {
+    px(-0.28, 0.14, 0.56, 0.14);
+  } else if (m === 'pout' || m === 'frown') {
+    px(-0.46, 0.22, 0.3, 0.14);
+    px(-0.2, 0.08, 0.4, 0.14);
+    px(0.16, 0.22, 0.3, 0.14);
+  } else if (m === 'worry' || m === 'worried') {
+    px(-0.48, 0.02, 0.3, 0.14);
+    px(-0.2, 0.15, 0.26, 0.14);
+    px(0.02, 0.04, 0.22, 0.14);
+    px(0.24, 0.17, 0.24, 0.14);
+  } else if (m === 'tongue') {
+    px(-0.5, 0.02, 0.3, 0.14);
+    px(-0.22, 0.16, 0.44, 0.14);
+    px(0.2, 0.02, 0.3, 0.14);
+    px(-0.16, 0.3, 0.32, 0.24, C.pink);
+  }
+}
+
+function defaultBrowForFace(eye, mouth) {
+  // 表情由眼块、耳朵、歪头和嘴型共同承担，不额外补人类式眉毛。
+  return 'none';
+}
+
+function drawPetFace(hy, face, options) {
+  const f = face || {};
+  const eye = f.eye || 'normal';
+  const mouth = f.mouth || 'none';
+  const brow = f.brow === undefined ? defaultBrowForFace(eye, mouth) : f.brow;
+  drawPetEyes(hy, eye, f.gazeX || 0, f.gazeY || 0, { brow: brow });
+
+  const cheek = Math.max(0, Math.min(1, f.cheek === undefined ? 0 : f.cheek));
+  if (cheek > 0.01) {
+    // 恢复原版两侧小方块腮红，不再使用横向双条。
+    ctx.save();
+    ctx.globalAlpha *= cheek;
+    r(0.8, hy + 3.5, 1, 1, C.pink);
+    r(8, hy + 3.5, 1, 1, C.pink);
+    ctx.restore();
+  }
+
+  drawPetNose(hy, f.nose);
+  drawPetMouth(hy, mouth);
+}
+const EXPRESSION_PRESETS = [
+  { id: 'joy', name: '开心大笑', note: '阶梯拱眼 · 小粉鼻 · 张嘴笑', eye: 'happy', brow: 'none', mouth: 'grin', nose: 'pink', cheek: 0.92, ears: { relax: 0.1, perk: 0.46 } },
+  { id: 'cozy', name: '舒服眯眼', note: '闭眼横块 · 小粉鼻 · 猫嘴', eye: 'content', brow: 'none', mouth: 'w', nose: 'pink', cheek: 0.84, ears: { relax: 0.3, perk: 0.08 } },
+  { id: 'calm', name: '平静', note: '原版方眼 · 小棕鼻 · 无默认嘴', eye: 'normal', brow: 'none', mouth: 'none', cheek: 1, ears: { relax: 0, perk: 0 } },
+  { id: 'curious', name: '好奇侧看', note: '歪头 · 单耳抬起 · 小方嘴', eye: 'look', gazeX: 0.12, gazeY: -0.06, brow: 'none', mouth: 'o', cheek: 0.34, headRot: -0.035, ears: { relax: 0, perk: 0.2, liftL: 0.14, liftR: 0.56 } },
+  { id: 'neutral', name: '一般 / 半眯', note: '窄方眼 · 小棕鼻 · 不收嘴', eye: 'half', brow: 'none', mouth: 'none', cheek: 0.48, ears: { relax: 0.2, perk: 0.04 } },
+  { id: 'cold', name: '高冷不爽', note: '飞机耳 · 错格眼缝 · 小横嘴', eye: 'annoyed', gazeX: -0.12, gazeY: 0.03, brow: 'none', mouth: 'flat', cheek: 0.2, headRot: 0.04, ears: { relax: 0.56, perk: -0.12, flat: 0.68 } },
+  { id: 'alert', name: '惊讶戒备', note: '竖方眼 · 小方嘴 · 双耳竖起', eye: 'wide', brow: 'none', mouth: 'o', cheek: 0.3, headRot: -0.012, ears: { relax: 0, perk: 0.78 } },
+  { id: 'worry', name: '委屈紧张', note: '低耳 · 锯齿嘴 · 眼神下垂', eye: 'worried', gazeX: -0.06, gazeY: 0.06, brow: 'none', mouth: 'worry', cheek: 0.42, ears: { relax: 0.5, perk: -0.16, foldR: 0.3 } },
+];
+function drawExpressionPortrait(targetCtx, id, options) {
+  const o = options || {};
+  const preset = EXPRESSION_PRESETS.find((item) => item.id === id) || EXPRESSION_PRESETS[0];
+  const prevCtx = ctx;
+  ctx = targetCtx;
+  try {
+    const cw = targetCtx.canvas.width;
+    const ch = targetCtx.canvas.height;
+    targetCtx.clearRect(0, 0, cw, ch);
+    targetCtx.save();
+    targetCtx.translate(o.x === undefined ? cw * 0.5 : o.x, o.y === undefined ? ch * 0.61 : o.y);
+    targetCtx.scale(o.scale || 17, o.scale || 17);
+    // 以原版头部中心定位；不再给头像补独立地面阴影，避免卡片里出现悬空细线。
+    targetCtx.translate(-5, 6.4);
+
+    targetCtx.save();
+    targetCtx.translate(5, -6.5);
+    targetCtx.rotate(preset.headRot || 0);
+    targetCtx.translate(-5, 6.5);
+
+    r(1, -10, 8, 7, C.body);
+    r(3, -11, 3, 1, C.stripe);
+    drawEars(-10, false, preset.ears && preset.ears.relax || 0, preset.ears && preset.ears.perk || 0, preset.ears || {});
+    drawPetFace(-10, preset, { size: 1 });
+    targetCtx.restore();
+    targetCtx.restore();
+  } finally {
+    ctx = prevCtx;
+  }
+}
+
+window.__fishcatExpressionApi = {
+  presets: EXPRESSION_PRESETS,
+  draw: drawExpressionPortrait,
+};
+
+// P4 冷场反应：短时间线姿势参数（躲头/挡下巴/炸毛/护肚皮/缩爪/抽爪/甩尾/慢舔）
+function triggerMoodFx(kind, dur) {
+  cat.moodFx = { kind: kind, startAt: performance.now(), dur: dur || 1200 };
+}
+function applyMoodFx(v, now) {
+  const fx = cat.moodFx;
+  if (!fx || !fx.kind) return;
+  const p = (now - fx.startAt) / fx.dur;
+  if (p >= 1 || p < 0) return;
+  const e = p < 0.16 ? p / 0.16 : 1 - wpEaseOut((p - 0.16) / 0.84);
+  const strokeSign = petFx.strokeDir || 1;
+  switch (fx.kind) {
+    case 'headDodge':
+      v.bodyX += -0.3 * e * strokeSign;
+      v.headX += -0.95 * e * strokeSign;
+      v.headRot += -0.09 * e * strokeSign;
+      v.headY += 0.12 * e;
+      v.earPerk = Math.max(v.earPerk, 0.5 * e);
+      v.eyeMode = 'wide';
+      break;
+    case 'chinBlock':
+      v.headY += 0.55 * e;
+      v.headRot += 0.06 * e;
+      v.blockK = e;
+      v.earPerk = Math.max(v.earPerk, 0.5 * e);
+      v.eyeMode = 'wide';
+      break;
+    case 'puff':
+      v.bodyX += Math.sin(now / 26) * 0.45 * e;
+      v.puffK = e;
+      v.earPerk = Math.max(v.earPerk, 0.55 * e);
+      v.tailAmp += 1.6 * e;
+      v.tailSpeed += 1.2 * e;
+      v.eyeMode = 'wide';
+      break;
+    case 'bellyGuard':
+      v.bodyY += 0.5 * e;
+      v.headY += 0.85 * e;
+      v.headRot += 0.1 * e;
+      v.guardK = e;
+      v.pawLift = 0;
+      v.earRelax = Math.max(v.earRelax, 0.4 * e);
+      v.eyeMode = 'closed';
+      break;
+    case 'pawHalf':
+      v.pawLift *= 1 - 0.5 * e;
+      v.eyeMode = 'wide';
+      break;
+    case 'pawPull':
+      v.pawLift *= Math.max(0, 1 - e * 1.8);
+      v.bodyX += -0.5 * e * strokeSign;
+      v.headY += 0.25 * e;
+      v.earPerk = Math.max(v.earPerk, 0.4 * e);
+      v.eyeMode = 'wide';
+      break;
+    case 'tailFlick':
+      v.tailAmp += 2.2 * e;
+      v.tailSpeed += 1.8 * e;
+      break;
+    case 'slowLick':
+      v.headY += 0.85 * e * (0.7 + 0.3 * Math.sin(now / 210));
+      v.lickK = e;
+      v.eyeMode = 'closed';
+      break;
   }
 }
 
@@ -1466,6 +1822,7 @@ function getPetVisual(now, sitting) {
     gazeY: Math.max(-0.2, Math.min(0.25, (localMouse.y + 12) * 0.035)),
     earRelax: 0, earPerk: overCatNow && !petting && sitting ? 0.18 : 0,
     tailAmp: 0, tailSpeed: 0, tailLift: 0, pawLift: 0, pawX: 0,
+    blockK: 0, guardK: 0, puffK: 0, lickK: 0,
   };
 
   if (sitting && active && petFx.contactAt > now) {
@@ -1475,7 +1832,10 @@ function getPetVisual(now, sitting) {
     return v;
   }
 
-  if (!zone || strength < 0.01) return v;
+  if (!zone || strength < 0.01) {
+    applyMoodFx(v, now);
+    return v;
+  }
   const pulse = Math.sin(now / 125);
   const stroke = petFx.strokeDir || Math.sin(now / 340);
   if (zone === 'head') {
@@ -1533,6 +1893,7 @@ function getPetVisual(now, sitting) {
     v.tailSpeed = -0.2 * strength;
     v.pawLift = 0.65 * strength;
   }
+  applyMoodFx(v, now);
   return v;
 }
 
@@ -2022,7 +2383,459 @@ function drawWandPlay(now) {
   ctx.restore();
 }
 
+// ===== 触摸特写场景（P4）：推近镜头看部位，复用逗猫棒时间线模式 =====
+const touchScene = { active: false, zone: '', tier: 'neutral', startAt: 0, dur: 0 };
+const TOUCH_SCENE_MS = { paw: 5400, head: 6200 };
+const TOUCH_SCENE_SAY = {
+  paw: {
+    sweet: ['软软的肉垫…轻一点戳喵', '豆豆！好多豆豆', '再碰一下下嘛'],
+    neutral: ['就…就戳一下下', '轻一点，爪爪还在', '嗯…可以'],
+    cold: ['爪爪不是随便碰的', '就一下，别得寸进尺', '哼，收走了'],
+  },
+  head: {
+    sweet: ['蹭蹭…头顶最舒服', '再摸一会儿嘛', '手心好暖…呼噜'],
+    neutral: ['嗯…轻一点', '可以摸，但别太久', '就…这样吧'],
+    cold: ['停。今天不摸头', '不要按我的耳朵', '说了不行，哼'],
+  },
+};
+
+function startTouchScene(zone, options) {
+  if (feedPhase) { say('先让我把饭吃完嘛', 1500); return; }
+  if (wandPlay.active) { say('先等我把这根抓住嘛', 1200); return; }
+  if (!TOUCH_SCENE_MS[zone]) return;
+  const o = options || {};
+  // 先锁定本次互动的表情档位，避免 noteFunInteraction 抬心情后动画和台词串档。
+  const tier = o.tier === 'sweet' || o.tier === 'neutral' || o.tier === 'cold'
+    ? o.tier
+    : moodTier();
+  manualSleep = false;
+  petting = false; moving = false; dragStart = null; petLastPoint = null;
+  petFx.active = false; petFx.demo = false;
+  cat.target = null;
+  touchScene.active = true;
+  touchScene.zone = zone;
+  touchScene.tier = tier;
+  touchScene.startAt = performance.now();
+  touchScene.dur = TOUCH_SCENE_MS[zone];
+  cat.reactKind = '';
+  cat.happy = 1200;
+  const lines = TOUCH_SCENE_SAY[zone] || TOUCH_SCENE_SAY.head;
+  say(pick(lines[tier] || lines.neutral), tier === 'cold' ? 2200 : 1800);
+  noteFunInteraction(3.2, 0.3);
+}
+
+function getHeadTouchFrame(t, D) {
+  const fr = {
+    alpha: 1, partScale: 1, press: 0, spring: 0, strokeX: 0, done: false,
+    handDX: 0, handDY: 0, handRot: 0, handAlpha: 1, handScale: 1,
+    headDX: 0, headDY: 0, headRot: 0,
+    earRelax: 0, earLift: 0, earFlat: 0, earFoldL: 0, earFoldR: 0,
+    earTwitchL: 0, earTwitchR: 0,
+    eyeMode: 'look', gazeX: 0, gazeY: 0, mouth: 'neutral',
+    cheeks: 0, angry: 0, heartRate: 0,
+  };
+  if (t >= D) { fr.done = true; fr.alpha = 0; return fr; }
+  const fadeOut = wpEaseInOut(wpSeg(t, D - 0.5, D));
+  fr.alpha = Math.max(0, Math.min(wpEaseOut(wpSeg(t, 0, 0.2)), 1 - fadeOut));
+  fr.partScale = 0.91 + 0.09 * wpEaseOut(wpSeg(t, 0, 0.62)) - 0.06 * fadeOut;
+  const tier = touchScene.tier;
+
+  if (tier === 'sweet') {
+    if (t < 0.9) {
+      const p = wpEaseOut(wpSeg(t, 0, 0.9));
+      fr.handDX = (1 - p) * 150;
+      fr.handDY = -(1 - p) * 72;
+      fr.handAlpha = wpSeg(t, 0.02, 0.2);
+      fr.eyeMode = p < 0.42 ? 'look' : 'squint';
+      fr.gazeX = 0.22; fr.gazeY = -0.03;
+      fr.earLift = 0.14 * p;
+      fr.headDX = 3 * p;
+      fr.mouth = p < 0.45 ? 'neutral' : 'happy';
+    } else if (t < 2.35) {
+      const it = t - 0.9;
+      const wave = Math.sin(it * 2.75);
+      fr.strokeX = wave * 0.82;
+      fr.press = 0.38 + Math.abs(Math.cos(it * 2.75)) * 0.44;
+      fr.headDX = 3.5;
+      fr.eyeMode = 'content';
+      fr.earRelax = 0.34;
+      fr.mouth = 'happy';
+      fr.cheeks = 0.85;
+      fr.heartRate = 0.025;
+    } else if (t < 3.55) {
+      const q = wpSeg(t, 2.35, 3.55);
+      const nuzzle = Math.sin(q * Math.PI);
+      fr.strokeX = Math.sin(q * Math.PI * 1.45) * 0.42;
+      fr.press = 0.52;
+      fr.headDX = 12 * nuzzle;
+      fr.headRot = 0.026 * nuzzle;
+      fr.handDX = -5 * nuzzle;
+      fr.eyeMode = 'content';
+      fr.earRelax = 0.38;
+      fr.mouth = 'happy';
+      fr.cheeks = 0.9;
+      fr.heartRate = 0.03 + nuzzle * 0.035;
+    } else if (t < 5.0) {
+      const it = t - 3.55;
+      fr.strokeX = Math.sin(it * 2.65) * 0.76;
+      fr.press = 0.46 + Math.abs(Math.cos(it * 2.65)) * 0.34;
+      fr.headDX = 7;
+      fr.eyeMode = 'content';
+      fr.earRelax = 0.42;
+      fr.mouth = 'happy';
+      fr.cheeks = 0.8;
+      fr.heartRate = 0.022;
+    } else {
+      const q = wpEaseInOut(wpSeg(t, 5.0, D));
+      fr.handDX = 70 * q;
+      fr.handDY = -70 * q;
+      fr.handAlpha = 1 - q;
+      fr.headDX = 12 * (1 - q);
+      fr.press = 0.35 * (1 - q);
+      fr.eyeMode = q < 0.58 ? 'squint' : 'content';
+      fr.earRelax = 0.4 * (1 - q);
+      fr.mouth = q < 0.55 ? 'neutral' : 'happy';
+      fr.cheeks = 0.6 * (1 - q);
+    }
+  } else if (tier === 'neutral') {
+    if (t < 0.95) {
+      const p = wpEaseOut(wpSeg(t, 0, 0.95));
+      fr.handDX = (1 - p) * 150;
+      fr.handDY = -(1 - p) * 72;
+      fr.handAlpha = wpSeg(t, 0.02, 0.2);
+      fr.eyeMode = 'look';
+      fr.gazeX = 0.22; fr.gazeY = -0.02;
+      fr.earLift = 0.2 * p;
+      fr.mouth = 'neutral';
+    } else if (t < 4.65) {
+      const it = t - 0.95;
+      fr.strokeX = Math.sin(it * 2.35) * 0.72;
+      fr.press = 0.32 + Math.abs(Math.cos(it * 2.35)) * 0.34;
+      fr.headDX = 1.5 + Math.sin(it * 1.8) * 1.2;
+      fr.eyeMode = 'squint';
+      fr.gazeX = 0.04; fr.gazeY = 0.02;
+      fr.earRelax = 0.2;
+      fr.mouth = 'neutral';
+      fr.cheeks = 0.22;
+      // 只让右耳轻抖一下：表现“还行，但没那么投入”。
+      if (t > 2.35 && t < 3.18) {
+        fr.earTwitchR = Math.sin((t - 2.35) * 38) * 0.45;
+        fr.earFoldR = 0.12;
+      }
+    } else if (t < 5.55) {
+      const q = wpEaseInOut(wpSeg(t, 4.65, 5.55));
+      fr.handDX = 70 * q;
+      fr.handDY = -62 * q;
+      fr.handAlpha = 1 - q;
+      fr.press = 0.45 * (1 - q);
+      fr.eyeMode = q < 0.55 ? 'squint' : 'look';
+      fr.gazeX = 0.08; fr.gazeY = -0.08;
+      fr.earRelax = 0.22 * (1 - q);
+      fr.earFoldR = 0.1 * (1 - q);
+      fr.mouth = 'neutral';
+    } else {
+      const q = wpEaseInOut(wpSeg(t, 5.55, D));
+      fr.eyeMode = 'look';
+      fr.gazeX = 0.1; fr.gazeY = -0.05;
+      fr.earRelax = 0.12 * (1 - q);
+      fr.mouth = 'neutral';
+      fr.cheeks = 0.1 * (1 - q);
+    }
+  } else {
+    // 高冷档：先立耳看手，接触瞬间压耳，再摊成飞机耳并侧头躲开。
+    fr.handScale = 0.88;
+    if (t < 0.72) {
+      const p = wpEaseOut(wpSeg(t, 0, 0.72));
+      fr.handDX = (1 - p) * 150;
+      fr.handDY = -(1 - p) * 72;
+      fr.handAlpha = wpSeg(t, 0.02, 0.2);
+      fr.eyeMode = p < 0.42 ? 'look' : 'wide';
+      fr.gazeX = 0.23; fr.gazeY = -0.02;
+      fr.earLift = 0.62 * p;
+      fr.headDX = -5 * p;
+      fr.mouth = p < 0.45 ? 'neutral' : 'worried';
+    } else if (t < 1.25) {
+      const q = wpEaseOut(wpSeg(t, 0.72, 1.0));
+      fr.press = 0.58 * q;
+      fr.headDX = -8 - 8 * q;
+      fr.headDY = 2 * q;
+      fr.headRot = -0.025 * q;
+      fr.eyeMode = q < 0.5 ? 'wide' : 'annoyed';
+      fr.earRelax = 0.78 * q;
+      fr.earLift = 0.08 * (1 - q);
+      fr.mouth = 'worried';
+      fr.angry = q * 0.45;
+    } else if (t < 2.05) {
+      const q = wpEaseOut(wpSeg(t, 1.25, 2.05));
+      fr.press = 0.55 * (1 - q);
+      fr.earFlat = q * 0.95;
+      fr.eyeMode = q < 0.62 ? 'wide' : 'annoyed';
+      fr.headDX = -16 - 22 * q;
+      fr.headDY = 2;
+      fr.headRot = -0.09 * q;
+      fr.handDX = 8 + 152 * q;
+      fr.handDY = -2 - 54 * q;
+      fr.handRot = 0.22 * q;
+      fr.gazeX = -0.18;
+      fr.mouth = 'frown';
+      fr.angry = 0.55 + q * 0.45;
+    } else if (t < 4.35) {
+      const wiggle = Math.sin((t - 2.05) * 4.7);
+      fr.earFlat = 0.95;
+      fr.eyeMode = 'annoyed';
+      fr.headDX = -43 + wiggle * 2.5;
+      fr.headDY = 2.5;
+      fr.headRot = -0.09 + wiggle * 0.007;
+      fr.handDX = 172 + (t - 2.05) * 14 + wiggle * 6;
+      fr.handDY = -84 + Math.cos((t - 2.05) * 4.7) * 4;
+      fr.handRot = 0.1;
+      fr.gazeX = -0.24; fr.gazeY = 0.04;
+      fr.mouth = 'frown';
+      fr.angry = 1;
+      if (t > 3.1) fr.earTwitchR = Math.sin((t - 3.1) * 34) * 0.16;
+    } else if (t < 5.45) {
+      const q = wpEaseInOut(wpSeg(t, 4.35, 5.45));
+      fr.earFlat = 0.92 - 0.42 * q;
+      fr.eyeMode = q < 0.52 ? 'annoyed' : 'look';
+      fr.gazeX = -0.2; fr.gazeY = 0.02;
+      fr.headDX = -28 * (1 - q * 0.3);
+      fr.headDY = 2.5 * (1 - q);
+      fr.headRot = -0.075 * (1 - q);
+      fr.handDX = 185 + 55 * q;
+      fr.handDY = -82 - 35 * q;
+      fr.handAlpha = 1 - q;
+      fr.mouth = q < 0.68 ? 'frown' : 'neutral';
+      fr.angry = 1 - q;
+    } else {
+      const q = wpEaseInOut(wpSeg(t, 5.45, D));
+      fr.earFlat = 0.35 * (1 - q);
+      fr.eyeMode = 'look';
+      fr.gazeX = -0.17; fr.gazeY = -0.02;
+      fr.headDX = -22 * (1 - q);
+      fr.headDY = 1.2 * (1 - q);
+      fr.headRot = -0.025 * (1 - q);
+      fr.handDX = 130;
+      fr.handDY = -68;
+      fr.handAlpha = 0;
+      fr.mouth = 'neutral';
+      fr.angry = 0;
+    }
+  }
+  if (!fr.brow) {
+    fr.brow = fr.eyeMode === 'annoyed' ? 'angry'
+      : fr.eyeMode === 'wide' ? 'worried'
+        : fr.eyeMode === 'look' ? 'curious'
+          : fr.eyeMode === 'content' || fr.eyeMode === 'squint' ? 'soft'
+            : 'none';
+  }
+  return fr;
+}
+
+function getTouchSceneFrame(now) {
+  const t = (now - touchScene.startAt) / 1000;
+  const D = touchScene.dur / 1000;
+  if (touchScene.zone === 'head') return getHeadTouchFrame(t, D);
+
+  const fr = { alpha: 1, partScale: 1, press: 0, spring: 0, strokeX: 0, handRise: 0, done: false };
+  if (t < 0.7) {
+    const p = wpEaseOut(t / 0.7);
+    fr.alpha = p;
+    fr.partScale = 0.9 + 0.1 * p;
+    fr.handRise = (1 - p) * 110;
+  } else if (t < D - 0.8) {
+    const it = t - 0.7;
+    // 戳肉垫：约 1.05s 一次，按下-压扁-回弹
+    const p = (it % 1.05) / 1.05;
+    fr.press = p < 0.16 ? wpEaseOut(p / 0.16)
+      : p < 0.32 ? 1
+      : Math.max(0, 1 - wpEaseOut((p - 0.32) / 0.52));
+    fr.spring = (p >= 0.32 && p < 0.88)
+      ? Math.sin((p - 0.32) * 26) * 0.5 * (1 - (p - 0.32) / 0.56) : 0;
+  } else if (t < D) {
+    const p = wpEaseInOut((t - (D - 0.8)) / 0.8);
+    fr.alpha = 1 - p;
+    fr.partScale = 1 - 0.1 * p;
+    fr.handRise = p * 110;
+  } else fr.done = true;
+  return fr;
+}
+
+function drawTouchScene(now) {
+  const fr = getTouchSceneFrame(now);
+  if (fr.done) { touchScene.active = false; return; }
+  ctx.save();
+  ctx.globalAlpha = fr.alpha;
+  if (touchScene.zone === 'paw') drawPawCloseup(now, fr);
+  else drawHeadCloseup(now, fr);
+  ctx.restore();
+}
+
+// 爪垫特写：软萌爪印造型（大肉垫 + 四颗悬浮趾豆）+ 戳手指从画面下方顶肉垫
+const FINGER_UP_TIP = { x: 505.5, y: 28.7 }; // 指尖在翻转素材里的锚点
+function shadeHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgb(' + Math.round(((n >> 16) & 255) * f) + ',' + Math.round(((n >> 8) & 255) * f) + ',' + Math.round((n & 255) * f) + ')';
+}
+function mixHex(a, b, t) {
+  const na = parseInt(a.slice(1), 16), nb = parseInt(b.slice(1), 16);
+  return 'rgb('
+    + Math.round(((na >> 16) & 255) * (1 - t) + ((nb >> 16) & 255) * t) + ','
+    + Math.round(((na >> 8) & 255) * (1 - t) + ((nb >> 8) & 255) * t) + ','
+    + Math.round((na & 255) * (1 - t) + (nb & 255) * t) + ')';
+}
+function drawPawCloseup(now, fr) {
+  const u = S * sizeScale;
+  const p = u;
+  const cx = W * 0.5, cy = H * 0.44;
+  const padScaleY = 1 - fr.press * 0.14 + fr.spring * 0.1;
+  const beanSpread = 1 + fr.press * 0.06;
+  ctx.fillStyle = 'rgba(0,0,0,.14)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 24 * p, 22 * p, 5.5 * p, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(fr.partScale * p, fr.partScale * p * (1 - fr.press * 0.03));
+  // 颜色跟随当前皮肤色的肉垫色
+  const padDark = mixHex(C.pink, '#c94f74', 0.45);
+  const padLight = mixHex(C.pink, '#ffffff', 0.6);
+  // 圆形像素填充：一行一格、宽度按半格取整，圆润不方正
+  function pxCircle(cx0, cy0, rad, color) {
+    for (let y = Math.ceil(-rad); y < rad; y += 1) {
+      const half = Math.sqrt(Math.max(0, rad * rad - (y + 0.5) * (y + 0.5)));
+      const w = Math.max(0.5, Math.round(half * 4) / 2); // 圆的整宽 = 2*half，再按半格取整
+      r(cx0 - w / 2, cy0 + y, w, 1, color);
+    }
+  }
+  // —— 四颗趾豆：中间高两边低，深色描边 + 高光 ——
+  const beans = [[-11.2, -4.6], [-5.1, -11], [5.1, -11], [11.2, -4.6]];
+  for (const [bx0, by] of beans) {
+    const bx = bx0 + (bx0 < 0 ? -1 : 1) * (beanSpread - 1) * 3;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(0.92, 1);
+    pxCircle(0, 0, 4.5, padDark);
+    pxCircle(0, 0, 3.6, C.pink);
+    r(-2.2, -2.4, 1.8, 1.6, padLight);
+    ctx.restore();
+  }
+  // —— 大肉垫：圆形，压下压扁、松开 Q 弹 ——
+  ctx.save();
+  ctx.translate(0, 8);
+  ctx.scale(1 + (1 - padScaleY) * 0.45, padScaleY);
+  pxCircle(0, 0, 12, padDark);
+  pxCircle(0, 0, 11, C.pink);
+  // 底部沿弧线压一圈暗色
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-12, 4, 24, 9);
+  ctx.clip();
+  pxCircle(0, 1.5, 10.2, shadeHex(C.pink, 0.9));
+  ctx.restore();
+  r(-8, -6, 4, 3, padLight);      // 左上高光
+  r(-9.5, -2, 2, 4.5, padLight);  // 侧边高光
+  ctx.restore();
+  ctx.restore();
+  // 戳手指：翻转素材，指尖锚点 (505.5, 28.7)，从下往上顶
+  if (PIXEL_HAND.finger && PIXEL_HAND.finger.ready) {
+    const fs = 0.5 * (sizeScale || 1);
+    const img = PIXEL_HAND.finger.img;
+    const dw = img.naturalWidth * fs, dh = img.naturalHeight * fs;
+    const tipX = cx - 4 * u + Math.sin(now / 620) * 2 * u;
+    const tipY = cy + 14 * p + 30 - fr.press * 24 + fr.handRise + Math.sin(now / 200) * 2;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, tipX - FINGER_UP_TIP.x * fs, tipY - FINGER_UP_TIP.y * fs, dw, dh);
+    ctx.imageSmoothingEnabled = true;
+  }
+  if (fr.press > 0.96 && Math.random() < 0.3) spawnParticle(cx + (Math.random() * 40 - 20), cy - 40 * u, '♥');
+}
+
+// 摸头特写：头部绘制放大 3.4 倍，表情由三档触摸时间线共同驱动。
+function drawHeadCloseup(now, fr) {
+  const u = S * sizeScale;
+  const k = u * 3.4 * (fr.partScale || 1);
+  const cx = W * 0.5, cy = H * 0.46;
+  const sx = fr.strokeX || 0;
+  const press = fr.press || 0;
+  const headScreenX = cx + (fr.headDX || 0) * sizeScale;
+  const headScreenY = cy + (fr.headDY || 0) * sizeScale;
+
+  // 躲手时画一点速度线，让“侧头躲开”不只靠位置变化来表达。
+  if ((fr.earFlat || 0) > 0.55 && (fr.headDX || 0) < -12) {
+    ctx.save();
+    ctx.globalAlpha *= 0.38;
+    for (let i = 0; i < 3; i++) {
+      r(headScreenX - 118 * sizeScale - i * 13 * sizeScale,
+        headScreenY - 30 * sizeScale + i * 21 * sizeScale,
+        18 * sizeScale, 2 * sizeScale, C.stripe);
+    }
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(headScreenX + sx * 2.5 * u, headScreenY + press * 1.4 * u);
+  ctx.rotate(fr.headRot || 0);
+  ctx.scale(k, k * (1 - press * 0.05));
+  ctx.translate(-5, 6.5);
+  const hy = -10;
+
+  r(1, hy, 8, 7, C.body);
+  r(3, hy - 1, 3, 1, C.stripe);
+  drawEars(hy, false, fr.earRelax || 0, fr.earLift || 0, {
+    flat: fr.earFlat || 0,
+    foldL: fr.earFoldL || 0,
+    foldR: fr.earFoldR || 0,
+    twitchL: fr.earTwitchL || 0,
+    twitchR: fr.earTwitchR || 0,
+  });
+  drawPetFace(hy, {
+    eye: fr.eyeMode || 'look',
+    gazeX: fr.gazeX || 0,
+    gazeY: fr.gazeY || 0,
+    brow: fr.brow || undefined,
+    mouth: fr.mouth || 'neutral',
+    cheek: fr.cheeks || 0,
+  });
+
+  const anger = Math.max(0, Math.min(1, fr.angry || 0));
+  if (anger > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= anger * (0.78 + Math.sin(now / 100) * 0.12);
+    r(9.5, hy - 2.45, 0.36, 1.55, '#d95454');
+    r(8.33, hy - 1.42, 1.7, 0.36, '#d95454');
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 手掌掌心锚点 (337, 185) 压在头顶，跟撸动方向和猫的躲闪一起移动。
+  const handAlpha = typeof fr.handAlpha === 'number' ? Math.max(0, Math.min(1, fr.handAlpha)) : 1;
+  if (PIXEL_HAND.ready && handAlpha > 0.01) {
+    const fs = 0.35 * (sizeScale || 1) * (fr.handScale || 1);
+    const img = PIXEL_HAND.img;
+    const dw = img.naturalWidth * fs, dh = img.naturalHeight * fs;
+    const hx = cx + sx * 30 * (sizeScale || 1) + (fr.handDX || 0) * sizeScale;
+    const palmY = cy - 3.5 * k + press * 7 * (sizeScale || 1) + (fr.handDY || 0) * sizeScale;
+    ctx.save();
+    ctx.globalAlpha *= handAlpha;
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(hx, palmY);
+    ctx.rotate(sx * 0.06 + (fr.handRot || 0));
+    ctx.drawImage(img, -337 * fs, -185 * fs, dw, dh);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = true;
+  }
+
+  if ((fr.heartRate || 0) > 0 && Math.random() < fr.heartRate) {
+    spawnParticle(
+      cx + (fr.headDX || 0) * sizeScale + sx * 26,
+      cy - 78 * sizeScale,
+      Math.random() < 0.72 ? '♥' : '✨'
+    );
+  }
+}
+
 function drawCat(now) {
+  if (touchScene.active) { drawTouchScene(now); return; }
   const t = now / 1000;
   const sc = S * sizeScale;
   const sittingPose = cat.pose === 'sit' || cat.pose === 'peek';
@@ -2138,6 +2951,13 @@ function drawCat(now) {
     r(-6, -8, 12, 7 + breath, C.body);
     r(-6, -8, 4, 1, C.light);
     r(-5, -1, 3, 2, C.stripe); r(1, -1, 3, 2, C.stripe);
+    if ((pv.puffK || 0) > 0.05) {
+      // 炸毛：背脊立起一排炸开的毛刺 + 高频抖动（bodyX 已在 fx 里）
+      for (let i = 0; i < 4; i++) {
+        const s = (1.2 + (i % 2) * 0.7) * pv.puffK;
+        r(-5.4 + i * 2.7, -9.2 - s, 1.5, s + 1, C.stripe);
+      }
+    }
     const hy = -14 + typingBob;
     const whining = now2() < whineUntil;
     const backTurned = now2() < turnedUntil;
@@ -2150,6 +2970,21 @@ function drawCat(now) {
         if (pv.zone === 'belly') r(-4.3, -1 - pv.pawLift * 0.65, 2.2, 2, C.body);
       } else {
         r(2, -1, 2.5, 2, C.body);
+      }
+      if ((pv.blockK || 0) > 0.05) {
+        // 挡下巴：前爪举到下巴前
+        r(6.2, -2.9 - 4.2 * pv.blockK, 2.4, 2.2, C.body);
+        r(6.95, -2.55 - 4.2 * pv.blockK, 0.9, 0.9, C.pink);
+      }
+      if ((pv.guardK || 0) > 0.05) {
+        // 护肚皮：两只前爪收拢按在肚皮上
+        r(-4.5, -1.3 - 0.7 * pv.guardK, 2.3, 2, C.body);
+        r(1.3, -1.3 - 0.7 * pv.guardK, 2.3, 2, C.body);
+      }
+      if ((pv.lickK || 0) > 0.05) {
+        // 慢舔爪：爪子举到嘴边，头低下来（headY 在 fx 里）
+        r(5.8, -6.6, 2.2, 2, C.body);
+        r(6.4, -6.9, 1.1, 0.9, C.pink);
       }
       if (reactActive && cat.reactKind === 'highfive') {
         r(8, -17, 2.5, 7, C.body);
@@ -2171,11 +3006,9 @@ function drawCat(now) {
     if (!backTurned) {
       const eyeMode = pv.eyeMode !== 'normal' ? pv.eyeMode : (cat.happy > 0 ? 'content' : (blink ? 'blink' : 'normal'));
       drawPetEyes(hy, eyeMode, pv.gazeX, pv.gazeY);
-      if (pv.eyeMode === 'closed' || pv.eyeMode === 'content' || cat.happy > 0) {
-        r(4.5, hy + 4, 1.5, 1, C.pink);
-      } else {
-        r(4.5, hy + 4, 1.2, 0.8, C.eye);
-      }
+      const relaxedFace = pv.eyeMode === 'closed' || pv.eyeMode === 'content' || cat.happy > 0;
+      drawPetNose(hy, relaxedFace ? 'pink' : 'dark');
+      if (relaxedFace) drawPetMouth(hy, 'w');
       r(0.8, hy + 3.5, 1, 1, C.pink); r(8, hy + 3.5, 1, 1, C.pink);
       if (bondLevel() >= 4 && curMode === 'typing' && Math.floor(t * 6) % 2 === 0) r(2, -3, 2.5, 2, C.stripe);
     } else {
@@ -2232,10 +3065,10 @@ const PIXEL_HAND = {
   mirror: new Image(),
   ready: false,
   failed: false,
-  scale: 0.0648,
-  anchorX: 900,
-  anchorY: 610,
-  mirrorAnchorX: 635,
+  scale: 0.0933,
+  anchorX: 337,
+  anchorY: 185,
+  mirrorAnchorX: 175,
   // 单张开手在运行时完成按压/回弹，不再依赖抓握或按压姿态图片。
   press: 0,
   sway: 0,
@@ -2255,8 +3088,11 @@ PIXEL_HAND.img.onerror = () => {
   refreshPixelHandReady();
 };
 PIXEL_HAND.mirror.onerror = PIXEL_HAND.img.onerror;
-PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261209-approved1';
-PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261209-approved1';
+PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261211-hand2';
+PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261211-hand2';
+PIXEL_HAND.finger = { img: new Image(), ready: false };
+PIXEL_HAND.finger.img.onload = () => { PIXEL_HAND.finger.ready = true; };
+PIXEL_HAND.finger.img.src = 'assets/pixel-hand-finger-up.png?v=20261211-finger2';
 
 function drawPixelHand(now) {
   const demo = petFx.active && petFx.demo;
@@ -2505,7 +3341,9 @@ function finishMeal(now) {
       say('（叼来一只袜子）送你的！别嫌弃', 3200);
       spawnParticle(cat.x, cat.y - 130, '✧');
     } else {
-      say(weightedLine(T.eatDone).line);
+      const reply = weightedLine(T.eatDone);
+      say(reply.line);
+      if (reply.tier === 'cold') triggerMoodFx('slowLick', 2000);
     }
   }
   saveNow();
@@ -2550,6 +3388,8 @@ function update(now) {
   cat.poseT += dt; cat.bubbleT -= dt;
   if (cat.happy > 0) cat.happy -= dt;
   if (cat.dodgeT > 0) { cat.dodgeT -= dt; if (cat.dodgeT <= 0) setPose('sit'); }
+  if (cat.moodFx.kind && now - cat.moodFx.startAt >= cat.moodFx.dur) cat.moodFx = { kind: '', startAt: 0, dur: 0 };
+  if (touchScene.active && now - touchScene.startAt >= touchScene.dur) touchScene.active = false;
   if (cat.reactEnd && now >= cat.reactEnd) {
     cat.reactKind = '';
     cat.reactStart = 0;
@@ -2806,5 +3646,3 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-
-
