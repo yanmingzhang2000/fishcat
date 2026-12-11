@@ -45,7 +45,7 @@ async function main() {
     onboarding: onboardingEl ? onboardingEl.style.display : null,
     stats: {hunger: stats.hunger, mood: stats.mood},
     tauri: !!window.__TAURI__,
-    actionLabels: CAT_MENU_PAGES.map(p => p.map(x => x.label)),
+    actionLabels: CAT_MENU_ACTIONS.map(x => x.label),
     errors: window.__qaErrors || []
   }))()`);
   console.log(JSON.stringify(state, null, 2));

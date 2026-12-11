@@ -67,9 +67,23 @@ async function main() {
 
   const initial = await evaluate(`(() => {
     const a = catZoneAnchor('head');
-    return { anchor: a, zone: catPetZone(a.x, a.y), viewport: [innerWidth, innerHeight], cat: { x: cat.x, y: cat.y, pose: cat.pose }, menuDisplay: catMenu.style.display, clickThroughEnabled, overCatNow };
+    return {
+      anchor: a,
+      zone: catPetZone(a.x, a.y),
+      petMapping: PET_FEEDBACK_BY_ZONE,
+      menuActions: CAT_MENU_ACTIONS.map(x => ({ id: x.id, label: x.label })),
+      viewport: [innerWidth, innerHeight],
+      cat: { x: cat.x, y: cat.y, pose: cat.pose },
+      menuDisplay: catMenu.style.display,
+      clickThroughEnabled,
+      overCatNow
+    };
   })()`);
   if (!initial.zone) throw new Error('No head hit point found');
+  const expectedPetMapping = { head: 'head', chin: 'chin', back: 'brush', belly: 'belly', paw: 'paw' };
+  if (JSON.stringify(initial.petMapping) !== JSON.stringify(expectedPetMapping)) {
+    throw new Error('Pet zone mapping validation failed: ' + JSON.stringify(initial.petMapping));
+  }
 
   await mouse('mouseMoved', initial.anchor.x, initial.anchor.y, { button: 'none', buttons: 0 });
   await sleep(180);
@@ -79,36 +93,33 @@ async function main() {
   await sleep(300);
   const menu = await evaluate(`(() => {
     const r = catMenu.getBoundingClientRect();
-    const items = [...catMenu.querySelectorAll('button')].map(b => ({ action: b.dataset.action || null, page: b.dataset.page || null, text: b.textContent.trim() }));
+    const items = [...catMenu.querySelectorAll('button')].map(b => ({
+      action: b.dataset.action || null,
+      page: b.dataset.page || null,
+      text: b.textContent.trim()
+    }));
     return {
       display: catMenu.style.display,
       visibility: catMenu.style.visibility,
-      page: catActionPage,
+      title: catMenu.querySelector('.cm-head b')?.textContent || '',
+      count: catMenu.querySelector('.cm-count')?.textContent || '',
       rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
       insideViewport: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
       actions: items,
+      actionIds: items.filter(x => x.action && x.action !== 'hide').map(x => x.action),
+      hasPager: !!catMenu.querySelector('[data-page]'),
+      petZone: catMenuPetZone,
       clickThroughEnabled,
       uiPinned,
       overCatNow
     };
   })()`);
-  await capture('menu-page1.png');
-  if (menu.display !== 'block' || !menu.insideViewport || !menu.actions.some(x => x.action === 'wand')) {
-    throw new Error('Menu page 1 validation failed: ' + JSON.stringify(menu));
-  }
-
-  const nextCenter = await evaluate(`(() => { const r = catMenu.querySelector('[data-page="1"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-  await click(nextCenter.x, nextCenter.y, 'left');
-  await sleep(220);
-  const page2 = await evaluate(`(() => ({
-    page: catActionPage,
-    display: catMenu.style.display,
-    actions: [...catMenu.querySelectorAll('button')].map(b => ({ action: b.dataset.action || null, page: b.dataset.page || null, text: b.textContent.trim() })),
-    clickThroughEnabled
-  }))()`);
-  await capture('menu-page2.png');
-  if (page2.page !== 1 || !page2.actions.some(x => x.action === 'feed') || !page2.actions.some(x => x.page === '0')) {
-    throw new Error('Menu page 2 validation failed: ' + JSON.stringify(page2));
+  await capture('menu.png');
+  const expectedActions = ['pet', 'feed', 'wand', 'dance', 'sleep'];
+  if (menu.display !== 'block' || menu.visibility !== 'visible' || !menu.insideViewport ||
+      JSON.stringify(menu.actionIds) !== JSON.stringify(expectedActions) ||
+      menu.hasPager || menu.petZone !== initial.zone || menu.count !== '5 个动作') {
+    throw new Error('Single-page menu validation failed: ' + JSON.stringify(menu));
   }
 
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
@@ -126,7 +137,7 @@ async function main() {
   const blankState = await evaluate(`({ clickThroughEnabled, overCatNow, cursor: cv.style.cursor, zone: catPetZone(lastMouse.x, lastMouse.y) })`);
 
   const pageErrors = await evaluate(`window.__qaErrors || []`);
-  const result = { initial, onCat, menu, page2, closed, blank, blankState, runtimeErrors, pageErrors };
+  const result = { initial, onCat, menu, closed, blank, blankState, runtimeErrors, pageErrors };
   fs.writeFileSync(path.join(__dirname, 'menu-result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
   ws.close();

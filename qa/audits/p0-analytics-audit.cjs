@@ -82,7 +82,7 @@ function assertBase(event) {
   assert.equal(pageView[0].entry_source, 'xiaohongshu');
   assert.equal(pageView[0].utm_medium, 'social');
   assert.equal(pageView[0].device_class, 'desktop');
-  assert.equal(pageView[0].app_version, '0.2.0');
+  assert.equal(pageView[0].app_version, '0.2.4');
 
   await desktop.page.evaluate(() => {
     const nativeSetInterval = window.setInterval.bind(window);

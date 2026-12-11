@@ -1,20 +1,49 @@
 {
   "initial": {
     "anchor": {
-      "x": 497.18915649414566,
-      "y": 760.4219342582546
+      "x": 318.99656626780165,
+      "y": 285.0345972170451
     },
     "zone": "head",
+    "petMapping": {
+      "head": "head",
+      "chin": "chin",
+      "back": "brush",
+      "belly": "belly",
+      "paw": "paw"
+    },
+    "menuActions": [
+      {
+        "id": "pet",
+        "label": "摸摸"
+      },
+      {
+        "id": "feed",
+        "label": "投喂"
+      },
+      {
+        "id": "wand",
+        "label": "逗猫棒"
+      },
+      {
+        "id": "dance",
+        "label": "跳舞"
+      },
+      {
+        "id": "sleep",
+        "label": "睡觉"
+      }
+    ],
     "viewport": [
       3414,
       1067
     ],
     "cat": {
-      "x": 488.18915649414566,
-      "y": 825.6719342582546,
+      "x": 309.99656626780165,
+      "y": 350.2845972170451,
       "pose": "sit"
     },
-    "menuDisplay": "",
+    "menuDisplay": "none",
     "clickThroughEnabled": true,
     "overCatNow": false
   },
@@ -27,65 +56,32 @@
   "menu": {
     "display": "block",
     "visibility": "visible",
-    "page": 0,
+    "title": "撸一下",
+    "count": "5 个动作",
     "rect": {
-      "left": 507,
-      "top": 770,
-      "right": 773,
-      "bottom": 983.6666717529297,
+      "left": 328,
+      "top": 295,
+      "right": 594,
+      "bottom": 508.6666717529297,
       "width": 266,
       "height": 213.6666717529297
     },
     "insideViewport": true,
     "actions": [
       {
-        "action": "head",
+        "action": "pet",
         "page": null,
-        "text": "摸头"
+        "text": "摸摸"
       },
       {
-        "action": "chin",
+        "action": "feed",
         "page": null,
-        "text": "挠下巴"
-      },
-      {
-        "action": "brush",
-        "page": null,
-        "text": "顺毛"
-      },
-      {
-        "action": "paw",
-        "page": null,
-        "text": "捏爪爪"
+        "text": "投喂"
       },
       {
         "action": "wand",
         "page": null,
         "text": "逗猫棒"
-      },
-      {
-        "action": null,
-        "page": "1",
-        "text": "再玩会儿›"
-      },
-      {
-        "action": "hide",
-        "page": null,
-        "text": "躲起来"
-      }
-    ],
-    "clickThroughEnabled": false,
-    "uiPinned": true,
-    "overCatNow": true
-  },
-  "page2": {
-    "page": 1,
-    "display": "block",
-    "actions": [
-      {
-        "action": "feed",
-        "page": null,
-        "text": "投喂"
       },
       {
         "action": "dance",
@@ -98,32 +94,23 @@
         "text": "睡觉"
       },
       {
-        "action": "highfive",
-        "page": null,
-        "text": "击掌"
-      },
-      {
-        "action": "stretch",
-        "page": null,
-        "text": "伸懒腰"
-      },
-      {
-        "action": "spin",
-        "page": null,
-        "text": "转圈"
-      },
-      {
-        "action": null,
-        "page": "0",
-        "text": "‹返回"
-      },
-      {
         "action": "hide",
         "page": null,
         "text": "躲起来"
       }
     ],
-    "clickThroughEnabled": false
+    "actionIds": [
+      "pet",
+      "feed",
+      "wand",
+      "dance",
+      "sleep"
+    ],
+    "hasPager": false,
+    "petZone": "head",
+    "clickThroughEnabled": false,
+    "uiPinned": true,
+    "overCatNow": true
   },
   "closed": {
     "display": "none",

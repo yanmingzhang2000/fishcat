@@ -420,6 +420,9 @@ pub fn run() {
                                 }
                             }
                         }
+                        "quit" => {
+                            app.exit(0);
+                        }
                         other => {
                             let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": other }));
                         }
