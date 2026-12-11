@@ -97,6 +97,7 @@ let lastOnboardingUi = 0;
 let overCatNow = false;
 let uiPinned = false;
 let clickThroughEnabled = true;
+let catMenuPetZone = 'head';
 let petting = false, petMoves = 0, moving = false, dragStart = null;
 let petStartedAt = 0, petLastPoint = null;
 const petFx = {
@@ -350,6 +351,11 @@ const ACTION_LINES = {
     sweet: ['顺着毛摸摸', '今天也很蓬松', '背上一整条都酥了'],
     neutral: ['顺着毛摸摸', '嗯，还行'],
     cold: ['（毛炸开抖了一下）', '别顺毛！正在炸毛'],
+  },
+  belly: {
+    sweet: ['肚皮软乎乎的…呼噜', '翻过来让你摸摸肚皮', '这里最暖和了'],
+    neutral: ['轻轻揉了揉肚皮', '肚皮…只摸一下'],
+    cold: ['（翻身护住肚皮）', '肚皮不行，今天不碰'],
   },
   paw: {
     sweet: ['爪爪轻轻按一下', '肉垫只给你碰', '喵…痒痒的'],
@@ -1100,9 +1106,18 @@ function startWandPlay(now) {
   say('盯住了…别跑', 1500);
 }
 
+const PET_ACTION_KINDS = new Set(['pet', 'head', 'chin', 'brush', 'paw']);
+const PET_FEEDBACK_BY_ZONE = {
+  head: 'head',
+  chin: 'chin',
+  back: 'brush',
+  belly: 'belly',
+  paw: 'paw',
+};
+
 function playCatAction(kind) {
   const now = performance.now();
-  if ((kind === 'head' || kind === 'chin' || kind === 'brush' || kind === 'paw' ||
+  if ((PET_ACTION_KINDS.has(kind) ||
        kind === 'wand' || kind === 'highfive' || kind === 'stretch' || kind === 'spin') && feedPhase) {
     say('先让我把饭吃完嘛', 1500);
     return;
@@ -1113,14 +1128,17 @@ function playCatAction(kind) {
     return;
   }
 
-  if (kind === 'head' || kind === 'chin' || kind === 'brush' || kind === 'paw') {
-    const zone = kind === 'brush' ? 'back' : kind;
-    startManualPet(zone, kind);
+  if (PET_ACTION_KINDS.has(kind)) {
+    const zone = kind === 'pet'
+      ? (catMenuPetZone || 'head')
+      : (kind === 'brush' ? 'back' : kind);
+    const feedbackKind = PET_FEEDBACK_BY_ZONE[zone] || zone;
+    startManualPet(zone, feedbackKind);
     noteFunInteraction(3.2, 0.3);
     const p = catZoneAnchor(zone);
     spawnParticle(p.x - 10, p.y - 8, '♥');
-    spawnParticle(p.x + 16, p.y - 20, kind === 'brush' ? '✨' : '♥');
-    say(weightedLine(ACTION_LINES[kind]).line, 1500);
+    spawnParticle(p.x + 16, p.y - 20, feedbackKind === 'brush' ? '✨' : '♥');
+    say(weightedLine(ACTION_LINES[feedbackKind]).line, 1500);
     return;
   }
 
@@ -1248,48 +1266,29 @@ addEventListener('pointerup', (e) => finishPointerPet(e, false));
 addEventListener('pointercancel', (e) => finishPointerPet(e, true));
 addEventListener('blur', () => finishPointerPet(null, true));
 
-// 右键「撸一下」：高频动作在第一页，完整动作收在第二页。
-const CAT_MENU_PAGES = [
-  [
-    { id: 'head', label: '摸头', tone: 'warm' },
-    { id: 'chin', label: '挠下巴', tone: 'warm' },
-    { id: 'brush', label: '顺毛', tone: 'warm' },
-    { id: 'paw', label: '捏爪爪', tone: 'warm' },
-    { id: 'wand', label: '逗猫棒', tone: 'play' },
-  ],
-  [
-    { id: 'feed', label: '投喂', tone: 'play' },
-    { id: 'dance', label: '跳舞', tone: 'play' },
-    { id: 'sleep', label: '睡觉', tone: 'play' },
-    { id: 'highfive', label: '击掌', tone: 'warm' },
-    { id: 'stretch', label: '伸懒腰', tone: 'warm' },
-    { id: 'spin', label: '转圈', tone: 'play' },
-  ],
+// 右键「撸一下」：只保留五个核心动作，“摸摸”按右键位置决定反馈。
+const CAT_MENU_ACTIONS = [
+  { id: 'pet', label: '摸摸', tone: 'warm' },
+  { id: 'feed', label: '投喂', tone: 'play' },
+  { id: 'wand', label: '逗猫棒', tone: 'play' },
+  { id: 'dance', label: '跳舞', tone: 'play' },
+  { id: 'sleep', label: '睡觉', tone: 'play' },
 ];
-let catActionPage = 0;
 const catMenu = document.createElement('div');
 catMenu.id = 'catmenu';
 catMenu.setAttribute('role', 'menu');
 document.body.appendChild(catMenu);
 
-function renderCatMenu(page) {
-  catActionPage = page === 1 ? 1 : 0;
-  const actions = CAT_MENU_PAGES[catActionPage];
-  const keys = actions.map((action) =>
+function renderCatMenu() {
+  const keys = CAT_MENU_ACTIONS.map((action) =>
     '<button type="button" class="cm-key ' + action.tone + '" role="menuitem" data-action="' + action.id + '">' +
       '<span>' + action.label + '</span>' +
     '</button>'
   ).join('');
-  const nextKey = catActionPage === 0
-    ? '<button type="button" class="cm-key cm-next" data-page="1"><span>再玩会儿</span><b>›</b></button>'
-    : '';
-  const pager = catActionPage === 1
-    ? '<button type="button" class="cm-back" data-page="0"><b>‹</b><span>返回</span></button>'
-    : '';
   catMenu.innerHTML =
-    '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>' + (catActionPage === 0 ? '撸一下' : '再玩会儿') + '</b></div><span class="cm-count">' + (catActionPage + 1) + '/2</span></div>' +
-    '<div class="cm-grid">' + keys + nextKey + '</div>' +
-    '<div class="cm-foot' + (pager ? ' has-back' : '') + '">' + pager + '<button type="button" class="cm-hide" data-action="hide">躲起来</button></div>';
+    '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>撸一下</b></div><span class="cm-count">' + CAT_MENU_ACTIONS.length + ' 个动作</span></div>' +
+    '<div class="cm-grid">' + keys + '</div>' +
+    '<div class="cm-foot"><button type="button" class="cm-hide" data-action="hide">躲起来</button></div>';
 }
 
 function closeCatMenu() {
@@ -1300,7 +1299,7 @@ function closeCatMenu() {
 }
 
 function openCatMenu(x, y) {
-  renderCatMenu(0);
+  renderCatMenu();
   catMenu.style.visibility = 'hidden';
   catMenu.style.display = 'block';
   const width = catMenu.offsetWidth || 244;
@@ -1318,8 +1317,10 @@ function openCatMenu(x, y) {
 }
 
 cv.addEventListener('contextmenu', (e) => {
-  if (!overCat(e.clientX, e.clientY)) return;
+  const zone = catPetZone(e.clientX, e.clientY);
+  if (!zone) return;
   e.preventDefault();
+  catMenuPetZone = zone;
   if (pendingPokeTimer) {
     clearTimeout(pendingPokeTimer);
     pendingPokeTimer = 0;
@@ -1348,24 +1349,14 @@ cv.addEventListener('dblclick', (e) => {
 
 catMenu.addEventListener('click', (e) => {
   const key = e.target.closest('[data-action]');
-  if (key) {
-    const action = key.dataset.action;
-    if (action === 'hide') {
-      closeCatMenu();
-      if (invoke) invoke('hide_window').catch(() => {});
-    } else {
-      playCatAction(action);
-      closeCatMenu();
-    }
-    return;
-  }
-  const pager = e.target.closest('[data-page]');
-  if (pager) {
-    renderCatMenu(Number(pager.dataset.page));
-    const width = catMenu.offsetWidth || 244;
-    const height = catMenu.offsetHeight || 235;
-    catMenu.style.left = Math.max(12, Math.min(W - width - 12, parseFloat(catMenu.style.left) || 12)) + 'px';
-    catMenu.style.top = Math.max(12, Math.min(H - height - 12, parseFloat(catMenu.style.top) || 12)) + 'px';
+  if (!key) return;
+  const action = key.dataset.action;
+  if (action === 'hide') {
+    closeCatMenu();
+    if (invoke) invoke('hide_window').catch(() => {});
+  } else {
+    playCatAction(action);
+    closeCatMenu();
   }
 });
 

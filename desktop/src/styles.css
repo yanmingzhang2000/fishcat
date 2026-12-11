@@ -35,21 +35,8 @@ html, body { background: transparent; overflow: hidden; width: 100%; height: 100
   text-shadow: 0 1px 1px rgba(0,0,0,.25); transform: translateY(-1px);
 }
 #catmenu .cm-key:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.14) inset; }
-#catmenu .cm-key.cm-next {
-  display: flex; align-items: center; justify-content: center; gap: 3px;
-  color: #fff; background: var(--cat-accent); border-color: var(--cat-accent);
-}
-#catmenu .cm-key.cm-next b { font-size: 17px; line-height: 1; }
 #catmenu .cm-foot { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 8px; }
-#catmenu .cm-foot.has-back { grid-template-columns: 1fr 82px; }
 #catmenu .cm-foot button { min-height: 34px; border-radius: 9px; font-size: 12px; }
-#catmenu .cm-back {
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  color: var(--cat-text); background: rgba(255,255,255,.46); border: 1px solid rgba(0,0,0,.12);
-  box-shadow: 0 2px 0 rgba(0,0,0,.14);
-}
-#catmenu .cm-back b { font-size: 18px; line-height: 1; }
-#catmenu .cm-back:hover { background: rgba(255,255,255,.76); }
 #catmenu .cm-hide {
   color: var(--cat-text); background: transparent; border: 1px solid rgba(0,0,0,.16); opacity: .76;
 }
