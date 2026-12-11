@@ -1,0 +1,54 @@
+{
+  "waiting": {
+    "syncStatus": "等待首次同步",
+    "noticeTitle": "统计数据尚未连接",
+    "overflow": {
+      "viewportWidth": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440
+    },
+    "errors": []
+  },
+  "readyDesktop": {
+    "syncStatus": "数据已同步",
+    "trialRate": "30.6%",
+    "trialCompleteRate": "63.2%",
+    "downloadClickRate": "13.3%",
+    "downloadCompleteRate": "86.1%",
+    "rows": {
+      "sources": 3,
+      "events": 7,
+      "pages": 2
+    },
+    "overflow": {
+      "viewportWidth": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440
+    },
+    "errors": []
+  },
+  "live": {
+    "syncStatus": "实时同步",
+    "syncTime": "更新于 2026/12/11 11:31",
+    "pageviews": "1,240",
+    "errors": []
+  },
+  "readyMobile": {
+    "overflow": {
+      "viewportWidth": 390,
+      "documentWidth": 390,
+      "bodyWidth": 390
+    },
+    "errors": []
+  },
+  "zeroState": {
+    "pageviews": "0",
+    "trialRate": "—",
+    "errors": []
+  },
+  "xssSafe": {
+    "errors": []
+  },
+  "ok": true,
+  "generatedAt": "2026-12-11T03:31:33.305Z"
+}

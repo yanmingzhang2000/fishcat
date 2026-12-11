@@ -1,0 +1,404 @@
+{
+  "testedAt": "2026-12-11T03:31:09.120Z",
+  "checks": {
+    "desktop": {
+      "h1Text": "一只住在桌面上的小猫，摸鱼喵 FishCat",
+      "h1Lines": [
+        {
+          "text": "一只住在桌面上的小猫，",
+          "rect": {
+            "width": 688,
+            "height": 69,
+            "left": 376,
+            "right": 1064,
+            "top": 155,
+            "bottom": 224
+          }
+        },
+        {
+          "text": "摸鱼喵 FishCat",
+          "rect": {
+            "width": 411,
+            "height": 69,
+            "left": 515,
+            "right": 925,
+            "top": 224,
+            "bottom": 293
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 832,
+        "height": 138,
+        "left": 304,
+        "right": 1136,
+        "top": 155,
+        "bottom": 293
+      },
+      "h1Font": "64px",
+      "h1LineHeight": "69.12px",
+      "ledeFont": "14px",
+      "trustFont": "11px",
+      "trustHeight": 23,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 132,
+            "height": 48,
+            "left": 539,
+            "right": 670,
+            "top": 342,
+            "bottom": 390
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "下载 Windows 版 · 5.6 MB",
+          "rect": {
+            "width": 221,
+            "height": 48,
+            "left": 680,
+            "right": 901,
+            "top": 342,
+            "bottom": 390
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 158,
+        "height": 44,
+        "left": 1266,
+        "right": 1424,
+        "top": 53,
+        "bottom": 97
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "bodyClass": "is-intro-playing",
+      "status": 200,
+      "trial": {
+        "playing": true,
+        "heroOpacity": "0",
+        "trialDisplay": "flex",
+        "barDisplay": "flex",
+        "trialText": "试玩中 · 29 秒",
+        "bubbleText": "试玩中 · 29 秒\n返回介绍\n下载电脑版",
+        "toastVisible": false
+      },
+      "dialog": {
+        "open": true,
+        "scrollHeight": 326,
+        "clientHeight": 326,
+        "overflowY": "auto"
+      },
+      "errors": []
+    },
+    "mobile": {
+      "h1Text": "一只住在桌面上的小猫，摸鱼喵 FishCat",
+      "h1Lines": [
+        {
+          "text": "一只住在桌面上的小猫，",
+          "rect": {
+            "width": 322,
+            "height": 74,
+            "left": 34,
+            "right": 356,
+            "top": 133,
+            "bottom": 207
+          }
+        },
+        {
+          "text": "摸鱼喵 FishCat",
+          "rect": {
+            "width": 322,
+            "height": 37,
+            "left": 34,
+            "right": 356,
+            "top": 207,
+            "bottom": 244
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 322,
+        "height": 111,
+        "left": 34,
+        "right": 356,
+        "top": 133,
+        "bottom": 244
+      },
+      "h1Font": "32.76px",
+      "h1LineHeight": "37.0188px",
+      "ledeFont": "13px",
+      "trustFont": "10px",
+      "trustHeight": 42,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 157,
+            "height": 48,
+            "left": 34,
+            "right": 191,
+            "top": 315,
+            "bottom": 363
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "复制电脑下载链接",
+          "rect": {
+            "width": 157,
+            "height": 48,
+            "left": 199,
+            "right": 356,
+            "top": 315,
+            "bottom": 363
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 354,
+        "height": 38,
+        "left": 16,
+        "right": 370,
+        "top": 47,
+        "bottom": 85
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "bodyClass": "is-intro-playing",
+      "status": 200,
+      "copyDownload": {
+        "downloads": 0,
+        "toast": "电脑版下载链接已复制，发到电脑上打开即可。",
+        "toastVisible": true
+      },
+      "trial": {
+        "playing": true,
+        "buttonText": "返回",
+        "downloadText": "下载",
+        "barDisplay": "none",
+        "trialRect": {
+          "width": 172,
+          "height": 46,
+          "left": 109,
+          "right": 281
+        },
+        "hudRect": {
+          "width": 354,
+          "height": 38,
+          "left": 16,
+          "right": 370
+        },
+        "toastVisible": false
+      },
+      "dialog": {
+        "open": true,
+        "clientHeight": 369,
+        "scrollHeight": 369,
+        "scrollTop": 0,
+        "overflowY": "auto",
+        "canScroll": false
+      },
+      "dialogAfterScroll": {
+        "scrollTop": 0,
+        "atBottom": true
+      },
+      "errors": []
+    },
+    "mobile375": {
+      "h1Text": "一只住在桌面上的小猫，摸鱼喵 FishCat",
+      "h1Lines": [
+        {
+          "text": "一只住在桌面上的小猫，",
+          "rect": {
+            "width": 307,
+            "height": 71,
+            "left": 34,
+            "right": 341,
+            "top": 133,
+            "bottom": 204
+          }
+        },
+        {
+          "text": "摸鱼喵 FishCat",
+          "rect": {
+            "width": 307,
+            "height": 36,
+            "left": 34,
+            "right": 341,
+            "top": 204,
+            "bottom": 239
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 307,
+        "height": 107,
+        "left": 34,
+        "right": 341,
+        "top": 133,
+        "bottom": 239
+      },
+      "h1Font": "31.5px",
+      "h1LineHeight": "35.595px",
+      "ledeFont": "13px",
+      "trustFont": "10px",
+      "trustHeight": 42,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 150,
+            "height": 48,
+            "left": 34,
+            "right": 184,
+            "top": 310,
+            "bottom": 358
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "复制电脑下载链接",
+          "rect": {
+            "width": 150,
+            "height": 48,
+            "left": 192,
+            "right": 341,
+            "top": 310,
+            "bottom": 358
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 339,
+        "height": 38,
+        "left": 16,
+        "right": 355,
+        "top": 47,
+        "bottom": 85
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "bodyClass": "is-intro-playing",
+      "errors": []
+    },
+    "tablet768": {
+      "h1Text": "一只住在桌面上的小猫，摸鱼喵 FishCat",
+      "h1Lines": [
+        {
+          "text": "一只住在桌面上的小猫，",
+          "rect": {
+            "width": 402,
+            "height": 41,
+            "left": 65,
+            "right": 466,
+            "top": 155,
+            "bottom": 196
+          }
+        },
+        {
+          "text": "摸鱼喵 FishCat",
+          "rect": {
+            "width": 237,
+            "height": 41,
+            "left": 466,
+            "right": 703,
+            "top": 155,
+            "bottom": 196
+          }
+        }
+      ],
+      "h1Rect": {
+        "width": 639,
+        "height": 41,
+        "left": 65,
+        "right": 703,
+        "top": 155,
+        "bottom": 196
+      },
+      "h1Font": "38px",
+      "h1LineHeight": "41.04px",
+      "ledeFont": "14px",
+      "trustFont": "11px",
+      "trustHeight": 23,
+      "actions": [
+        {
+          "id": "playBtn",
+          "text": "先玩 30 秒\n→",
+          "rect": {
+            "width": 132,
+            "height": 48,
+            "left": 203,
+            "right": 334,
+            "top": 245,
+            "bottom": 293
+          }
+        },
+        {
+          "id": "downloadBtn",
+          "text": "下载 Windows 版 · 5.6 MB",
+          "rect": {
+            "width": 221,
+            "height": 48,
+            "left": 344,
+            "right": 565,
+            "top": 245,
+            "bottom": 293
+          }
+        }
+      ],
+      "hudOpen": false,
+      "hudRect": {
+        "width": 158,
+        "height": 44,
+        "left": 594,
+        "right": 752,
+        "top": 53,
+        "bottom": 97
+      },
+      "barDisplay": "none",
+      "playUiDisplay": "none",
+      "onboardingDisplay": "none",
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "bodyClass": "is-intro-playing",
+      "errors": []
+    },
+    "ogImage": {
+      "width": 1200,
+      "height": 630,
+      "path": "website/og-image.png",
+      "errors": []
+    }
+  },
+  "screenshots": [
+    "qa/screenshots/landing-p0-desktop-1440x900.png",
+    "qa/screenshots/landing-p0-desktop-trial.png",
+    "qa/screenshots/landing-p0-download-info.png",
+    "qa/screenshots/landing-p0-mobile-390x844.png",
+    "qa/screenshots/landing-p0-mobile-trial.png",
+    "qa/screenshots/landing-p0-mobile-download-info.png",
+    "qa/screenshots/landing-p0-mobile-download-info-bottom.png",
+    "qa/screenshots/landing-p0-mobile-375x812.png",
+    "qa/screenshots/landing-p0-tablet-768x1024.png",
+    "website/og-image.png"
+  ]
+}

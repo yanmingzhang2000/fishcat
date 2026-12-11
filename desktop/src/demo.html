@@ -234,7 +234,7 @@
 <header id="demoTop">
   <span class="kicker">FISHCAT · DEV DEMO</span>
   <h1>动作动画总览</h1>
-  <p>点击右侧按钮逐个检查动作，也可以直接划猫身上的部位。</p>
+  <p>摸摸：直接点击猫的头部、肚皮或爪爪；拖动只移动，不会触发特写。</p>
 </header>
 
 <aside id="demoPanel">
@@ -255,12 +255,8 @@
     <button type="button" class="expression-open" id="expressionOpen">打开 8 表情完整对照</button>
     <p class="hint">点击单个表情，可直接在当前演示页查看完整对照。</p>
 
-    <h3>分区抚摸（鼠标划猫也行）</h3>
-    <button type="button" data-pet="head">摸头</button>
-    <button type="button" data-pet="chin">挠下巴</button>
-    <button type="button" data-pet="back">顺毛</button>
-    <button type="button" data-pet="belly">摸肚皮</button>
-    <button type="button" data-pet="paw">摸爪爪</button>
+    <h3>点击触发抚摸</h3>
+    <p class="hint">点头部、肚皮或爪爪进入特写；点下巴或背触发原地反馈。按住拖动只移动猫，不会误触特写。</p>
 
     <h3>冷场反应（心情低时随机出）</h3>
     <button type="button" data-fx="headDodge">躲头</button>
@@ -282,11 +278,19 @@
     <button type="button" data-menu="feed">投喂</button>
 
     <h3>摸头特写 · 三档表情</h3>
-    <button type="button" data-scene="head" data-head-tier="sweet">开心 · 眯眼蹭手</button>
-    <button type="button" data-scene="head" data-head-tier="neutral">一般 · 半眯压耳</button>
-    <button type="button" data-scene="head" data-head-tier="cold">高冷 · 飞机耳躲开</button>
+    <button type="button" data-scene="head" data-tier="sweet">开心 · 眯眼蹭手</button>
+    <button type="button" data-scene="head" data-tier="neutral">一般 · 半眯压耳</button>
+    <button type="button" data-scene="head" data-tier="cold">高冷 · 飞机耳躲开</button>
     <button type="button" data-scene="head">按当前心情摸头</button>
-    <button type="button" data-scene="paw">特写·爪垫</button>
+
+    <h3>摸肚皮特写 · 三档动作</h3>
+    <button type="button" data-scene="belly" data-tier="sweet">开心 · 翻肚滚两圈</button>
+    <button type="button" data-scene="belly" data-tier="neutral">一般 · 迟疑半翻</button>
+    <button type="button" data-scene="belly" data-tier="cold">高冷 · 护肚躲开</button>
+    <button type="button" data-scene="belly">按当前心情摸肚皮</button>
+
+    <h3>爪爪特写</h3>
+    <button type="button" data-scene="paw">特写 · 爪垫</button>
 
     <h3>演示视图</h3>
     <div class="quick">
@@ -475,10 +479,10 @@
     moodVal.textContent = value;
     refreshTier();
   }
-  function startHeadTier(tier) {
+  function startTouchTier(scene, tier) {
     var value = tier === 'sweet' ? 85 : tier === 'cold' ? 20 : 55;
     setMoodValue(value);
-    startTouchScene('head', { tier: tier });
+    startTouchScene(scene, { tier: tier });
   }
   moodSlider.addEventListener('input', function () {
     setMoodValue(Number(moodSlider.value));
@@ -492,15 +496,6 @@
   });
   refreshTier();
 
-  // 分区抚摸：走真实流程 startManualPet，触发哪档反应由心情决定。
-  panel.querySelectorAll('button[data-pet]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var zone = btn.dataset.pet;
-      startManualPet(zone, zone === 'back' ? 'brush' : zone);
-      noteFunInteraction(3.2, 0.3);
-      say(weightedLine(ACTION_LINES[zone === 'back' ? 'brush' : zone]).line, 1500);
-    });
-  });
 
   // 冷场反应：直接触发对应动画，方便逐个检查观感。
   var FX = {
@@ -531,36 +526,31 @@
     btn.addEventListener('click', function () { playCatAction(btn.dataset.menu); });
   });
 
-  // 特写场景：三档摸头按钮会同时锁定心情，保证台词和表情一致。
+  // 特写场景：带档位的按钮会同时锁定心情，保证台词、表情和动作一致。
   panel.querySelectorAll('button[data-scene]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      if (btn.dataset.scene === 'head' && btn.dataset.headTier) {
-        startHeadTier(btn.dataset.headTier);
-      } else {
-        startTouchScene(btn.dataset.scene);
-      }
+      if (btn.dataset.tier) startTouchTier(btn.dataset.scene, btn.dataset.tier);
+      else startTouchScene(btn.dataset.scene);
     });
   });
 
   // 首帧后检查画布是否真的画出了内容；没有就明确提示，而不是白屏。
   layoutDemoCat(false);
 
-  // 可复现截图：demo.html?scene=head&tier=cold&at=2.7
+  // 可复现截图：demo.html?scene=belly&tier=sweet&at=2.5&freeze=1
   var demoParams = new URLSearchParams(location.search);
   var autoScene = demoParams.get('scene');
   var autoTier = demoParams.get('tier');
   var autoExpression = demoParams.get('expression');
+  var autoSceneZones = { head: true, paw: true, belly: true };
   if (autoExpression && expressionApi && expressionApi.presets.some(function (preset) { return preset.id === autoExpression; })) {
     openExpressionModal(autoExpression);
   }
-  if (autoScene === 'head' || autoScene === 'paw') {
-    if (autoScene === 'head' && (autoTier === 'sweet' || autoTier === 'neutral' || autoTier === 'cold')) {
-      startHeadTier(autoTier);
+  if (autoSceneZones[autoScene]) {
+    if (autoTier === 'sweet' || autoTier === 'neutral' || autoTier === 'cold') {
+      startTouchTier(autoScene, autoTier);
     } else {
-      if (autoTier === 'sweet' || autoTier === 'neutral' || autoTier === 'cold') {
-        setMoodValue(autoTier === 'sweet' ? 85 : autoTier === 'cold' ? 20 : 55);
-      }
-      startTouchScene(autoScene, autoTier ? { tier: autoTier } : undefined);
+      startTouchScene(autoScene);
     }
     var autoAt = Number(demoParams.get('at'));
     var freezeAutoFrame = demoParams.get('freeze') === '1';
