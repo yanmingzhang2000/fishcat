@@ -21,3 +21,12 @@ desktop/src-tauri/gen/schemas/
 
 # Local analytics credentials
 analytics-credentials.local
+
+# Local toolchains / installers / test profiles (too large or machine-specific)
+node_modules/
+.build-tools/
+.chrome-test-profile/
+.edge-test-profile/
+marketing/.chrome-*/
+rustup-init.exe
+vs_buildtools.exe

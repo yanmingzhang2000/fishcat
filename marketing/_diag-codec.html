@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+const out = document.getElementById('out');
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d'); ctx.fillStyle='#f66'; ctx.fillRect(0,0,cv.width,cv.height);
+const results=[];
+for (const codec of ['avc1.42E01E','avc1.4D0028','avc1.640028','avc1.640032']) {
+  try { const r=await VideoEncoder.isConfigSupported({codec,width:cv.width,height:cv.height,bitrate:5000000,framerate:30}); results.push(codec+':'+r.supported); }
+  catch(e){ results.push(codec+':ERR:'+e.message); }
+}
+console.log('[diag-support] '+results.join(' | '));
+try {
+ const enc=new VideoEncoder({output:c=>console.log('[diag-output] '+c.byteLength+' '+c.type),error:e=>console.error('[diag-error] '+e.message)});
+ enc.configure({codec:'avc1.640028',width:cv.width,height:cv.height,bitrate:5000000,framerate:30});
+ const vf=new VideoFrame(cv,{timestamp:0,duration:33333}); enc.encode(vf,{keyFrame:true}); vf.close(); await enc.flush(); enc.close(); console.log('[diag-done]');
+} catch(e) { console.error('[diag-catch] '+e.stack); }
+</script>

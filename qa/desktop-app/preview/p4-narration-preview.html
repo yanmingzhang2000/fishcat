@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>P4 旁白改造预览｜FishCat</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px 22px 40px; background: #141b2c; color: #dfe6f5;
+         font: 14px/1.6 "Microsoft YaHei", "PingFang SC", sans-serif; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { color: #93a0bd; font-size: 12.5px; margin-bottom: 14px; }
+  .stage { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .canvas-wrap { background: #1b2438; border-radius: 14px; padding: 10px; flex: 0 0 auto; }
+  canvas { display: block; border-radius: 8px; background: linear-gradient(180deg, #223052, #1a2135); cursor: crosshair; }
+  .panel { flex: 1 1 300px; min-width: 280px; display: grid; gap: 12px; }
+  .card { background: #1b2438; border: 1px solid #2c3a5c; border-radius: 12px; padding: 12px 14px; }
+  .card h2 { font-size: 13.5px; margin: 0 0 8px; color: #ffd28a; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  button { font: inherit; font-size: 12.5px; padding: 7px 6px; border-radius: 9px; cursor: pointer;
+           border: 1px solid #3a4a72; background: #243252; color: #dfe6f5; }
+  button:hover { background: #31426b; }
+  button.on { background: #e08a2e; border-color: #e08a2e; color: #1b1408; font-weight: 700; }
+  label.sl { display: grid; grid-template-columns: 92px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; margin: 7px 0; }
+  label.sl b { font-weight: 600; color: #aeb9d8; }
+  label.sl output { text-align: right; color: #ffd28a; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #e08a2e; }
+  .tip { color: #8d99b8; font-size: 12px; margin-top: 4px; }
+  .final { background: #101828; border: 1px dashed #3a4a72; border-radius: 10px; padding: 9px 12px;
+           font-size: 12px; line-height: 1.7; color: #cfe0ff; white-space: pre-wrap; }
+  .final b { color: #ffd28a; }
+  .legend { font-size: 12px; color: #8d99b8; }
+  .legend em { font-style: normal; color: #ffd28a; }
+</style>
+</head>
+<body>
+<h1>P4 旁白改造 · 动画预览台</h1>
+<p class="sub">这是定稿前的预览工具，不影响正式应用。点按钮触发动画 → 拖滑杆调到你满意 → 把下面的「定稿参数」发回给我，我照参数移植进正式代码。</p>
+<div class="stage">
+  <div class="canvas-wrap"><canvas id="cv" width="560" height="420"></canvas></div>
+  <div class="panel">
+    <div class="card">
+      <h2>触发动画（8 个改造项）</h2>
+      <div class="btn-grid">
+        <button data-k="head">摸头·躲闪</button>
+        <button data-k="chin">挠下巴·挡下巴</button>
+        <button data-k="brush">顺毛·炸毛</button>
+        <button data-k="paw">捏爪爪·缩爪</button>
+        <button data-k="tired">被摸腻了·甩尾</button>
+        <button data-k="dash">发疯跑酷</button>
+        <button data-k="sock">叼袜子</button>
+        <button data-k="back">戳一下·背对你</button>
+      </div>
+      <p class="tip">每个按钮 = ROADMAP 4.1 旁白改造清单的一项。重复点可重看。</p><p class="tip"><input type="checkbox" id="legacy"> 旧版对照：只显示旧旁白文字，不播动画</p>
+    </div>
+    <div class="card">
+      <h2>参数滑杆（调到满意为止）</h2>
+      <label class="sl"><b>躲闪幅度</b><input type="range" id="sHead" min="0.2" max="1.6" step="0.05" value="0.85"><output id="oHead">0.85</output></label>
+      <label class="sl"><b>炸毛放大</b><input type="range" id="sPuff" min="1.00" max="1.35" step="0.01" value="1.12"><output id="oPuff">1.12</output></label>
+      <label class="sl"><b>炸毛抖动</b><input type="range" id="sShake" min="0" max="0.3" step="0.01" value="0.10"><output id="oShake">0.10</output></label>
+      <label class="sl"><b>挡爪位置X</b><input type="range" id="sBlockX" min="-1.5" max="1.5" step="0.1" value="0"><output id="oBlockX">0.0</output></label>
+      <label class="sl"><b>挡爪位置Y</b><input type="range" id="sBlockY" min="-1.5" max="1.5" step="0.1" value="0"><output id="oBlockY">0.0</output></label>
+      <label class="sl"><b>腻了挪动</b><input type="range" id="sNudge" min="0" max="2" step="0.05" value="0.60"><output id="oNudge">0.60</output></label>
+      <label class="sl"><b>叼袜低头</b><input type="range" id="sSock" min="0" max="4" step="0.1" value="2.20"><output id="oSock">2.2</output></label>
+      <label class="sl"><b>动作时长</b><input type="range" id="sDur" min="400" max="2000" step="50" value="900"><output id="oDur">900ms</output></label>
+    </div>
+    <div class="card">
+      <h2>定稿参数（调好后把这段发回给 Codex）</h2>
+      <div class="final" id="finalOut">还没调——点上面任意按钮开始，滑杆改动会实时反映在这里。</div>
+    </div>
+  </div>
+</div>
+<p class="legend">提示：<em>眼睛会跟着鼠标看</em>；蓝色区域可移动鼠标测试视线跟随。</p>
+<script>
+'use strict';
+// ============ 基础（复刻自 desktop/src/main.js） ============
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const S = 12;
+const C = { body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5',
+            eye:'#2b1c10', white:'#fff8ee', dark:'#3a2a1a' };
+const cat = { x: W/2, y: H-64, dir: 1, blink:false, blinkT:0, bubble:'', bubbleUntil:0 };
+let lastMouse = { x: W/2, y: H/2 };
+// ============ 参数（滑杆实时写入） ============
+const P = { headDodge:0.85, puffScale:1.12, puffShake:0.10, blockX:0, blockY:0, nudge:0.60, sock:2.2, durMs:900 };
+// ============ 工具 ============
+function r(u,v,w,h,c){ ctx.fillStyle=c; ctx.fillRect(u,v,w,h); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function seg(p,a,b){ return clamp((p-a)/Math.max(1e-4,b-a),0,1); }
+function easeOut(p){ return 1-Math.pow(1-p,3); }
+function easeIn(p){ return p*p; }
+function easeInOut(p){ return p<.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2; }
+// ============ 眼睛（含视线跟随） ============
+function drawEyes(hy, mode, gx, gy){
+  const dot=(x,y,w,h,c)=>r(x,y,w,h,c);
+  if(mode==='closed'||mode==='blink'){ r(2.5,hy+2.55,2.15,0.72,C.eye); r(6.05,hy+2.55,2.15,0.72,C.eye); return; }
+  if(mode==='wide'){ r(2.7,hy+1.1,1.95,2.7,C.eye); r(6.15,hy+1.1,1.95,2.7,C.eye); r(3.2,hy+1.45,0.75,0.9,C.white); r(6.65,hy+1.45,0.75,0.9,C.white); return; }
+  const exL=3+gx, exR=6.2+gx, eyB=hy+1.5+gy;
+  dot(exL,eyB,1.6,2.4,C.eye); dot(exR,eyB,1.6,2.4,C.eye);
+  dot(exL+0.5,eyB+0.3,0.6,0.8,C.white); dot(exR+0.5,eyB+0.3,0.6,0.8,C.white);
+}
+// ============ 耳朵 ============
+function drawEarsFx(hy, relax, perk){
+  const fold=Math.max(0,Math.min(1,relax||0)), lift=clamp(perk||0,-0.2,0.8);
+  const lx=1+fold*0.55, rx=6.5-fold*0.55, eh=3-fold*0.85;
+  r(lx,hy-2.5-lift+fold*0.55,2.5,eh,C.body); r(rx,hy-2.5-lift+fold*0.55,2.5,eh,C.body);
+  r(lx+0.5,hy-2-lift+fold*0.6,1,Math.max(0.7,1.5-fold*0.55),C.pink);
+  r(rx+0.5,hy-2-lift+fold*0.6,1,Math.max(0.7,1.5-fold*0.55),C.pink);
+}
+// ============ 动画状态 ============
+let anim={kind:'',t0:0};
+let nextBlink=2200;
+const DUR={head:900,chin:1700,brush:800,paw:700,tired:800,dash:1600,sock:2600,back:2000};
+const OLD={head:'（偏头躲开）',chin:'（用爪挡住下巴）',brush:'（毛炸开抖了一下）',paw:'（嗖地抽走爪子）',
+           tired:'（被摸得有点腻了…）',dash:'（突然发疯跑酷！）',sock:'（叼来一只袜子）送你的！别嫌弃',back:'（尾巴甩了甩，背对你）'};
+const NEW={head:'别摸头！',chin:'哼，今天不让挠',brush:'哈！别顺毛！',paw:'爪爪不是随便碰的',
+           tired:'摸够啦…',dash:'！！',sock:'送你的！别嫌弃',back:'哼。'};
+function play(k){ anim={kind:k,t0:performance.now()}; cat.dir=(lastMouse.x>cat.x?-1:1);
+  if(k==='back'){ cat.dir=-cat.dir; } cat.bubble=(document.getElementById('legacy').checked?OLD[k]:NEW[k]); cat.bubbleUntil=performance.now()+2200; refreshFinal(); }
+// ============ 渲染循环 ============
+let blinkUntil=0;
+function frame(now){
+  const t=now/1000;
+  if(now>nextBlink){ blinkUntil=now+140; nextBlink=now+2600+Math.random()*1600; }
+  ctx.clearRect(0,0,W,H);
+  // 影子
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(cat.x,cat.y+6,46,9,0,0,Math.PI*2); ctx.fill();
+  const p=anim.kind?clamp((now-anim.t0)/DUR[anim.kind],0,1):0;
+  const k=Math.sin(p*Math.PI);
+  const V={ headX:P.headDodge*k*cat.dir, headRot:0.05*k*cat.dir, bodyDx:(anim.kind==='tired'?P.nudge*k*cat.dir:0),
+            puff:1+(P.puffScale-1)*k, shake:P.puffShake*k*Math.sin(now/26), blockPaw:(anim.kind==='chin')?easeOut(seg(p,0,0.25))*(1-easeIn(seg(p,0.75,1))):(anim.kind==='paw'?k:0),
+            tailFlick:(anim.kind==='tired')?1.5*k:0, headDrop:(anim.kind==='sock')?P.sock*easeOut(seg(p,0,0.3))*(1-easeIn(seg(p,0.85,1))):0,
+            dashPx:(anim.kind==='dash')?(cat.x<W/2?1:-1)*(W*0.5-140)*easeInOut(p):0, hop:(anim.kind==='dash')?Math.abs(Math.sin(p*Math.PI*4))*7:0,
+            back:(anim.kind==='back')&&p<0.85, eyeMode:anim.kind?'wide':'normal' };
+  drawCat(now,V);
+  drawBubble(now);
+  requestAnimationFrame(frame);
+}
+// ============ 猫本体（复刻 desktop/src/main.js drawCat 坐姿分支） ============
+function drawCat(now,V){
+  const t=now/1000, sc=S*V.puff, puffK=V.puff, blink=now<blinkUntil;
+  ctx.save();
+  ctx.translate(cat.x+V.dashPx+V.shake*50, cat.y-V.hop);
+  ctx.scale(cat.dir*S*puffK, S*puffK);
+  ctx.translate(-7+V.bodyDx,-1);
+  const breath=Math.sin(t*1.65)*0.08;
+  const hy=-14+V.headDrop;
+  const backTurned=V.back;
+  if(!backTurned){
+    // 尾巴
+    const tailSway=Math.sin(t*(1.5+ (anim.kind==='tired'?V.tailFlick*2:0)))*(1+(V.tailFlick||0));
+    const baseY=(cat.pose==='walk'?-8:-6);
+    for(let i=0;i<5;i++){ r(-8-i*0.9+tailSway*0.6, baseY-i*1.5, 2,2, i>=3?C.stripe:C.body); }
+    // 身体
+    r(-6,-8,12,7+breath,C.body); r(-6,-8,4,1,C.light); r(-5,-1,3,2,C.stripe); r(1,-1,3,2,C.stripe);
+    // 前爪
+    r(-3,-1,2.5,2,C.body); r(2,-1,2.5,2,C.body);
+    
+    // 头
+    ctx.save();
+    const headCx=5, headCy=hy+3;
+    ctx.translate(headCx+V.headX, headCy);
+    ctx.rotate(V.headRot);
+    ctx.translate(-headCx,-headCy);
+    r(1,hy,8,7,C.body);
+    drawEarsFx(hy, V.headX>0?0:0.3, 0.18);
+    r(3,hy-1,3,1,C.stripe);
+    const gm=catGaze();
+    drawEyes(hy, V.eyeMode==='normal'?(cat.happy>0?'content':'normal'):V.eyeMode, gm.x, gm.y);
+    if(V.eyeMode==='closed'||V.eyeMode==='content'||cat.happy>0){ r(4.5,hy+4,1.5,1,C.pink); } else { r(4.5,hy+4,1.2,0.8,C.eye); }
+    r(0.8,hy+3.5,1,1,C.pink); r(8,hy+3.5,1,1,C.pink);
+    if(V.blockPaw>0.04){
+      const bx=4.1+P.blockX, by=hy+3.6+P.blockY;
+      r(bx,by,2.4,2.2,C.body); r(bx+0.75,by+0.5,0.9,0.9,C.pink);
+    }
+    if(V.sock){ r(4.6,hy+4.8,3,1.4,'#d8dbe4'); r(5.1,hy+4.9,0.7,1.2,'#c25555'); }
+    ctx.restore();
+  } else {
+    // 背对：后脑勺 + 条纹
+    r(2,hy+2,6,4,C.stripe);
+    if(V.blockPaw>0.04){ r(-3,-1,2.5,2,C.body); r(2,-1,2.5,2,C.body); }
+  }
+  ctx.restore();
+}
+function catGaze(){
+  const lx=(lastMouse.x-cat.x)/(cat.dir*S)+7, ly=(lastMouse.y-cat.y)/S+1;
+  return { x:clamp((lx-5)*0.09,-0.35,0.35), y:clamp((ly+14)*0.06,-0.2,0.25) };
+}
+// ============ 气泡 ============
+function roundRect(x,y,w,h,rad){
+  ctx.beginPath();
+  ctx.moveTo(x+rad,y);
+  ctx.arcTo(x+w,y,x+w,y+h,rad);
+  ctx.arcTo(x+w,y+h,x,y+h,rad);
+  ctx.arcTo(x,y+h,x,y,rad);
+  ctx.arcTo(x,y,x+w,y,rad);
+  ctx.closePath();
+}
+function drawBubble(now){
+  if(!cat.bubble||now>cat.bubbleUntil) return;
+  const txt=cat.bubble;
+  ctx.font='14px "Microsoft YaHei"';
+  const w=ctx.measureText(txt).width+24;
+  const x=cat.x-w/2, y=cat.y-300;
+  ctx.fillStyle='rgba(255,255,255,.95)'; roundRect(x,y,w,30,8); ctx.fill();
+  ctx.strokeStyle='#c9b68a'; ctx.lineWidth=1.5; roundRect(x,y,w,30,8); ctx.stroke();
+  ctx.fillStyle='#5a4632'; ctx.textAlign='center'; ctx.fillText(txt,cat.x,y+20);
+}
+function bindSlider(id,out,fn){ const el=document.getElementById(id); const o=document.getElementById(out); const h=()=>{ fn(parseFloat(el.value)); o.textContent=(+el.value).toFixed(2); refreshFinal(); }; el.addEventListener('input',h); }
+bindSlider('sHead','oHead',v=>P.headDodge=v);
+bindSlider('sPuff','oPuff',v=>P.puffScale=v);
+bindSlider('sShake','oShake',v=>P.puffShake=v);
+bindSlider('sBlockX','oBlockX',v=>P.blockX=v);
+bindSlider('sBlockY','oBlockY',v=>P.blockY=v);
+bindSlider('sNudge','oNudge',v=>P.nudge=v);
+bindSlider('sSock','oSock',v=>P.sock=v);
+bindSlider('sDur','oDur',v=>{ P.durMs=v; for(const k in DUR) DUR[k]=v; });
+// ============ 交互 ============
+let legacyBox;
+cv.addEventListener('pointermove',e=>{ const b=cv.getBoundingClientRect(); lastMouse={x:e.clientX-b.left,y:e.clientY-b.top}; });
+document.querySelectorAll('button[data-k]').forEach(b=>{ b.addEventListener('click',()=>{ play(b.dataset.k); b.classList.add('on'); setTimeout(()=>b.classList.remove('on'),450); }); });
+requestAnimationFrame(frame);
+// ============ 定稿参数输出 ============
+function refreshFinal(){
+  const out=document.getElementById('finalOut');
+  out.textContent =
+    'P = {\n'+
+    '  headDodge: '+P.headDodge.toFixed(2)+', puffScale: '+P.puffScale.toFixed(2)+', puffShake: '+P.puffShake.toFixed(2)+',\n'+
+    '  blockX: '+P.blockX.toFixed(1)+', blockY: '+P.blockY.toFixed(1)+', nudge: '+P.nudge.toFixed(2)+', sock: '+P.sock.toFixed(1)+', durMs: '+P.durMs+'\n'+
+    '}';
+}
+</script>
+</body>
+</html>

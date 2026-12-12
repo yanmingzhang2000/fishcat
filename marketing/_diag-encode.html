@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+ctx.fillStyle='#ff6b6b'; ctx.fillRect(0,0,1080,1920); ctx.fillStyle='#fff'; ctx.font='bold 120px sans-serif'; ctx.fillText('TEST',200,500);
+const save=(msg)=>{ console.log('[diag] '+msg); fetch('http://127.0.0.1:9997/done?msg='+encodeURIComponent(msg)).catch(()=>{}); };
+window.onerror=(m,s,l,c,e)=>save('window-error:'+m+'|'+(e&&e.stack));
+window.onunhandledrejection=e=>save('rejection:'+(e.reason&&e.reason.stack||e.reason));
+try {
+ const cfg={codec:'avc1.640028',width:cv.width,height:cv.height,bitrate:5000000,framerate:30};
+ const sup=await VideoEncoder.isConfigSupported(cfg); save('supported:'+JSON.stringify(sup));
+ let chunks=0;
+ const enc=new VideoEncoder({output:c=>{chunks++; console.log('[diag] output:'+chunks+':'+c.byteLength);},error:e=>save('encoder-error:'+e.message)});
+ enc.configure(cfg); save('configured');
+ const vf=new VideoFrame(cv,{timestamp:0,duration:33333}); enc.encode(vf,{keyFrame:true}); vf.close(); save('encoded');
+ await enc.flush(); save('flushed:'+chunks); enc.close(); save('ok');
+} catch(e){ save('catch:'+(e.stack||e)); }
+</script>

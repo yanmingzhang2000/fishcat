@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>打工猫日记 · 第 1 集 周日晚九点 · 15s 竖屏</title>
+<style>
+  html,body{height:100%;margin:0;background:#05060d;overflow:hidden}
+  body{display:grid;place-items:center;font-family:"Microsoft YaHei",system-ui,sans-serif}
+  #stage{height:100vh;aspect-ratio:9/16}
+  canvas{width:100%;height:100%;display:block}
+  #bar{position:fixed;left:16px;top:16px;display:flex;gap:8px;z-index:9}
+  #bar button{background:rgba(24,30,56,.92);color:#e8ecff;border:1px solid rgba(255,255,255,.18);
+    border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer}
+  #bar button:hover{background:rgba(44,54,92,.95)}
+  #tip{position:fixed;left:16px;top:52px;color:rgba(255,255,255,.35);font-size:12px;z-index:9}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="scene" width="1080" height="1920"></canvas></div>
+<div id="bar"><button id="sndBtn">🔇 音效：关</button><button id="rplBtn">↺ 重播</button></div>
+<div id="tip">F11 全屏后录屏，画面区域为中间竖屏</div>
+<script>
+"use strict";
+const cv = document.getElementById('scene'), ctx = cv.getContext('2d');
+const W = 1080, H = 1920;
+const S2 = 2;                       // 落地页首屏动画的 2 倍场景
+const U = 6 * S2;                   // 猫像素单位（与落地页 U=6×sizeScale 同构）
+const CX = 540;
+const BASE_Y = 1440;                // 地面线：键盘下沿 / 猫脚 / 底座
+const SUB_Y = 400;
+
+// ---------- 皮肤（主猫 = 三花） ----------
+const SKINS = [
+  { name:'橘猫',     body:'#f5a742', stripe:'#e08a2e', light:'#ffd28a', pink:'#ff9eb5', eye:'#2b1c10' },
+  { name:'灰猫',     body:'#aab2c0', stripe:'#8a92a3', light:'#d6dce6', pink:'#ffb3c1', eye:'#2b2340' },
+  { name:'三花',     body:'#f7ead2', stripe:'#e08a2e', light:'#fff6e6', pink:'#ff9eb5', eye:'#2b1c10', patch:'#4a3b32' },
+  { name:'黑猫',     body:'#3c3f4a', stripe:'#2e3038', light:'#555a68', pink:'#f7a8b8', eye:'#f5d76e' },
+  { name:'奶牛猫',   body:'#f5f1ea', stripe:'#2f323c', light:'#ffffff', pink:'#ffb3c1', eye:'#2b2340', patch:'#2f323c' },
+  { name:'赛博咪咪', body:'#7de3f0', stripe:'#4aa8d8', light:'#c8f7ff', pink:'#ff6ec7', eye:'#123047' }
+];
+const MAIN_SKIN = SKINS[2];
+
+// ---------- 星空 ----------
+const stars = [];
+for (let i = 0; i < 110; i++) stars.push({
+  x: Math.random() * W, y: Math.random() * H,
+  s: Math.random() < .15 ? 3 : 2, ph: Math.random() * 6.28
+});
+
+// ---------- 时间轴 ----------
+const LEAD = 3000, END = 15000;
+const SUBS = [
+  [0, 2000, '周日晚 21:00，他又开始叹气'],
+  [2000, 5000, '我识趣地凑过去，没劝他辞职'],
+  [5000, 9000, '他只摸了摸我，什么也没说'],
+  [9000, 13000, '我先睡了，明天再陪他上班'],
+  [13000, 15000, '想养一只的，看主页👀']
+];
+
+let start = performance.now();
+let sndOn = false, actx = null;
+
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+}
+function keyClick() {
+  if (!sndOn || !actx) return;
+  try {
+    const b = actx.createBuffer(1, 1200, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
+    const src = actx.createBufferSource(); src.buffer = b;
+    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2300;
+    const g = actx.createGain(); g.gain.value = .4;
+    src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+  } catch (e) {}
+}
+function heartPop() {
+  if (!sndOn || !actx) return;
+  try {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.setValueAtTime(640, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(940, actx.currentTime + .09);
+    g.gain.setValueAtTime(.13, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .22);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + .25);
+  } catch (e) {}
+}
+
+const hearts = [];
+let lastKeyAt = 0;
+
+document.getElementById('sndBtn').addEventListener('click', function () {
+  sndOn = !sndOn; ensureAudio();
+  if (actx && actx.state === 'suspended') actx.resume();
+  this.textContent = sndOn ? '🔊 音效：开' : '🔇 音效：关';
+});
+document.getElementById('rplBtn').addEventListener('click', function () {
+  start = performance.now(); hearts.length = 0;
+  for (const k in handAnim) delete handAnim[k];
+});
+
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function easeOut(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
+function easeIO(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+function rr(x, y, w, h, r, c) {
+  ctx.fillStyle = c; ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath(); ctx.fill();
+}
+
+// ================= 像素猫（落地页 drawCat 同一套坐标，含 translate(-7,-1) 锚点） =================
+function px(u, v, w, h, c) { ctx.fillStyle = c; ctx.fillRect(u, v, w, h); }
+
+// o: {x, y, skin, dir, peek, nod, eyes, blush, pawLift, blink}
+function drawSitCat(o) {
+  const sk = o.skin, now = performance.now();
+  const breath = Math.sin(now / 620) * .1;
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.scale((o.dir || 1) * U, U);
+  ctx.translate(-7, -1 + (o.peek ? 12 : 0));   // 关键锚点：local(7,1) = 猫脚位置
+  // 阴影（探头时不画，同落地页）
+  if (!o.peek) {
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.ellipse(7, 7, 7.7, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // 尾巴
+  const sway = Math.sin(now / 650) * 1.4;
+  for (let i = 0; i < 5; i++) {
+    px(-8 - i * .9 + sway * i * .3, -6 - i * 1.5 + breath, 2, 2, i >= 3 ? sk.stripe : sk.body);
+  }
+  // 身体
+  px(-6, -8 + breath, 12, 7, sk.body);
+  px(-6, -8 + breath, 4, 1, sk.light);
+  if (sk.patch) { px(-4, -5 + breath, 2.5, 2, sk.patch); px(3, -3 + breath, 1.8, 1.4, sk.patch); }
+  // 脚
+  px(-5, -1, 3, 2, sk.stripe); px(1, -1, 3, 2, sk.stripe);
+  px(-3, -1, 2.5, 2, sk.body);
+  if (o.pawLift) {
+    px(6.3, -2.7 - o.pawLift, 2.3, 2.2, sk.body);
+    px(7.05, -2.25 - o.pawLift, .8, .8, sk.pink);
+  } else {
+    px(2, -1, 2.5, 2, sk.body);
+  }
+  // 头
+  const nod = o.nod || 0;
+  const hy = -14 + nod;
+  ctx.save();
+  ctx.translate(0, nod);
+  px(1, hy, 8, 7, sk.body);
+  px(1.6, hy - 1.6, 2.2, 2, sk.body); px(6.2, hy - 1.6, 2.2, 2, sk.body);
+  px(2.1, hy - .9, 1.1, 1, sk.pink); px(6.7, hy - .9, 1.1, 1, sk.pink);
+  px(3, hy - .6, 3, 1, sk.stripe);
+  if (o.eyes === 'happy') {
+    px(3, hy + 2, 1.5, .9, sk.pink); px(6, hy + 2, 1.5, .9, sk.pink);
+  } else if (o.eyes === 'closed' || o.blink) {
+    px(3, hy + 2.4, 1.5, .8, sk.eye); px(6, hy + 2.4, 1.5, .8, sk.eye);
+  } else {
+    px(3, hy + 2, 1.5, 2, sk.eye); px(6, hy + 2, 1.5, 2, sk.eye);
+  }
+  px(4.5, hy + 4, 1.5, 1, sk.pink);
+  if (o.blush) {
+    ctx.globalAlpha = .6;
+    px(2.1, hy + 3.3, 1.5, 1.1, sk.pink); px(7.3, hy + 3.3, 1.5, 1.1, sk.pink);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// 趴姿（落地页 sleep 姿势，同一坐标系）
+function drawLieCat(o) {
+  const sk = o.skin, now = performance.now();
+  const breath = Math.sin(now / 620) * .12;
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.scale((o.dir || 1) * U, U);
+  ctx.translate(-7, -1);
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.beginPath(); ctx.ellipse(7, 7, 7.7, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  px(-6, -8 + breath, 12, 7, sk.body);
+  px(-6, -9 + breath, 10, 2, sk.body);
+  px(-7, -6, 2, 2, sk.stripe);
+  px(-6, -8 + breath, 4, 1, sk.light);
+  if (sk.patch) px(-3, -6 + breath, 2.2, 1.8, sk.patch);
+  px(2, -11, 7, 6, sk.body);
+  px(2, -12, 2, 2, sk.body); px(6, -12, 2, 2, sk.body);
+  px(2.5, -11.2, 1, 1, sk.pink); px(6.5, -11.2, 1, 1, sk.pink);
+  px(3, -9, 2, 1, sk.eye); px(6, -9, 2, 1, sk.eye);
+  if (o.blush) {
+    ctx.globalAlpha = .6;
+    px(2.2, -8.2, 1.4, 1, sk.pink); px(6.8, -8.2, 1.4, 1, sk.pink);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+// 吃东西（落地页 eat 姿势）
+function drawEatCat(o) {
+  const sk = o.skin, now = performance.now();
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.scale(U, U);
+  ctx.translate(-7, -1);
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.beginPath(); ctx.ellipse(7, 7, 7.7, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  px(-6, -7, 12, 5, sk.body);
+  px(-6, -7, 4, 1, sk.light);
+  if (sk.patch) px(-4, -5, 2.2, 1.6, sk.patch);
+  px(2, -10, 7, 5, sk.body);
+  px(2, -11, 2, 2, sk.body); px(6, -11, 2, 2, sk.body);
+  px(4, -8, 1.5, 2, sk.eye); px(6.5, -8, 2, 1.5, sk.eye);
+  px(-5, -3, 2, 3, sk.body); px(-1, -3, 2, 3, sk.body);
+  if (Math.floor(now / 160) % 2 === 0) px(5.5, -6, 3, 1, sk.pink);
+  ctx.restore();
+}
+// 碗
+function drawBowl(x, y, sk) {
+  px(x - 24, y - 12, 48, 12, '#2b3a6b');
+  px(x - 27, y - 12, 6, 10, '#39456e');
+  px(x + 21, y - 12, 6, 10, '#39456e');
+  for (let i = 0; i < 3; i++) px(x - 15 + i * 11, y - 16, 7, 5, sk.stripe);
+}
+
+// 跳舞（落地页 dance 姿势）
+function drawDanceCat(o) {
+  const sk = o.skin, now = performance.now();
+  const t = now / 1000;
+  const jump = Math.abs(Math.sin(t * 4)) * 10 * S2 / 2;
+  const arm = Math.sin(t * 5) * 1.5;
+  ctx.save();
+  ctx.translate(o.x, o.y - jump);
+  ctx.scale(U, U);
+  ctx.translate(-7, -1);
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.beginPath(); ctx.ellipse(7, 7, 7.7, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  px(-6, -9, 12, 6, sk.body);
+  px(-6, -9, 12, 1, sk.light);
+  if (sk.patch) px(-4, -7, 2.4, 1.8, sk.patch);
+  px(2, -15, 7, 6, sk.body);
+  px(2, -16, 2, 2, sk.body); px(6, -16, 2, 2, sk.body);
+  px(3, -13, 2, 1, sk.eye); px(6, -13, 2, 1, sk.eye);
+  px(3, -11, 1, 1, sk.pink); px(6, -11, 1, 1, sk.pink);
+  px(0, -18 + arm, 2, 3, sk.body);
+  px(9, -18 - arm, 2, 3, sk.body);
+  px(-5, -3, 2, 3, sk.body); px(1, -3, 2, 3, sk.body);
+  ctx.restore();
+  if (Math.random() < .1) hearts.push({ x: o.x + (Math.random() * 80 - 40), y: o.y - 200, vy: -1, life: .8, size: 30 });
+}
+
+// ================= 实体显示器（落地页 drawIntro 同款） =================
+function rr2(x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawMonitor() {
+  const monW = 300 * S2, monH = 180 * S2;
+  const monX = CX - monW / 2, monY = BASE_Y - 244 * S2;
+  ctx.fillStyle = '#5b6ea8';
+  ctx.fillRect(CX - 26 * S2, monY + monH - 4, 52 * S2, 28 * S2);
+  ctx.fillRect(CX - 60 * S2, monY + monH + 22, 120 * S2, 10 * S2);
+  ctx.fillStyle = '#0e1526';
+  ctx.beginPath(); rr2(monX, monY, monW, monH, 10 * S2); ctx.fill();
+  ctx.strokeStyle = '#39456e'; ctx.lineWidth = 2;
+  ctx.beginPath(); rr2(monX, monY, monW, monH, 10 * S2); ctx.stroke();
+  const scrX = monX + 10 * S2, scrY = monY + 10 * S2, scrW = monW - 20 * S2, scrH = monH - 20 * S2;
+  const grad = ctx.createLinearGradient(0, scrY, 0, scrY + scrH);
+  grad.addColorStop(0, '#16203c'); grad.addColorStop(1, '#1d2b52');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); rr2(scrX, scrY, scrW, scrH, 6 * S2); ctx.fill();
+  const winW = scrW * .62, winH = scrH * .55, winX = scrX + (scrW - winW) / 2, winY = scrY + (scrH - winH) / 2;
+  ctx.fillStyle = '#2b3a6b'; rr(winX, winY, winW, winH, 5 * S2, '#2b3a6b');
+  ctx.fillStyle = '#39456e'; rr(winX, winY, winW, 14 * S2, 5 * S2, '#39456e');
+  ctx.fillStyle = '#ff9f43'; ctx.fillRect(winX + 6 * S2, winY + 5 * S2, 4 * S2, 4 * S2);
+  ctx.fillStyle = '#ffd76e'; ctx.fillRect(winX + 13 * S2, winY + 5 * S2, 4 * S2, 4 * S2);
+  ctx.fillStyle = '#8fd0ff'; ctx.fillRect(winX + 8 * S2, winY + 22 * S2, winW - 16 * S2, 4 * S2);
+  ctx.fillStyle = '#56679f'; ctx.fillRect(winX + 8 * S2, winY + 32 * S2, winW - 44 * S2, 4 * S2);
+  return monY;
+}
+
+// ================= 实体键盘（落地页 drawIntroKeyboard 同款） =================
+const KB_W = 230 * S2;
+function drawKeyboard(now, typing) {
+  const cx = CX, base = BASE_Y, w = KB_W, h = 36 * S2, backW = w * .86;
+  ctx.fillStyle = '#e8e0d0';
+  ctx.beginPath();
+  ctx.moveTo(cx - backW / 2, base - h); ctx.lineTo(cx + backW / 2, base - h);
+  ctx.lineTo(cx + w / 2, base); ctx.lineTo(cx - w / 2, base);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#b8ac93'; ctx.lineWidth = 1.5; ctx.stroke();
+  const rows = 3, cols = 12, seed = Math.floor(now / 140);
+  for (let rI = 0; rI < rows; rI++) {
+    const rw = backW - (backW - w) * (rI / 2);
+    const ry = base - h + 5 * S2 + rI * 10 * S2;
+    const rx0 = cx - rw / 2 + 6 * S2;
+    for (let cI = 0; cI < cols; cI++) {
+      const kw = (rw - 12 * S2) / cols;
+      const active = typing && Math.floor(Math.abs(Math.sin(rI * 127.1 + cI * 311.7 + seed * 74.7)) * 43758.55) % 9 === 0;
+      ctx.fillStyle = active ? '#fff8ee' : '#cfc4ab';
+      ctx.fillRect(rx0 + cI * kw, ry, kw - 2 * S2, 7 * S2);
+    }
+  }
+}
+
+// ================= 像素手（落地页同款素材） =================
+const HAND = { open: new Image(), typing: new Image(), typingM: new Image(), ready: 0 };
+HAND.open.onload = HAND.typing.onload = HAND.typingM.onload = function () { HAND.ready++; };
+HAND.open.src = 'assets/pixel-hand-pet.png';   // 摸头手：落地页同款 pet 素材
+HAND.typing.src = 'assets/pixel-hand-typing.png';
+HAND.typingM.src = 'assets/pixel-hand-typing-mirror.png';
+
+function drawHandImg(img, x, y, rot, scale, alpha, ax, ay) {
+  if (!img || !img.complete || !img.naturalWidth) return;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y); ctx.rotate(rot);
+  ctx.drawImage(img, -ax * scale, -ay * scale, img.width * scale, img.height * scale);
+  ctx.restore();
+  ctx.imageSmoothingEnabled = true;
+}
+
+const handAnim = {};
+function petHandFrame(mm) {
+  const headX = CX - 12 * S2, headY = BASE_Y - 96 * S2;
+  const kbX = CX + 74 * S2, kbY = BASE_Y - 40 * S2 + 19 * S2;
+  let x, y, alpha = 1;
+  if (mm < 5400) {
+    const p = easeIO((mm - 5000) / 400);
+    x = kbX + (headX + 6 * S2 - kbX) * p;
+    y = kbY + (headY - kbY) * p - Math.sin(p * Math.PI) * 30 * S2;
+  } else if (mm < 8800) {
+    const petT = mm - 5400;
+    x = headX + 6 * S2 + Math.sin(petT / 380) * 12 * S2;
+    y = headY + Math.cos(petT / 190) * 2 * S2;
+    if (!handAnim['h' + Math.floor(petT / 380)]) {
+      handAnim['h' + Math.floor(petT / 380)] = true;
+      hearts.push({ x: headX + (Math.random() * 80 - 40), y: headY - 60, vy: -1.4 - Math.random(), life: 1, size: 38 + Math.random() * 20 });
+      heartPop();
+    }
+  } else {
+    const q = easeIO((mm - 8800) / 400);
+    x = headX + 6 * S2 + (kbX - headX - 6 * S2) * q;
+    y = headY + (kbY - headY) * q;
+    alpha = 1 - q * .5;
+  }
+  drawHandImg(HAND.open, x, y, .35, .075 * S2, alpha, 620, 690);
+}
+
+// ================= 主循环 =================
+function frame() {
+  const now = performance.now();
+  const m = now - start - LEAD;
+  const loop = m > END;
+  const mm = loop ? m - END : m;
+
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0c1124'); g.addColorStop(.55, '#161d3a'); g.addColorStop(1, '#1c2447');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const s of stars) {
+    ctx.globalAlpha = .3 + .35 * Math.sin(now / 700 + s.ph);
+    ctx.fillStyle = '#dfe6ff';
+    ctx.fillRect(s.x, s.y, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+
+  const typing = mm >= 0 && mm < 1600;
+  let peekY = 0, peekOn = false;
+  let walkX = null;
+  let sitAlpha = 1, lieAlpha = 0, lieY = BASE_Y - 5;
+  let chipText = null, showCTA = false, ctaScale = 1;
+  let blink = false, blush = false, happyEyes = false, pawLift = 0;
+  let vignette = null;   // 'eat' | 'dance' | 'sleep'
+
+  if (m < 0) {
+    const n = Math.ceil(-m / 1000);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.font = 'bold 300px "Microsoft YaHei"';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), W / 2, H * .38);
+    ctx.font = '44px "Microsoft YaHei"';
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.fillText('准备开始录屏…', W / 2, H * .38 + 240);
+  } else {
+    if (!frame.nextBlink || now > frame.nextBlink) {
+      frame.nextBlink = now + 1800 + Math.random() * 2200;
+      frame.blinkUntil = now + 140;
+    }
+    blink = frame.blinkUntil && now < frame.blinkUntil;
+
+    // --- 探头（0.65-2.1s）：耳朵先冒出来，再露出脑袋（落地页同款参数） ---
+    const monTop = BASE_Y - 244 * S2;
+    const hiddenY = monTop + 40 * S2 + 24 * S2;
+    const shownY = monTop - 28 * S2 + 24 * S2;
+    if (mm >= 300 && mm < 1600) {
+      const riseK = easeIO(Math.min(1, (mm - 300) / 750));
+      peekY = hiddenY + (shownY - hiddenY) * riseK;
+      peekOn = true;
+    }
+
+    // --- 凑过来（2.1-4.5s）：键盘右边 → 键盘后面 → 跳到前面 ---
+    if (mm >= 1600 && mm < 2200) walkX = CX + KB_W / 2 + 46 * S2;
+    else if (mm >= 2200 && mm < 3600) {
+      const walkK = easeIO((mm - 2200) / 1400);
+      walkX = (CX + KB_W / 2 + 46 * S2) + (CX - (CX + KB_W / 2 + 46 * S2)) * walkK;
+    }
+
+    // --- 趴下 / 起身 ---
+    if (mm >= 9200 && mm < 9800) {
+      const k = easeIO((mm - 9200) / 600);
+      sitAlpha = 1 - k; lieAlpha = k; lieY = BASE_Y - 5 + 10 * k;
+    }
+    if (mm >= 7500) { sitAlpha = 1; lieAlpha = 0; }
+
+    // --- 摸摸脸红 ---
+    if (mm >= 5300 && mm < 9000) { blush = true; happyEyes = true; }
+
+    // （第 1 集无互动小合集）
+
+    // --- CTA ---
+    if (mm >= 11000) {
+      showCTA = true;
+      ctaScale = 1 + .03 * Math.sin(now / 240);
+      happyEyes = true;
+      pawLift = Math.abs(Math.sin(now / 280)) * 2.4;
+    }
+
+    if (typing && now - lastKeyAt > 140) { lastKeyAt = now; keyClick(); }
+
+    // ============ 绘制（顺序与落地页 drawIntro 一致） ============
+    // 1. 探头的猫（裁剪在显示器顶边以上）
+    if (peekOn) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(CX - 34 * S2, 0, 52 * S2, monTop + 2);
+      ctx.clip();
+      drawSitCat({ x: CX, y: peekY, skin: MAIN_SKIN, peek: true, blink, nod: Math.sin(now / 160) * .5 });
+      ctx.restore();
+    }
+
+    // 2. 显示器
+    drawMonitor();
+
+    // 2.5 叹气：从屏幕后飘出一缕呼……
+    if (mm >= 600 && mm < 2400) {
+      const ph = (mm - 600) / 1800;
+      ctx.globalAlpha = .85 * (1 - ph);
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.font = 'bold 44px "Microsoft YaHei"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('呼……', CX + 200, monTop - 26 - ph * 80);
+      ctx.globalAlpha = 1;
+    }
+
+    // 3. 走动的猫（键盘后面）
+    if (walkX !== null) {
+      drawSitCat({
+        x: walkX, y: BASE_Y - 5 + Math.abs(Math.sin(now / 120)) * 4,
+        skin: MAIN_SKIN, dir: -1, blink
+      });
+    }
+
+    // 4. 键盘
+    drawKeyboard(now, typing);
+
+    // 5. 前排的猫：跳出来坐下 / 摸摸 / 趴下睡觉
+    if (mm >= 3900) {
+      if (lieAlpha > 0) {
+        ctx.globalAlpha = lieAlpha;
+        drawLieCat({ x: CX, y: lieY, skin: MAIN_SKIN, blush });
+        ctx.globalAlpha = 1;
+      }
+      if (sitAlpha > 0) {
+        ctx.globalAlpha = sitAlpha;
+        const hop = (mm >= 3900 && mm < 4200) ? Math.sin((mm - 3900) / 300 * Math.PI) * 14 * S2 : 0;
+        drawSitCat({
+          x: CX, y: BASE_Y - 5 - hop, skin: MAIN_SKIN,
+          blink, eyes: happyEyes ? 'happy' : 'normal', blush, pawLift
+        });
+        ctx.globalAlpha = 1;
+      }
+      // Zzz：入睡后缓缓上升
+      if (mm >= 10200) {
+        ctx.font = 'bold 42px "Microsoft YaHei"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        for (let k = 0; k < 3; k++) {
+          const ph = ((mm - 10200) / 1500 + k * .34) % 1;
+          ctx.globalAlpha = .85 * (1 - ph);
+          ctx.fillText('Z', CX + 120 + k * 30, BASE_Y - 200 - ph * 100);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 6. 手
+    if (mm >= 300 && mm < 9300) {
+      const ha = Math.min(1, (mm - 300) / 400);
+      if (mm < 5000) {
+        const bobL = typing ? Math.sin(now / 130) * 3.2 * S2 : 0;
+        const bobR = typing ? Math.sin(now / 130 + Math.PI) * 3.2 * S2 : 0;
+        drawHandImg(HAND.typingM, CX - 74 * S2, BASE_Y - 40 * S2 + 19 * S2 + bobL, -0.70, .075 * S2, ha, 1086, 810);
+        drawHandImg(HAND.typing, CX + 74 * S2, BASE_Y - 40 * S2 + 19 * S2 + bobR, 0.35, .075 * S2, ha, 450, 810);
+      } else {
+        drawHandImg(HAND.typingM, CX - 74 * S2, BASE_Y - 40 * S2 + 19 * S2, -0.70, .075 * S2, ha, 1086, 810);
+        petHandFrame(mm);
+      }
+    }
+
+    // 7. 求摸摸气泡
+    if (mm >= 5400 && mm < 6600) {
+      ctx.font = 'bold 40px "Microsoft YaHei"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText('求摸摸～').width;
+      rr(CX - 24 - tw / 2 - 30, 1180, tw + 60, 76, 38, 'rgba(255,255,255,.95)');
+      ctx.fillStyle = '#3a2a1a';
+      ctx.fillText('求摸摸～', CX - 24, 1220);
+    }
+  }
+
+  // --- 爱心 ---
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const p = hearts[i];
+    p.y += p.vy; p.life -= .016;
+    if (p.life <= 0) { hearts.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, p.life * 1.6);
+    ctx.fillStyle = '#ff7fa5';
+    ctx.font = 'bold ' + p.size + 'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('♥', p.x + Math.sin(p.y / 30) * 6, p.y);
+    ctx.globalAlpha = 1;
+  }
+
+  // --- 互动词牌 ---
+  if (chipText) {
+    ctx.font = 'bold 46px "Microsoft YaHei"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(chipText).width;
+    rr(CX + 130 - tw / 2 - 34, 1240, tw + 68, 84, 42, 'rgba(12,16,34,.72)');
+    ctx.fillStyle = '#fff'; ctx.fillText(chipText, CX + 130, 1284);
+  }
+
+  // --- CTA ---
+  if (showCTA) {
+    ctx.save();
+    ctx.translate(CX, 1770); ctx.scale(ctaScale, ctaScale);
+    rr(-235, -52, 470, 104, 52, '#FFC53D');
+    ctx.fillStyle = '#3a2a1a';
+    ctx.font = 'bold 48px "Microsoft YaHei"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('主页可以试玩', 0, 2);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.font = '30px "Microsoft YaHei"'; ctx.textAlign = 'center';
+    ctx.fillText('打工猫日记 · 每天 1 集 · 周日晚 21:00 更新', CX, 1880);
+  }
+
+  // --- 字幕 ---
+  for (const s of SUBS) {
+    let a = 0;
+    if (mm >= s[0] && mm < s[1]) {
+      a = 1;
+      if (mm - s[0] < 250) a = (mm - s[0]) / 250;
+      if (s[1] - mm < 250) a = (s[1] - mm) / 250;
+    }
+    if (a > 0) {
+      const lines = String(s[2]).split('\n');
+      const longest = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+      const fs = Math.min(88, Math.floor(940 / longest));
+      ctx.globalAlpha = a;
+      ctx.font = 'bold ' + fs + 'px "Microsoft YaHei"';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 14; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0b0e1a';
+      ctx.fillStyle = '#ffffff';
+      const lh = fs * 1.3;
+      const y0 = SUB_Y - (lines.length - 1) * lh / 2;
+      for (let li = 0; li < lines.length; li++) {
+        ctx.strokeText(lines[li], W / 2, y0 + li * lh);
+        ctx.fillText(lines[li], W / 2, y0 + li * lh);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  ctx.fillStyle = 'rgba(255,255,255,.4)';
+  ctx.font = '34px "Microsoft YaHei"'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('摸鱼喵 FishCat · 打工猫日记', W - 44, 120);
+
+  if (m > END) {
+    start = now; hearts.length = 0;
+    for (const k in handAnim) delete handAnim[k];
+  }
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
