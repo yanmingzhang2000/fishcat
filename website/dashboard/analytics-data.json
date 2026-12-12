@@ -1,10 +1,244 @@
 {
   "schema_version": 1,
-  "status": "waiting",
+  "status": "ready",
   "source": "GoatCounter",
   "site_url": "https://fishcat-moyumiao.goatcounter.com",
   "timezone": "Asia/Shanghai",
-  "generated_at": null,
-  "message": "看板已部署，等待 GitHub Actions 完成首次统计同步。",
-  "ranges": {}
+  "generated_at": "2026-12-12T04:11:23.148Z",
+  "ranges": {
+    "today": {
+      "label": "今日",
+      "start": "2026-12-12T00:00:00+08:00",
+      "end": "2026-12-12T04:11:23.148Z",
+      "pageviews": 0,
+      "total": 0,
+      "events": {
+        "trial_complete_30s": 0,
+        "copy_download_link": 0,
+        "download_complete": 0,
+        "download_failed": 0,
+        "download_click": 0,
+        "trial_start": 0,
+        "page_error": 0
+      },
+      "funnel": {
+        "pageviews": 0,
+        "trial_start": 0,
+        "trial_complete_30s": 0,
+        "download_click": 0,
+        "download_complete": 0
+      },
+      "event_breakdown": [
+        {
+          "event": "trial_complete_30s",
+          "label": "完成 30 秒试玩",
+          "count": 0
+        },
+        {
+          "event": "copy_download_link",
+          "label": "复制下载链接",
+          "count": 0
+        },
+        {
+          "event": "download_complete",
+          "label": "完整取回文件",
+          "count": 0
+        },
+        {
+          "event": "download_failed",
+          "label": "下载失败",
+          "count": 0
+        },
+        {
+          "event": "download_click",
+          "label": "点击下载",
+          "count": 0
+        },
+        {
+          "event": "trial_start",
+          "label": "开始试玩",
+          "count": 0
+        },
+        {
+          "event": "page_error",
+          "label": "页面错误",
+          "count": 0
+        }
+      ],
+      "sources": [],
+      "top_pages": []
+    },
+    "7d": {
+      "label": "最近 7 天",
+      "start": "2026-12-06T00:00:00+08:00",
+      "end": "2026-12-12T04:11:23.148Z",
+      "pageviews": 16,
+      "total": 40,
+      "events": {
+        "trial_complete_30s": 1,
+        "copy_download_link": 2,
+        "download_complete": 4,
+        "download_failed": 0,
+        "download_click": 11,
+        "trial_start": 5,
+        "page_error": 1
+      },
+      "funnel": {
+        "pageviews": 16,
+        "trial_start": 5,
+        "trial_complete_30s": 1,
+        "download_click": 11,
+        "download_complete": 4
+      },
+      "event_breakdown": [
+        {
+          "event": "trial_complete_30s",
+          "label": "完成 30 秒试玩",
+          "count": 1
+        },
+        {
+          "event": "copy_download_link",
+          "label": "复制下载链接",
+          "count": 2
+        },
+        {
+          "event": "download_complete",
+          "label": "完整取回文件",
+          "count": 4
+        },
+        {
+          "event": "download_failed",
+          "label": "下载失败",
+          "count": 0
+        },
+        {
+          "event": "download_click",
+          "label": "点击下载",
+          "count": 11
+        },
+        {
+          "event": "trial_start",
+          "label": "开始试玩",
+          "count": 5
+        },
+        {
+          "event": "page_error",
+          "label": "页面错误",
+          "count": 1
+        }
+      ],
+      "sources": [
+        {
+          "source": "direct",
+          "count": 24
+        }
+      ],
+      "top_pages": [
+        {
+          "path": "/fishcat",
+          "title": "一只住在桌面上的小猫｜摸鱼喵 FishCat",
+          "count": 10
+        },
+        {
+          "path": "/",
+          "title": "一只住在桌面上的小猫｜摸鱼喵 FishCat",
+          "count": 4
+        },
+        {
+          "path": "/?intro=1",
+          "title": "一只住在桌面上的小猫｜摸鱼喵 FishCat",
+          "count": 2
+        }
+      ]
+    },
+    "30d": {
+      "label": "最近 30 天",
+      "start": "2026-11-13T00:00:00+08:00",
+      "end": "2026-12-12T04:11:23.148Z",
+      "pageviews": 16,
+      "total": 40,
+      "events": {
+        "trial_complete_30s": 1,
+        "copy_download_link": 2,
+        "download_complete": 4,
+        "download_failed": 0,
+        "download_click": 11,
+        "trial_start": 5,
+        "page_error": 1
+      },
+      "funnel": {
+        "pageviews": 16,
+        "trial_start": 5,
+        "trial_complete_30s": 1,
+        "download_click": 11,
+        "download_complete": 4
+      },
+      "event_breakdown": [
+        {
+          "event": "trial_complete_30s",
+          "label": "完成 30 秒试玩",
+          "count": 1
+        },
+        {
+          "event": "copy_download_link",
+          "label": "复制下载链接",
+          "count": 2
+        },
+        {
+          "event": "download_complete",
+          "label": "完整取回文件",
+          "count": 4
+        },
+        {
+          "event": "download_failed",
+          "label": "下载失败",
+          "count": 0
+        },
+        {
+          "event": "download_click",
+          "label": "点击下载",
+          "count": 11
+        },
+        {
+          "event": "trial_start",
+          "label": "开始试玩",
+          "count": 5
+        },
+        {
+          "event": "page_error",
+          "label": "页面错误",
+          "count": 1
+        }
+      ],
+      "sources": [
+        {
+          "source": "direct",
+          "count": 24
+        }
+      ],
+      "top_pages": [
+        {
+          "path": "/fishcat",
+          "title": "一只住在桌面上的小猫｜摸鱼喵 FishCat",
+          "count": 10
+        },
+        {
+          "path": "/",
+          "title": "一只住在桌面上的小猫｜摸鱼喵 FishCat",
+          "count": 4
+        },
+        {
+          "path": "/?intro=1",
+          "title": "一只住在桌面上的小猫｜摸鱼喵 FishCat",
+          "count": 2
+        }
+      ]
+    }
+  },
+  "notes": {
+    "pageviews": "页面访问次数，由 GoatCounter 记录。",
+    "download_click": "下载入口点击次数，不等于完成下载。",
+    "download_complete": "浏览器完整取回文件并触发保存，不等于用户已运行程序。",
+    "attribution": "来源分布基于埋点事件路径中的 src 维度。"
+  }
 }
