@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>FishCat 小红书视频 · 12s 竖屏</title>
+<title>FishCat 小红书视频 · 16s 竖屏</title>
 <style>
   html,body{height:100%;margin:0;background:#05060d;overflow:hidden}
   body{display:grid;place-items:center;font-family:"Microsoft YaHei",system-ui,sans-serif}
@@ -48,14 +48,16 @@ for (let i = 0; i < 110; i++) stars.push({
 });
 
 // ---------- 时间轴 ----------
-const LEAD = 3000, END = 13000;
+const LEAD = 3000, END = 16500;
 const SUBS = [
-  [0, 2000, '我一打字'],
-  [2000, 5000, '它就凑过来看我'],
+  [0, 2000, '我在工位养了一只猫'],
+  [2000, 3500, '我一打字'],
+  [3500, 5000, '它就凑过来看我'],
   [5000, 7000, '我一停手'],
   [7000, 9000, '摸摸还会脸红'],
   [9000, 11000, '投喂、跳舞、睡觉，它都会'],
-  [11000, 13000, '浏览器先试玩']
+  [11000, 13400, '今天的班就上到这里，下班咯！'],
+  [13400, 16500, '你也想养一只吗？\n评论区扣「想摸鱼」，试玩在主页']
 ];
 
 let start = performance.now();
@@ -483,12 +485,18 @@ function frame() {
         ctx.font = 'bold 44px "Microsoft YaHei"'; ctx.textAlign = 'center';
         ctx.fillText('Z z z', CX + 120, BASE_Y - 170 - (now / 300 % 20));
       } else {
-        if (lieAlpha > 0) {
+        if (mm >= 13400) {
+          // 下班彩蛋：猫挥挥手走出画面
+          const wk = easeIO(Math.min(1, (mm - 13400) / 2600));
+          const wx = CX + (W + 320 - CX) * wk;
+          const step = Math.abs(Math.sin(mm / 140)) * 5 * S2;
+          drawSitCat({ x: wx, y: BASE_Y - 5 - step, skin: MAIN_SKIN, eyes: 'happy', pawLift: Math.abs(Math.sin(now / 260)) * 2.4 });
+        } else if (lieAlpha > 0) {
           ctx.globalAlpha = lieAlpha;
           drawLieCat({ x: CX, y: lieY, skin: MAIN_SKIN, blush });
           ctx.globalAlpha = 1;
         }
-        if (sitAlpha > 0) {
+        if (mm < 13400 && sitAlpha > 0) {
           ctx.globalAlpha = sitAlpha;
           const hop = (mm >= 4200 && mm < 4500) ? Math.sin((mm - 4200) / 300 * Math.PI) * 14 * S2 : 0;
           drawSitCat({
@@ -555,7 +563,7 @@ function frame() {
     rr(-235, -52, 470, 104, 52, '#FFC53D');
     ctx.fillStyle = '#3a2a1a';
     ctx.font = 'bold 48px "Microsoft YaHei"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('浏览器先试玩', 0, 2);
+    ctx.fillText('主页可以试玩', 0, 2);
     ctx.restore();
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.font = '30px "Microsoft YaHei"'; ctx.textAlign = 'center';
@@ -571,14 +579,21 @@ function frame() {
       if (s[1] - mm < 250) a = (s[1] - mm) / 250;
     }
     if (a > 0) {
+      const lines = String(s[2]).split('\n');
+      const longest = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+      const fs = Math.min(88, Math.floor(940 / longest));
       ctx.globalAlpha = a;
-      ctx.font = 'bold 88px "Microsoft YaHei"';
+      ctx.font = 'bold ' + fs + 'px "Microsoft YaHei"';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 14; ctx.lineJoin = 'round';
       ctx.strokeStyle = '#0b0e1a';
-      ctx.strokeText(s[2], W / 2, SUB_Y);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(s[2], W / 2, SUB_Y);
+      const lh = fs * 1.3;
+      const y0 = SUB_Y - (lines.length - 1) * lh / 2;
+      for (let li = 0; li < lines.length; li++) {
+        ctx.strokeText(lines[li], W / 2, y0 + li * lh);
+        ctx.fillText(lines[li], W / 2, y0 + li * lh);
+      }
       ctx.globalAlpha = 1;
     }
   }
