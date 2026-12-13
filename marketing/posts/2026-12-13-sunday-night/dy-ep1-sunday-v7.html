@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摸鱼喵 · 周日篇 · 打工人不想上班</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{height:100%;margin:0;background:#070915;overflow:hidden}
+  body{display:grid;place-items:center;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  #stage{height:100vh;aspect-ratio:9/16;position:relative}
+  canvas{width:100%;height:100%;display:block}
+  #bar{position:fixed;left:16px;top:16px;display:flex;gap:8px;z-index:9}
+  #bar button{border:1px solid rgba(255,255,255,.18);background:rgba(20,24,42,.86);color:#f1f4ff;
+    border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;backdrop-filter:blur(10px)}
+  #bar button:hover{background:rgba(43,49,75,.94)}
+  #tip{position:fixed;left:18px;bottom:14px;color:rgba(255,255,255,.32);font-size:11px;z-index:9}
+  @media (max-width:700px){#tip{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="scene" width="1080" height="1920"></canvas></div>
+<div id="bar"><button id="sndBtn">🔇 音效：关</button><button id="rplBtn">↺ 重播</button></div>
+<div id="tip">R 重播 · F 全屏 · 加 ?t=8 可定格预览第 8 秒</div>
+<script>
+"use strict";
+const cv=document.getElementById("scene");
+const displayCtx=cv.getContext("2d");
+let ctx=displayCtx;
+const sceneCv=document.createElement("canvas");
+sceneCv.width=270;sceneCv.height=480;
+const sceneCtx=sceneCv.getContext("2d");
+const SCENE_SCALE=.25;
+const W=1080,H=1920;
+const params=new URLSearchParams(location.search);
+const previewAt=params.has("t")?Math.max(0,Number(params.get("t"))*1000):null;
+const clean=params.get("clean")==="1";
+if(clean){document.getElementById("bar").style.display="none";document.getElementById("tip").style.display="none";}
+
+const C={
+  ink:"#17192f", cream:"#fff1d9", paper:"#fff6e7", white:"#fff8ee",
+  coral:"#3c6170", coralDark:"#274653", sweater:"#35596b",
+  teal:"#3f6668", tealDark:"#28494e", tealLight:"#59827d",
+  navy:"#171c33", night:"#0f1428", night2:"#262941",
+  yellow:"#ffc94b", yellow2:"#f5a742", peach:"#efb18d",
+  pink:"#ff9eb5", skin:"#efb18d", skinShade:"#d88d72",
+  hair:"#302936", pants:"#2e405b", sock:"#fff1d9"
+};
+const CAT={body:"#f5a742",light:"#ffd28a",stripe:"#e08a2e",patch:"#e08a2e",pink:"#ff9eb5",dark:"#2b1c10",white:"#fff8ee"};
+const END=20000;
+const SUBS=[
+  [700,3900,"周日晚 21:00，\n我的铲屎官开始叹气"],
+  [3900,7600,"我识趣地凑过去，\n没劝他辞职"],
+  [7600,11600,"他只摸了摸我，\n什么也没说"],
+  [11600,14500,"那我先睡了，\n你也早点睡"],
+  [14500,16800,"明天上班，\n我再陪他摸鱼"],
+  [16800,17600,"想养一只的，\n看主页👀"]
+];
+
+let start=performance.now();
+let prevM=0, loopNo=0;
+let sndOn=false, actx=null;
+const sfxSeen=new Set();
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+function inv(a,b,v){return clamp((v-a)/(b-a),0,1)}
+function smooth(t){t=clamp(t,0,1);return t*t*(3-2*t)}
+function easeOut(t){t=clamp(t,0,1);return 1-Math.pow(1-t,3)}
+function easeBack(t){t=clamp(t,0,1);const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)}
+function rr(x,y,w,h,r,fill,stroke,lw){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||2;ctx.stroke()}
+}
+function circle(x,y,r,fill,stroke,lw){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||2;ctx.stroke()}
+}
+function line(x1,y1,x2,y2,color,width,cap){
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;
+  ctx.lineWidth=width;ctx.lineCap=cap||"round";ctx.stroke();
+}
+function polygon(points,fill,stroke,lw){
+  ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+  ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||2;ctx.stroke()}
+}
+
+function ensureAudio(){
+  if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+}
+function tone(freq,dur,vol,type,slide){
+  if(!sndOn||!actx)return;
+  try{
+    const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
+    o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+    g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+function noise(dur,vol,freq){
+  if(!sndOn||!actx)return;
+  try{
+    const len=Math.floor(actx.sampleRate*dur),b=actx.createBuffer(1,len,actx.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+    const src=actx.createBufferSource();src.buffer=b;
+    const f=actx.createBiquadFilter();f.type="bandpass";f.frequency.value=freq||900;
+    const g=actx.createGain();g.gain.value=vol||.04;
+    src.connect(f);f.connect(g);g.connect(actx.destination);src.start();
+  }catch(e){}
+}
+function ding(){tone(660,.14,.07,"sine",980);setTimeout(()=>tone(880,.18,.045,"sine",1120),90)}
+function sigh(){noise(.45,.045,620)}
+function meow(){tone(420,.22,.045,"triangle",720);setTimeout(()=>tone(610,.28,.035,"triangle",390),150)}
+function purr(){if(!sndOn||!actx)return;try{const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=72;g.gain.value=.012;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.8)}catch(e){}}
+
+function fireEvent(key,at,m){
+  if(previewAt!==null||!sndOn||m<at||prevM>=at||sfxSeen.has(key))return;
+  sfxSeen.add(key);
+  if(key==="tap")noise(.08,.025,2100);
+  if(key==="ding")ding();
+  if(key==="sigh")sigh();
+  if(key==="meow")meow();
+  if(key==="purr")purr();
+  if(key==="cta")tone(520,.22,.05,"sine",880);
+}
+
+function drawBackdrop(m){
+  // 极简像素客厅：背景只负责衬托人物和猫。
+  ctx.fillStyle="#0c1022";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#151a2f";ctx.fillRect(0,0,W,980);
+
+  // 一扇低对比度的大窗：去掉城市、栏杆和多余窗格。
+  ctx.fillStyle="#2b3247";ctx.fillRect(72,164,376,516);
+  ctx.fillStyle="#11182d";ctx.fillRect(88,180,344,484);
+  ctx.fillStyle="#202941";ctx.fillRect(252,180,16,484);ctx.fillRect(88,404,344,16);
+  ctx.fillStyle="#c8a75f";ctx.fillRect(298,264,64,64);
+  ctx.fillStyle="#e0c47e";ctx.fillRect(314,248,32,16);ctx.fillRect(282,280,16,32);ctx.fillRect(362,280,16,32);
+  ctx.fillStyle="#e7dbc0";ctx.fillRect(144,240,4,4);ctx.fillRect(336,344,4,4);
+
+  // 墙面不再铺网格或踢脚线，只保留墙地分界。
+  // 地面和一块低对比度、无透视的简单像素地毯。
+  ctx.fillStyle="#0f1222";ctx.fillRect(0,980,W,940);
+  ctx.fillStyle="#161827";ctx.fillRect(112,1392,856,390);
+  ctx.fillStyle="#1c1e2d";ctx.fillRect(152,1432,776,310);
+  ctx.fillStyle="#252437";ctx.fillRect(152,1432,776,10);
+}
+function drawSofaBack(){
+  // 收窄的深灰蓝沙发：靠背、两块坐垫和侧扶手都要一眼可读。
+  ctx.fillStyle="rgba(6,8,18,.34)";ctx.fillRect(174,1450,732,68);
+  ctx.fillStyle="#1b242e";ctx.fillRect(150,900,780,420);
+  ctx.fillStyle="#293640";ctx.fillRect(176,928,728,330);
+  ctx.fillStyle="#354550";ctx.fillRect(200,958,310,240);ctx.fillRect(570,958,310,240);
+  ctx.fillStyle="#27343e";ctx.fillRect(522,958,24,240);
+  ctx.fillStyle="#3e4f5b";ctx.fillRect(200,958,310,12);ctx.fillRect(570,958,310,12);
+  ctx.fillStyle="#202b35";ctx.fillRect(150,1240,780,80);
+}
+function drawSofaFront(){
+  ctx.fillStyle="#1a242d";ctx.fillRect(118,1176,844,286);
+  ctx.fillStyle="#26343e";ctx.fillRect(150,1204,780,210);
+  ctx.fillStyle="#344550";ctx.fillRect(118,1148,104,314);ctx.fillRect(858,1148,104,314);
+  ctx.fillStyle="#455761";ctx.fillRect(118,1148,104,12);ctx.fillRect(858,1148,104,12);
+  ctx.fillStyle="#15212a";ctx.fillRect(150,1392,780,56);
+}
+function drawCushion(x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle="#9b5d43";ctx.fillRect(-112,-42,224,116);
+  ctx.fillStyle="#c47a51";ctx.fillRect(-96,-58,192,116);
+  ctx.fillStyle="#d89a6b";ctx.fillRect(-80,-42,160,12);
+  ctx.restore();
+}
+
+function drawPhone(m,pose){
+  let px=512,py=1118;
+  if(m>2920){px=474;py=1190}
+  if(pose==="pet"||pose==="sleep"){px=456;py=1240}
+  if(pose==="panic"){px=418;py=1300}
+  ctx.save();ctx.translate(px,py);
+  // 硬边手机和像素通知，不使用圆角或旋转。
+  ctx.fillStyle="#080c18";ctx.fillRect(-42,-78,84,160);
+  ctx.fillStyle="#677184";ctx.fillRect(-34,-70,68,144);
+  ctx.fillStyle="#11182a";ctx.fillRect(-28,-62,56,126);
+  ctx.fillStyle="#f9f1df";ctx.fillRect(-24,-56,48,112);
+  if(m<3100){
+    ctx.fillStyle="#4c8cda";ctx.fillRect(-20,-48,40,70);
+    ctx.fillStyle="#ffd670";ctx.fillRect(-12,-36,24,8);
+    ctx.fillStyle="#ff86ac";ctx.fillRect(-12,-18,24,24);
+    ctx.fillStyle="#8ff0d0";ctx.fillRect(-18,30,36,8);
+  }else{
+    ctx.fillStyle="#2a3551";ctx.fillRect(-22,-48,44,86);
+    ctx.fillStyle="#fff1d7";ctx.font='700 13px "Microsoft YaHei"';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("明天",0,-24);
+    ctx.fillStyle="#ffb95c";ctx.font='800 14px "Microsoft YaHei"';ctx.fillText("09:00",0,-2);
+    ctx.fillStyle="#e8edff";ctx.font='11px "Microsoft YaHei"';ctx.fillText("周会",0,22);
+  }
+  ctx.fillStyle="#c9d1df";ctx.fillRect(-8,58,16,4);
+  ctx.restore();
+}
+
+function drawPerson(m){
+  let expr="phone",hands="phone",yOff=0;
+  if(m>2920&&m<6500){expr="panic";hands="panic"}
+  if(m>=6500&&m<11600){expr="soft";hands="pet"}
+  if(m>=11600&&m<13700){expr="awake";hands="rest"}
+  if(m>=13700){expr="sleep";hands="rest"}
+  if(m>=11600)yOff=smooth(inv(11600,12600,m))*16;
+  if(m>=13700)yOff=lerp(yOff,32,smooth(inv(13700,14600,m)));
+  const shake=(m>2920&&m<3650)?Math.sin(m*.12)*8*(1-inv(2920,3650,m)):0;
+  const x=500+shake;
+  const hy=844+yOff;
+
+  // 腿和鞋：所有边缘落在像素网格上。
+  ctx.fillStyle=C.pants;ctx.fillRect(x-108,1216+yOff,92,230);ctx.fillRect(x+16,1216+yOff,92,230);
+  ctx.fillStyle="#26364f";ctx.fillRect(x-100,1324+yOff,76,104);ctx.fillRect(x+24,1324+yOff,76,104);
+  ctx.fillStyle=C.sock;ctx.fillRect(x-122,1424+yOff,112,48);ctx.fillRect(x+10,1424+yOff,112,48);
+  ctx.fillStyle="#d7c8b5";ctx.fillRect(x-116,1456+yOff,100,16);ctx.fillRect(x+16,1456+yOff,100,16);
+
+  // 身体：灰蓝卫衣，橘色只留给猫。
+  ctx.fillStyle="#273f50";ctx.fillRect(x-126,986+yOff,252,278);
+  ctx.fillStyle=C.sweater;ctx.fillRect(x-118,978+yOff,236,270);
+  ctx.fillStyle="#477084";ctx.fillRect(x-102,994+yOff,204,30);
+  ctx.fillStyle="#304f61";ctx.fillRect(x-84,1110+yOff,168,82);
+  ctx.fillStyle="#223c4c";ctx.fillRect(x-20,1040+yOff,40,42);
+  ctx.fillStyle="#d7e0dc";ctx.fillRect(x-14,1060+yOff,6,52);ctx.fillRect(x+8,1060+yOff,6,52);
+  ctx.fillStyle="#f2d281";ctx.fillRect(x-5,1100+yOff,10,10);
+
+  // 脖子在头后面。
+  ctx.fillStyle=C.skinShade;ctx.fillRect(x-28,938+yOff,56,58);
+  ctx.fillStyle=C.skin;ctx.fillRect(x-24,938+yOff,48,52);
+
+  // 手臂和手。
+  if(hands==="phone"){
+    ctx.fillStyle="#477084";ctx.fillRect(x-144,1054+yOff,34,126);ctx.fillRect(x+110,1054+yOff,34,126);
+    ctx.fillStyle=C.sweater;ctx.fillRect(x-138,1160+yOff,80,34);ctx.fillRect(x+58,1160+yOff,80,34);
+    ctx.fillStyle=C.skin;ctx.fillRect(x-72,1180+yOff,34,34);ctx.fillRect(x+38,1180+yOff,34,34);
+  }else if(hands==="panic"){
+    const j=Math.sin(m*.028)*4;
+    ctx.fillStyle="#477084";
+    ctx.fillRect(x-164+j,1020+yOff,36,190);ctx.fillRect(x-178+j,936+yOff,36,112);
+    ctx.fillRect(x+128-j,1020+yOff,36,190);ctx.fillRect(x+142-j,936+yOff,36,112);
+    ctx.fillStyle=C.skin;ctx.fillRect(x-170+j,900+yOff,52,40);ctx.fillRect(x+118-j,900+yOff,52,40);
+  }else if(hands==="pet"){
+    const petY=Math.sin(m*.012)*10;
+    ctx.fillStyle="#477084";ctx.fillRect(x-146,1056+yOff,36,150);
+    ctx.fillStyle=C.skin;ctx.fillRect(x-150,1190+yOff,44,38);
+    ctx.fillStyle="#477084";ctx.fillRect(x+108,1056+yOff,58,36);ctx.fillRect(x+156,1056+petY+yOff,82,34);
+    ctx.fillStyle=C.skin;ctx.fillRect(x+220,1038+petY+yOff,42,56);ctx.fillRect(x+204,1086+petY+yOff,24,16);
+  }else{
+    ctx.fillStyle="#477084";ctx.fillRect(x-146,1056+yOff,36,158);ctx.fillRect(x+110,1056+yOff,36,158);
+    ctx.fillStyle=C.skin;ctx.fillRect(x-150,1196+yOff,44,38);ctx.fillRect(x+106,1196+yOff,44,38);
+  }
+
+  // 头部与像素短发。
+  ctx.fillStyle=C.skin;ctx.fillRect(x-66,hy+8,132,108);
+  ctx.fillStyle=C.skinShade;ctx.fillRect(x-74,hy+42,12,34);ctx.fillRect(x+62,hy+42,12,34);
+  ctx.fillStyle=C.hair;ctx.fillRect(x-72,hy-8,144,42);ctx.fillRect(x-78,hy+18,18,78);ctx.fillRect(x+60,hy+18,18,78);
+  ctx.fillRect(x-58,hy+30,30,18);ctx.fillRect(x-12,hy+24,20,14);ctx.fillRect(x+22,hy+32,34,18);
+  ctx.fillStyle="#443747";ctx.fillRect(x-58,hy-2,112,8);
+
+  const eyeY=hy+56;
+  if(expr==="panic"){
+    ctx.fillStyle=C.ink;ctx.fillRect(x-54,eyeY-8,40,42);ctx.fillRect(x+14,eyeY-8,40,42);
+    ctx.fillStyle="#fff8ee";ctx.fillRect(x-46,eyeY,24,26);ctx.fillRect(x+22,eyeY,24,26);
+    ctx.fillStyle="#211923";ctx.fillRect(x-38,eyeY+8,14,18);ctx.fillRect(x+26,eyeY+8,14,18);
+    ctx.fillStyle=C.ink;ctx.fillRect(x-54,eyeY-20,34,7);ctx.fillRect(x+20,eyeY-20,34,7);
+    ctx.fillStyle="#31232d";ctx.fillRect(x-32,eyeY+48,64,42);
+    ctx.fillStyle="#8cddff";ctx.fillRect(x+76,hy+22,22,18);ctx.fillRect(x+84,hy+38,14,20);
+  }else if(expr==="phone"){
+    ctx.fillStyle=C.ink;ctx.fillRect(x-42,eyeY,18,20);ctx.fillRect(x+24,eyeY,18,20);
+    ctx.fillStyle="#fff8ee";ctx.fillRect(x-38,eyeY+4,6,6);ctx.fillRect(x+28,eyeY+4,6,6);
+    ctx.fillStyle=C.hair;ctx.fillRect(x-48,eyeY-14,28,6);ctx.fillRect(x+20,eyeY-14,28,6);
+    ctx.fillStyle=C.skinShade;ctx.fillRect(x-18,eyeY+40,36,8);
+  }else if(expr==="soft"){
+    ctx.fillStyle=C.ink;ctx.fillRect(x-48,eyeY+10,30,8);ctx.fillRect(x+18,eyeY+10,30,8);
+    ctx.fillStyle=C.hair;ctx.fillRect(x-50,eyeY-10,34,6);ctx.fillRect(x+16,eyeY-10,34,6);
+    ctx.fillStyle=C.ink;ctx.fillRect(x-18,eyeY+42,36,6);
+    ctx.fillStyle=C.pink;ctx.globalAlpha=.46;ctx.fillRect(x-62,eyeY+30,18,8);ctx.fillRect(x+44,eyeY+30,18,8);ctx.globalAlpha=1;
+  }else if(expr==="awake"){
+    ctx.fillStyle=C.ink;ctx.fillRect(x-44,eyeY+10,22,8);ctx.fillRect(x+22,eyeY+10,22,8);
+    ctx.fillStyle=C.hair;ctx.fillRect(x-50,eyeY-12,34,6);ctx.fillRect(x+16,eyeY-12,34,6);
+    ctx.fillStyle=C.skinShade;ctx.fillRect(x-14,eyeY+42,28,6);
+  }else{
+    ctx.fillStyle=C.ink;ctx.fillRect(x-48,eyeY+12,32,7);ctx.fillRect(x+16,eyeY+12,32,7);
+    ctx.fillStyle=C.hair;ctx.fillRect(x-50,eyeY-12,34,6);ctx.fillRect(x+16,eyeY-12,34,6);
+    ctx.fillStyle=C.skinShade;ctx.fillRect(x-12,eyeY+42,24,6);
+  }
+
+  drawPhone(m,hands==="panic"?"panic":hands==="pet"||hands==="sleep"?"pet":"phone");
+}
+
+function catPixel(x,y,u,dir,fn){
+  ctx.save();ctx.translate(x,y);ctx.scale(dir*u,u);ctx.imageSmoothingEnabled=false;fn();ctx.restore();
+}
+function catRect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function drawCatSleep(x,y,scale,dir,t,zz){
+  const u=scale;
+  catPixel(x,y,u,dir,()=>{
+    ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(0,3,14,3,0,0,Math.PI*2);ctx.fill();
+    const br=Math.sin(t/500)*.18;
+    catRect(-10,-7+br,18,7,CAT.body);catRect(-12,-5+br,20,5,CAT.body);
+    catRect(-9,-8+br,5,2,CAT.light);catRect(-2,-7+br,4,2,CAT.stripe);catRect(4,-5+br,3,2,CAT.patch);
+    catRect(-13,-2,3,4,CAT.stripe);catRect(-14,-5,2,3,CAT.body);catRect(-12,-8,4,2,CAT.body);
+    catRect(2,-11,7,7,CAT.body);catRect(2,-13,2,2,CAT.body);catRect(7,-13,2,2,CAT.body);
+    catRect(2.6,-12.2,1,.8,CAT.pink);catRect(7.4,-12.2,1,.8,CAT.pink);
+    catRect(3.3,-9,1.4,.8,CAT.dark);catRect(6.2,-9,1.4,.8,CAT.dark);
+    catRect(4.6,-7.8,1.4,.7,CAT.pink);catRect(4.2,-8.6,1.9,1.1,CAT.patch);
+  });
+  if(zz){
+    ctx.fillStyle="rgba(255,247,224,.82)";ctx.textAlign="center";ctx.textBaseline="middle";
+    for(let i=0;i<2;i++){
+      const p=((t/1800+i*.42)%1);
+      ctx.globalAlpha=.72*(1-p);ctx.font='800 '+(25+i*10)+'px "Microsoft YaHei"';ctx.fillText("Z",x+70+p*25,y-125-p*88);ctx.globalAlpha=1;
+    }
+  }
+}
+function drawCatSit(x,y,scale,dir,t,opts){
+  opts=opts||{};
+  catPixel(x,y,scale,dir,()=>{
+    const br=Math.sin(t/520)*.1;
+    ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(0,2,10,2.4,0,0,Math.PI*2);ctx.fill();
+    catRect(-6,-9+br,12,7,CAT.body);catRect(-6,-9+br,4,1.2,CAT.light);
+    catRect(-4,-6+br,2.4,2,CAT.stripe);catRect(2,-4+br,2,1.5,CAT.patch);
+    catRect(-5,-1,3,2,CAT.body);catRect(2,-1,3,2,CAT.body);
+    const sw=Math.sin(t/420)*1.4;
+    catRect(-8,-6+sw*.2,2,5,CAT.stripe);catRect(-10,-2+sw*.4,2,2,CAT.body);
+    catRect(1,-16,8,7,CAT.body);catRect(1,-18,2.3,2,CAT.body);catRect(6.7,-18,2.3,2,CAT.body);
+    catRect(1.7,-17.2,1.1,.8,CAT.pink);catRect(6.2,-17.2,1.1,.8,CAT.pink);
+    catRect(2.6,-15.1,2,.8,CAT.stripe);catRect(6.2,-13.2,1.8,1.2,CAT.patch);
+    if(opts.eyes==="happy"){
+      catRect(2.5,-13.5,1.6,.7,CAT.dark);catRect(6,-13.5,1.6,.7,CAT.dark);
+    }else if(opts.eyes==="closed"){
+      catRect(2.5,-13,1.6,.55,CAT.dark);catRect(6,-13,1.6,.55,CAT.dark);
+    }else{
+      catRect(2.5,-13.6,1.5,1.7,CAT.dark);catRect(6,-13.6,1.5,1.7,CAT.dark);
+      catRect(2.8,-13.2,.5,.5,"#fff");catRect(6.3,-13.2,.5,.5,"#fff");
+    }
+    catRect(4.2,-11.5,1.5,.8,CAT.pink);
+    if(opts.blush){ctx.globalAlpha=.55;catRect(1.6,-11.8,1.4,.8,CAT.pink);catRect(7.0,-11.8,1.4,.8,CAT.pink);ctx.globalAlpha=1}
+  });
+}
+function drawCatWalk(x,y,scale,dir,t){
+  const step=Math.sin(t/110)*1.2;
+  catPixel(x,y,scale,dir,()=>{
+    ctx.fillStyle="rgba(0,0,0,.15)";ctx.beginPath();ctx.ellipse(0,2,11,2,0,0,Math.PI*2);ctx.fill();
+    catRect(-7,-8,13,6,CAT.body);catRect(-7,-8,4,1,CAT.light);catRect(-3,-6,2,1.3,CAT.stripe);catRect(3,-4,2,1.3,CAT.patch);
+    catRect(-7,-2+step,2.5,3,CAT.body);catRect(-2,-2-step,2.5,3,CAT.body);catRect(3,-2+step,2.5,3,CAT.body);
+    catRect(4,-13,7,6,CAT.body);catRect(4,-15,2,2,CAT.body);catRect(8.5,-15,2,2,CAT.body);
+    catRect(5.2,-12.5,1.5,1.6,CAT.dark);catRect(8.5,-12.5,1.5,1.6,CAT.dark);
+    catRect(6.8,-10.6,1.3,.8,CAT.pink);
+    const sw=Math.sin(t/270)*2;catRect(-10,-8+sw,2,6,CAT.stripe);catRect(-12,-3+sw,2,2,CAT.body);
+  });
+}
+function drawCatStretch(x,y,scale,dir,t){
+  catPixel(x,y,scale,dir,()=>{
+    const p=smooth(inv(0,1,(t/700)%1));
+    catRect(-9,-5,14,4,CAT.body);catRect(-12,-3,6,2,CAT.body);
+    catRect(4,-8+p*.3,7,5,CAT.body);catRect(4,-10,2,2,CAT.body);catRect(8,-10,2,2,CAT.body);
+    catRect(5,-6,1.5,.6,CAT.dark);catRect(8.2,-6,1.5,.6,CAT.dark);catRect(6.7,-4.7,1.3,.6,CAT.pink);
+    catRect(-13,-8,2,6,CAT.stripe);catRect(8,-3,3,2,CAT.body);
+  });
+}
+
+function drawLivingRoom(m){
+  drawBackdrop(m);
+
+  // 第一幕把环境压暗，字幕与通知不再“浮”在人物头顶。
+  const firstDim=1-smooth(inv(3900,5400,m));
+  if(firstDim>0){
+    const shade=ctx.createLinearGradient(0,0,0,H);
+    shade.addColorStop(0,"rgba(3,6,16,"+(.34*firstDim)+")");
+    shade.addColorStop(.58,"rgba(3,6,16,"+(.23*firstDim)+")");
+    shade.addColorStop(1,"rgba(3,6,16,"+(.10*firstDim)+")");
+    ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+  }
+
+  drawSofaBack();
+  drawSofaFront();
+  drawPerson(m);
+
+  if(m<4300){
+    drawCatSleep(850,1342,13,1,m,true);
+  }else if(m<5250){
+    const p=smooth(inv(4300,5250,m));
+    drawCatSleep(850,1342,13,1,m,true);
+    ctx.globalAlpha=p;drawCatStretch(832,1346,13,-1,(m-4300)*1.3);ctx.globalAlpha=1-p;
+  }else if(m<6550){
+    const p=smooth(inv(5250,6550,m));
+    drawCatWalk(lerp(820,730,p),1348,13,-1,m);
+  }else if(m<11600){
+    drawCatSit(730,1348,13,-1,m,{eyes:m>8100&&m<11000?"happy":"closed",blush:m>7900});
+    if(m>7200&&m<10800){
+      const hp=inv(7200,7800,m)*(1-inv(10300,11000,m));
+      ctx.globalAlpha=Math.max(0,hp);
+      ctx.fillStyle=C.pink;ctx.fillRect(688,1110+Math.sin(m*.012)*8,12,12);ctx.fillRect(716,1074,8,8);
+      ctx.globalAlpha=1;
+    }
+  }else if(m<17600){
+    // 最后一句字幕期间仍保持睡姿；CTA 出现时再直接醒来，避免两只猫重叠。
+    drawCatSleep(806,1348,13,-1,m,true);
+  }else{
+    const bounce=Math.sin(m*.006)*4;
+    drawCatSit(842,1352+bounce,13.2,-1,m,{blush:true});
+  }
+
+  // 背景做减法：不加边桌、杯子、台灯和地面小物。
+
+  const dim=Math.max(smooth(inv(11600,14000,m)),smooth(inv(16800,18200,m))*.55);
+  if(dim>0){
+    ctx.fillStyle="rgba(7,10,25,"+(.42*dim)+")";ctx.fillRect(0,0,W,H);
+  }
+  if(m>2920&&m<5700){
+    const pulse=1-smooth(inv(2920,3700,m));
+    ctx.fillStyle="rgba(255,84,80,"+(.065*pulse)+")";ctx.fillRect(0,0,W,H);
+  }
+}
+
+function drawNotification(m){
+  if(m<2500||m>3600)return;
+  const p=easeBack(inv(2500,2920,m));
+  const out=1-smooth(inv(3300,3600,m));
+  ctx.save();ctx.globalAlpha=out;ctx.translate(540,790-(1-p)*80);ctx.scale(.82+.18*p,.82+.18*p);
+  ctx.fillStyle="#332838";ctx.fillRect(-232,-78,464,156);
+  ctx.fillStyle="#fff9ea";ctx.fillRect(-220,-66,440,132);
+  ctx.fillStyle="#ffb24b";ctx.fillRect(-194,-42,72,72);
+  ctx.fillStyle="#fff";ctx.font='800 42px "Microsoft YaHei"';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",-158,-6);
+  ctx.textAlign="left";ctx.fillStyle="#392d37";ctx.font='800 31px "Microsoft YaHei"';ctx.fillText("明天 09:00 · 周会",-96,-14);
+  ctx.fillStyle="#7e6874";ctx.font='22px "Microsoft YaHei"';ctx.fillText("日历提醒",-96,30);
+  ctx.fillStyle="#d0c7c0";ctx.fillRect(-198,50,396,4);
+  ctx.restore();
+}
+function smoke(t){return t*t*(3-2*t)}
+
+function drawThought(m){
+  if(m<3550||m>6250)return;
+  const p=easeBack(inv(3550,3900,m));
+  const out=1-smooth(inv(5750,6250,m));
+  ctx.save();ctx.globalAlpha=out;ctx.translate(700,665);ctx.scale(p,p);
+  // 方块像素脑内气泡，避免和通知争抢同一块画面。
+  ctx.fillStyle="#2f2636";ctx.fillRect(-270,-108,540,216);
+  ctx.fillStyle="#fff9ec";ctx.fillRect(-258,-96,516,192);
+  ctx.fillStyle="#2f2636";ctx.fillRect(-246,-120,52,24);ctx.fillRect(-166,-132,56,28);ctx.fillRect(-78,-140,60,32);ctx.fillRect(14,-136,60,28);ctx.fillRect(100,-124,60,24);ctx.fillRect(176,-112,52,20);
+  ctx.fillStyle="#fff9ec";ctx.fillRect(-238,-108,36,20);ctx.fillRect(-158,-118,40,20);ctx.fillRect(-70,-126,44,20);ctx.fillRect(22,-122,44,20);ctx.fillRect(108,-110,44,20);ctx.fillRect(184,-104,36,16);
+  ctx.fillStyle="#fff9ec";ctx.fillRect(-212,96,34,24);ctx.fillRect(-188,116,22,18);ctx.fillRect(-172,130,12,12);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle="#6c4650";ctx.font='800 38px "Microsoft YaHei"';ctx.fillText("明天周一",0,-28);
+  ctx.fillStyle="#e4514c";ctx.font='900 70px "Microsoft YaHei"';
+  const shake=Math.sin(m*.06)*2;ctx.fillText("不想上班！！！",shake,44);
+  ctx.restore();
+}
+
+function drawCaption(m){
+  let text="";
+  for(const s of SUBS){if(m>=s[0]&&m<s[1]){text=s[2];break}}
+  if(!text)return;
+  let alpha=1;
+  for(const s of SUBS){
+    if(m>=s[0]&&m<s[1]){
+      alpha=Math.min(1,(m-s[0])/180);alpha=Math.min(alpha,(s[1]-m)/180);
+      break;
+    }
+  }
+  const lines=text.split("\n");
+  const fs=lines.some(l=>l.length>14)?65:74;
+  ctx.save();ctx.globalAlpha=Math.max(0,alpha);
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.font='900 '+fs+'px "Microsoft YaHei"';
+  const maxW=Math.max(...lines.map(l=>ctx.measureText(l).width));
+  const capX=540-maxW/2-28, capY=254-lines.length*46-14, capW=maxW+56, capH=lines.length*92+28;
+  ctx.fillStyle="rgba(7,9,19,.30)";
+  ctx.fillRect(capX+8,capY,capW-16,capH);ctx.fillRect(capX,capY+8,capW,capH-16);
+  ctx.lineJoin="round";ctx.lineWidth=12;ctx.strokeStyle="#090b18";ctx.fillStyle="#fffdf5";
+  const y0=254-(lines.length-1)*47;
+  for(let i=0;i<lines.length;i++){ctx.strokeText(lines[i],540,y0+i*94);ctx.fillText(lines[i],540,y0+i*94)}
+  ctx.restore();
+}
+
+function drawTopBadge(m){
+  ctx.save();ctx.globalAlpha=.86;
+  rr(58,54,214,52,26,"rgba(10,12,27,.46)","rgba(255,255,255,.18)",2);
+  ctx.fillStyle="#ffcf61";ctx.font='800 21px "Microsoft YaHei"';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("EP.01 · 周日篇",165,80);
+  ctx.fillStyle="rgba(255,255,255,.52)";ctx.font='18px "Microsoft YaHei"';ctx.textAlign="right";ctx.fillText("摸鱼喵 FishCat",1021,24);
+  ctx.restore();
+}
+
+function drawOpeningCard(m){
+  if(m>1150)return;
+  const a=1-smooth(inv(650,1150,m));
+  const p=easeOut(inv(0,480,m));
+  ctx.save();ctx.globalAlpha=a;
+  ctx.fillStyle="rgba(8,10,24,"+(.48*(1-p*.25))+")";ctx.fillRect(0,0,W,H);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle="#ffc94b";ctx.font='800 27px "Microsoft YaHei"';ctx.fillText("SUNDAY · 21:00",540,748);
+  ctx.fillStyle="#fff8e8";ctx.font='900 104px "Microsoft YaHei"';ctx.fillText("周日晚",540,872);
+  ctx.fillStyle="rgba(255,248,232,.66)";ctx.font='700 31px "Microsoft YaHei"';ctx.fillText("周末余额：0 天",540,944);
+  ctx.strokeStyle="rgba(255,201,75,.7)";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(424,990);ctx.lineTo(656,990);ctx.stroke();
+  ctx.restore();
+}
+
+function drawMiniWorkWindow(x,y,w,h,m){
+  // 硬边窗口，不用圆角；和客厅的像素块保持同一套视觉。
+  ctx.fillStyle="rgba(7,9,19,.40)";ctx.fillRect(x+14,y+16,w,h);
+  ctx.fillStyle="#4a4051";ctx.fillRect(x,y,w,h);
+  ctx.fillStyle="#f7f1e6";ctx.fillRect(x+8,y+8,w-16,h-16);
+  ctx.fillStyle="#ded7ca";ctx.fillRect(x+8,y+8,w-16,58);
+  ctx.fillStyle="#ec7667";ctx.fillRect(x+24,y+25,12,12);
+  ctx.fillStyle="#f6bf50";ctx.fillRect(x+46,y+25,12,12);
+  ctx.fillStyle="#6fbd86";ctx.fillRect(x+68,y+25,12,12);
+  ctx.fillStyle="#3c3444";ctx.font='700 19px "Microsoft YaHei"';ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText("工作日报.doc",x+104,y+37);
+  ctx.fillStyle="#eee8de";ctx.fillRect(x+8,y+66,w-16,42);
+  ctx.fillStyle="#8c817c";for(let i=0;i<5;i++)ctx.fillRect(x+28+i*46,y+82,25,10);
+  ctx.fillStyle="#c6beb2";for(let i=0;i<6;i++)ctx.fillRect(x+42,y+137+i*38,i===2?w-190:w-94,10);
+  ctx.fillStyle="#dd5f57";ctx.fillRect(x+42,y+108,150,12);
+
+  // 猫向左收，完整露出；气泡停在猫头顶上方。
+  const catX=x+w-154, catY=y+h-20;
+  drawCatSit(catX,catY,7.0,-1,m,{eyes:"happy",blush:true});
+  const bx=x+w-262, by=y+h-214, bw=146, bh=46;
+  ctx.fillStyle="#403646";ctx.fillRect(bx+6,by+6,bw,bh);
+  ctx.fillStyle="#fff";ctx.fillRect(bx,by,bw,bh);
+  ctx.fillStyle="#403646";ctx.fillRect(bx+bw-28,by+bh,10,8);
+  ctx.fillStyle="#403646";ctx.font='800 19px "Microsoft YaHei"';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("陪你摸鱼",bx+bw/2,by+bh/2+1);
+}
+
+function drawCTA(m){
+  if(m<17600)return;
+  const p=easeOut(inv(17600,18150,m));
+  ctx.save();ctx.globalAlpha=p;
+
+  // 不再套整张广告卡：只在画面下方压一层渐变，保留故事尾镜。
+  const grad=ctx.createLinearGradient(0,1080,0,H);
+  grad.addColorStop(0,"rgba(7,9,19,0)");
+  grad.addColorStop(.40,"rgba(7,9,19,.52)");
+  grad.addColorStop(1,"rgba(7,9,19,.90)");
+  ctx.fillStyle=grad;ctx.fillRect(0,1080,W,H-1080);
+
+  // 左侧品牌标记，不使用胶囊和卡片边框。
+  ctx.fillStyle="#ffc94b";ctx.fillRect(96,1316,8,92);
+  ctx.textAlign="left";ctx.textBaseline="middle";
+  ctx.fillStyle="#ffcf62";ctx.font='800 25px "Microsoft YaHei"';ctx.fillText("摸鱼喵 FishCat",128,1340);
+  ctx.fillStyle="#fff9ea";ctx.font='900 76px "Microsoft YaHei"';ctx.fillText("工位桌宠猫",96,1438);
+  ctx.fillStyle="#ffcf62";ctx.font='800 34px "Microsoft YaHei"';ctx.fillText("上班也能养的小猫",100,1502);
+  ctx.fillStyle="rgba(255,249,234,.72)";ctx.font='500 28px "Microsoft YaHei"';ctx.fillText("不能替你上班，但能陪你摸鱼。",100,1554);
+
+  // 唯一的高亮动作：像素按钮。
+  const bob=Math.sin(m*.008)*3;
+  ctx.fillStyle="#7a4b1d";ctx.fillRect(96,1624+bob,888,108);
+  ctx.fillStyle="#ffc94b";ctx.fillRect(96,1614+bob,888,108);
+  ctx.fillStyle="#ffe68f";ctx.fillRect(96,1614+bob,888,10);
+  ctx.fillStyle="#d89b30";ctx.fillRect(96,1712+bob,888,10);
+  ctx.fillStyle="#30262a";ctx.font='900 42px "Microsoft YaHei"';ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("主页试玩 · 领一只回家  →",540,1669+bob);
+  ctx.restore();
+}
+function drawProgress(m){
+  if(clean)return;
+  const p=clamp(m/END,0,1);
+  ctx.fillStyle="rgba(255,255,255,.09)";ctx.fillRect(0,H-8,W,8);
+  ctx.fillStyle="rgba(255,201,75,.86)";ctx.fillRect(0,H-8,W*p,8);
+}
+
+function render(m,now){
+  displayCtx.clearRect(0,0,W,H);
+  displayCtx.imageSmoothingEnabled=false;
+
+  // 先把整段客厅动画绘制到 270×480 的低分辨率画布，再整数倍放大。
+  sceneCtx.setTransform(1,0,0,1,0,0);sceneCtx.clearRect(0,0,270,480);
+  sceneCtx.imageSmoothingEnabled=false;
+  sceneCtx.setTransform(SCENE_SCALE,0,0,SCENE_SCALE,0,0);
+
+  let zoom=1,focusX=540,focusY=1030;
+  if(m>2900&&m<7000){zoom=lerp(1,1.08,smooth(inv(2900,3900,m)));focusX=540;focusY=985}
+  else if(m>=7000&&m<11800){zoom=lerp(1.08,1.12,smooth(inv(7000,7900,m)));focusX=590;focusY=1130}
+  else if(m>=11800&&m<16800){zoom=lerp(1.12,1.03,smooth(inv(11800,13700,m)));focusX=540;focusY=1120}
+  else if(m>=16800){zoom=lerp(1.03,1,smooth(inv(16800,17600,m)));focusX=540;focusY=1040}
+  let shakeX=0,shakeY=0;
+  if(m>2920&&m<3650){const q=1-inv(2920,3650,m);shakeX=Math.sin(m*.16)*12*q;shakeY=Math.cos(m*.11)*5*q}
+
+  ctx=sceneCtx;
+  sceneCtx.save();sceneCtx.translate(W/2+shakeX,H/2+shakeY);sceneCtx.scale(zoom,zoom);sceneCtx.translate(-focusX,-focusY);
+  drawLivingRoom(m);
+  sceneCtx.restore();
+  ctx=displayCtx;
+
+  displayCtx.drawImage(sceneCv,0,0,W,H);
+  drawNotification(m);
+  drawThought(m);
+  drawTopBadge(m);
+  drawCaption(m);
+  drawOpeningCard(m);
+  drawCTA(m);
+  drawProgress(m);
+
+  displayCtx.globalAlpha=.024;displayCtx.fillStyle="#fff";
+  for(let i=0;i<62;i++){const x=(i*191+((m/90)|0)*11)%W,y=(i*307+((m/130)|0)*17)%H;displayCtx.fillRect(x,y,3,3)}
+  displayCtx.globalAlpha=1;
+  const vg=displayCtx.createRadialGradient(W/2,H*.42,270,W/2,H*.48,1080);
+  vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.32)");displayCtx.fillStyle=vg;displayCtx.fillRect(0,0,W,H);
+}
+
+function resetAnimation(){
+  start=performance.now();prevM=0;sfxSeen.clear();
+}
+function frame(){
+  const now=performance.now();
+  let m=previewAt!==null?previewAt:(now-start);
+  if(previewAt===null&&m>END){start=now;m=0;prevM=0;loopNo++;sfxSeen.clear()}
+  fireEvent("tap",450,m);fireEvent("ding",2600,m);fireEvent("sigh",3010,m);
+  fireEvent("meow",4420,m);fireEvent("purr",8350,m);fireEvent("cta",17900,m);
+  render(m,now);
+  prevM=m;
+  requestAnimationFrame(frame);
+}
+
+document.getElementById("sndBtn").addEventListener("click",function(){
+  sndOn=!sndOn;ensureAudio();if(actx&&actx.state==="suspended")actx.resume();
+  this.textContent=sndOn?"🔊 音效：开":"🔇 音效：关";
+  if(sndOn)tone(480,.1,.035,"sine",650);
+});
+document.getElementById("rplBtn").addEventListener("click",resetAnimation);
+addEventListener("keydown",function(e){
+  if(e.key==="r"||e.key==="R")resetAnimation();
+  if(e.key==="f"||e.key==="F"){if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen()}
+});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
+
+
+
+
+
+
