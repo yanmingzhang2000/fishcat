@@ -379,7 +379,67 @@
     white-space: nowrap;
   }
 
-  .footer-actions {
+  .state-debug {
+    margin-top: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .38);
+  }
+  .state-debug summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #725037;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .state-debug b { color: var(--orange); font-size: 10px; }
+  .state-debug-body { margin-top: 10px; }
+  .debug-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .debug-grid label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .debug-grid small { display: block; color: var(--muted); font-weight: 600; }
+  .debug-grid i {
+    display: block;
+    height: 4px;
+    margin-top: 2px;
+    border-radius: 99px;
+    background: rgba(78, 50, 24, .12);
+    overflow: hidden;
+  }
+  .debug-grid i b {
+    display: block;
+    width: 0;
+    height: 100%;
+    color: transparent;
+    background: var(--orange-soft);
+  }
+  .debug-line { margin-top: 8px; font-size: 10px; line-height: 1.6; color: #6d4d30; }
+  .debug-line b { color: var(--ink); font-weight: 800; }
+  .debug-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .debug-actions button {
+    font: inherit;
+    cursor: pointer;
+    padding: 5px 7px;
+    color: #6b4d2e;
+    background: rgba(255, 255, 255, .6);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .debug-actions button:hover { color: #fff; background: var(--orange); border-color: var(--orange); }
+.footer-actions {
     position: absolute;
     right: 20px;
     bottom: 20px;
@@ -436,7 +496,67 @@
     .reaction-panel { left: 12px; bottom: 12px; width: 210px; padding: 11px; }
     .reaction-head p, .live-readout { display: none; }
     .reaction-actions { grid-template-columns: 1fr; }
-    .footer-actions { display: none; }
+    .state-debug {
+    margin-top: 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .38);
+  }
+  .state-debug summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #725037;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .state-debug b { color: var(--orange); font-size: 10px; }
+  .state-debug-body { margin-top: 10px; }
+  .debug-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .debug-grid label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .debug-grid small { display: block; color: var(--muted); font-weight: 600; }
+  .debug-grid i {
+    display: block;
+    height: 4px;
+    margin-top: 2px;
+    border-radius: 99px;
+    background: rgba(78, 50, 24, .12);
+    overflow: hidden;
+  }
+  .debug-grid i b {
+    display: block;
+    width: 0;
+    height: 100%;
+    color: transparent;
+    background: var(--orange-soft);
+  }
+  .debug-line { margin-top: 8px; font-size: 10px; line-height: 1.6; color: #6d4d30; }
+  .debug-line b { color: var(--ink); font-weight: 800; }
+  .debug-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .debug-actions button {
+    font: inherit;
+    cursor: pointer;
+    padding: 5px 7px;
+    color: #6b4d2e;
+    background: rgba(255, 255, 255, .6);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .debug-actions button:hover { color: #fff; background: var(--orange); border-color: var(--orange); }
+.footer-actions { display: none; }
     .toast { bottom: 46vh; }
   }
 </style>
@@ -506,7 +626,35 @@
       <div><span>Mood</span><b id="moodValue">70</b></div>
       <div><span>Action</span><b id="actionValue">空闲</b></div>
     </div>
+    <details class="state-debug" id="stateDebug">
+    <summary><span>真实状态机（调试）</span><b id="stateDebugToggle">已暂停</b></summary>
+    <div class="state-debug-body">
+      <div class="debug-grid">
+        <label>精力 <small id="needEnergyText">--</small><i><b id="needEnergyBar"></b></i></label>
+        <label>饥饿 <small id="needHungerText">--</small><i><b id="needHungerBar"></b></i></label>
+        <label>无聊 <small id="needBoredomText">--</small><i><b id="needBoredomBar"></b></i></label>
+        <label>亲近 <small id="needAffectionText">--</small><i><b id="needAffectionBar"></b></i></label>
+        <label>压力 <small id="needStressText">--</small><i><b id="needStressBar"></b></i></label>
+        <label>清洁 <small id="needCleanlinessText">--</small><i><b id="needCleanlinessBar"></b></i></label>
+      </div>
+      <div class="debug-line">
+        状态 <b id="stateDebugState">idle</b> · 原因 <b id="stateDebugReason">boot</b><br>
+        下次决策 <b id="stateDebugNext">--</b> · 候选 <b id="stateDebugScores">--</b>
+      </div>
+      <div class="debug-actions">
+        <button type="button" data-state-action="energy-down">精力 -20</button>
+        <button type="button" data-state-action="hunger-up">饥饿 +25</button>
+        <button type="button" data-state-action="boredom-up">无聊 +30</button>
+        <button type="button" data-state-action="stress-up">压力 +25</button>
+        <button type="button" data-state-action="forward-1">推进 1 分钟</button>
+        <button type="button" data-state-action="forward-5">经历 5 分钟</button>
+        <button type="button" data-state-action="reset">重置状态</button>
+        <button type="button" data-state-action="resume">恢复自主行为</button>
+      </div>
+    </div>
+  </details>
   </section>
+
 
   <div class="footer-actions">
     <button type="button" data-action="pose-tour">自动巡演姿势</button>
@@ -532,6 +680,9 @@
     window.addEventListener('unhandledrejection', (event) => show(event.reason));
   })();
 </script>
+<script>window.__FISH_CAT_STATE_PAUSED__ = true;</script>
+<script src="cat-action-core.js"></script>
+<script src="cat-state-core.js"></script>
 <script src="main.js"></script>
 <script>
 (() => {
@@ -570,37 +721,37 @@
     const now = performance.now();
     cancelMicroAction(now, false);
     releasePetFx(now);
-    petPatience = 0;
-    petReaction = '';
-    petThresholdAnnounced = 0;
-    petDecayAt = 0;
-    petDecayStepAt = 0;
+    resetCatActions(now, { reason: 'demo-reset' });
     petMoves = 0;
-    manualSleep = false;
     cat.dodgeT = 0;
     cat.happy = 0;
     if (settle) setPose('sit', 320);
   };
 
   const showPose = (pose, duration = 420) => {
-    cancelMicroAction(performance.now(), false);
+    const now = performance.now();
+    cancelMicroAction(now, false);
+    releasePetFx(now);
+    resetCatActions(now, { reason: 'demo-pose' });
     tourTimer && clearInterval(tourTimer);
     tourTimer = 0;
-    if (pose !== 'annoyed' && pose !== 'turnback' && pose !== 'crouch') resetReaction(false);
-    manualSleep = pose === 'sleep';
     cat.target = null;
     cat.dodgeT = 0;
-    if (pose === 'stretch') cat.stretchEnd = performance.now() + 1e9;
-    if (pose === 'peek') cat.peekUntil = performance.now() + 1e9;
-    if (pose === 'dance') cat.danceEnd = performance.now() + 1e9;
-    setPose(pose, duration);
+
     if (pose === 'annoyed' || pose === 'turnback' || pose === 'crouch') {
-      petReaction = pose;
-      petPatience = pose === 'crouch' ? 10 : pose === 'turnback' ? 9 : 6;
-      petThresholdAnnounced = petPatience;
-      petDecayAt = performance.now() + 1e9;
+      holdCatReaction(pose, now, true);
+    } else if (pose === 'sleep') {
+      const result = actionController.beginSleep(now, { manual: true, force: true });
+      applyActionResult(result, now);
+      setPose('sleep', duration);
+      say('Zzz…', 1400);
+    } else {
+      if (pose === 'stretch') cat.stretchEnd = now + 1e9;
+      if (pose === 'peek') cat.peekUntil = now + 1e9;
+      if (pose === 'dance') cat.danceEnd = now + 1e9;
+      setPose(pose, duration);
     }
-    if (pose === 'sleep') say('Zzz…', 1400);
+
     document.querySelectorAll('#poseGrid button').forEach((button) => {
       button.classList.toggle('active', button.dataset.pose === pose);
     });
@@ -608,10 +759,10 @@
 
   const startDemoPet = (now, spawnHeart = true) => {
     cancelMicroAction(now);
-    if (cat.pose === 'sleep') {
-      manualSleep = false;
-      setPose('sit', 160);
-    }
+    const result = actionController.beginPet(now, { zone: 'head', source: 'demo' });
+    applyActionResult(result, now);
+    if (!result.accepted) return false;
+    if (cat.pose === 'sleep') setPose('sit', 160);
     const anchor = catZoneAnchor('head');
     petFx.active = true;
     petFx.demo = false;
@@ -632,6 +783,7 @@
     cat.reactStart = now;
     cat.reactEnd = now + 1800;
     if (spawnHeart) spawnParticle(anchor.x + (Math.random() * 24 - 12), anchor.y - 10, '♥');
+    return true;
   };
 
   const petTo = (target, announce = true) => {
@@ -644,18 +796,16 @@
       resetReaction(false);
       setPose('sit', 180);
     }
-    petPatience = Math.max(0, Math.min(10, target - 1));
-    startDemoPet(performance.now(), target <= 5);
     const t = performance.now();
-    bumpPetPatience(t);
-    petPatience = Math.min(10, target);
-    petDecayAt = t + 1e9;
-    petDecayStepAt = 0;
-    applyPetReaction(petPatience, t, announce);
-    setPose(cat.pose === 'crouch' ? 'crouch' : petReaction || 'sit', 260);
+    if (!startDemoPet(t, target <= 5)) return;
+    const result = actionController.setPetPatience(target, t, {
+      announce,
+      decayAt: t + 1e9,
+    });
+    applyActionResult(result, t);
+    setPose(petReaction || 'sit', 260);
     cat.walkTimer = 1e12;
   };
-
   const playChain = () => {
     clearChain();
     tourTimer && clearInterval(tourTimer);
@@ -756,6 +906,29 @@
     }
   });
 
+  document.getElementById('stateDebug').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-state-action]');
+    if (!button || !globalThis.fishCatDebug) return;
+    const now = performance.now();
+    const stateCore = globalThis.fishCatDebug.state;
+    const action = button.dataset.stateAction;
+    if (action === 'energy-down') stateCore.setNeeds({ energy: Math.max(0, stateCore.needs.energy - 20) }, now);
+    else if (action === 'hunger-up') stateCore.setNeeds({ hunger: Math.min(100, stateCore.needs.hunger + 25) }, now);
+    else if (action === 'boredom-up') stateCore.setNeeds({ boredom: Math.min(100, stateCore.needs.boredom + 30) }, now);
+    else if (action === 'stress-up') stateCore.setNeeds({ stress: Math.min(100, stateCore.needs.stress + 25) }, now);
+    if (['energy-down','hunger-up','boredom-up','stress-up'].includes(action) && !window.__FISH_CAT_STATE_PAUSED__) {
+      stateCore.forceDecision(now, { mode: 'normal', userActive: true });
+    }
+    else if (action === 'forward-1') stateCore.fastForward(60000, { mode: 'normal', userActive: true });
+    else if (action === 'forward-5') stateCore.fastForward(300000, { mode: 'normal', userActive: true });
+    else if (action === 'reset') stateCore.apply('RESET', {}, now);
+    else if (action === 'resume') {
+      window.__FISH_CAT_STATE_PAUSED__ = false;
+      stateCore.apply('RESET', {}, now);
+      toast('自主行为已恢复，先让它待一会儿');
+    }
+    syncStateDebug();
+  });
   document.querySelector('.footer-actions').addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
     if (!button) return;
@@ -787,6 +960,30 @@
     addEventListener(type, () => { lastUserActivity = performance.now(); }, { passive: true });
   });
 
+  const syncStateDebug = () => {
+    const detail = document.getElementById('stateDebug');
+    if (!detail || !globalThis.fishCatDebug) return;
+    const state = globalThis.fishCatDebug.state;
+    const snap = state.snapshot();
+    const needs = [
+      ['Energy', 'energy'], ['Hunger', 'hunger'], ['Boredom', 'boredom'],
+      ['Affection', 'affection'], ['Stress', 'stress'], ['Cleanliness', 'cleanliness'],
+    ];
+    for (const [label, key] of needs) {
+      const value = Math.round(snap.needs[key]);
+      document.getElementById('need' + label + 'Text').textContent = value + '%';
+      document.getElementById('need' + label + 'Bar').style.width = value + '%';
+    }
+    document.getElementById('stateDebugState').textContent = snap.state;
+    document.getElementById('stateDebugReason').textContent = snap.reasonText;
+    const now = performance.now();
+    const nextAt = snap.nextDecisionAt || 0;
+    document.getElementById('stateDebugNext').textContent = window.__FISH_CAT_STATE_PAUSED__ ? '暂停中' : Math.max(0, Math.ceil((nextAt - now) / 1000)) + ' 秒后';
+    document.getElementById('stateDebugScores').textContent = snap.scores.length
+      ? snap.scores.slice(0, 3).map((item) => item.state + ':' + item.score.toFixed(2)).join(' / ')
+      : '--';
+    document.getElementById('stateDebugToggle').textContent = window.__FISH_CAT_STATE_PAUSED__ ? '已暂停' : '运行中';
+  };
   const syncHud = () => {
     const p = Math.max(0, Math.min(10, petPatience));
     patienceBar.style.width = (p / 10 * 100) + '%';
@@ -800,6 +997,7 @@
       petReaction === 'turnback' || p >= 9 ? ' angry' :
       p >= 6 ? ' warn' : ''
     );
+    syncStateDebug();
     requestAnimationFrame(syncHud);
   };
 
