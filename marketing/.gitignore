@@ -1,0 +1,8 @@
+# Automated browser profiles and export scratch files
+.chrome-*/
+.edge-*/
+*.part
+
+# Local visual QA artifacts
+**/.preview-check/
+**/keyframes/

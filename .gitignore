@@ -30,3 +30,9 @@ node_modules/
 marketing/.chrome-*/
 rustup-init.exe
 vs_buildtools.exe
+
+# Local cleanup archives
+.archive/
+
+# Local image/UI handwork scratch
+_handwork/
