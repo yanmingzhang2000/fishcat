@@ -32,7 +32,7 @@ const C = {
 
 const cat = {
   x: Math.round(innerWidth * 0.5), y: 0, dir: 1,
-  pose: 'sit', poseT: 0, target: null,
+  pose: 'sit', poseT: 0, poseFrom: null, poseStart: 0, poseDuration: 0, target: null,
   blink: false, blinkT: 1500,
   bubble: null, bubbleT: 0,
   happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0,
@@ -41,6 +41,184 @@ const cat = {
   walkTimer: 8000 + Math.random() * 8000,
 };
 cat.y = H - GROUND_PAD;
+// 低优先级的小动作只叠加姿势参数，不接管整个状态机。
+// 唤醒链使用 wake-yawn -> wake-stretch 两个连续片段。
+const microAction = { id: '', startAt: 0, duration: 0, meta: null };
+let nextIdleActionAt = 0;
+const IDLE_GROOM_MIN_MS = 14000;
+const IDLE_GROOM_SPREAD_MS = 12000;
+const WAKE_YAWN_MS = 1250;
+const WAKE_STRETCH_MS = 1350;
+const GROOM_MS = 2600;
+
+const CAT_POSE_NUMERIC_KEYS = [
+  'hitY', 'bodyX', 'bodyY', 'bodyW', 'bodyH', 'bodyArch', 'furPuff',
+  'headX', 'headY', 'headW', 'headH', 'headRot', 'headShake',
+  'earFold', 'earLift', 'earSpread', 'cheek',
+  'backLegX', 'backLegY', 'backLegW', 'backLegH',
+  'frontLegX', 'frontLegY', 'frontLegW', 'frontLegH',
+  'tailX', 'tailY', 'tailLift', 'tailDroop', 'tailWave', 'tailSpeed', 'tailSlap',
+  'breath', 'walkCycle', 'danceJump', 'danceArm', 'sleepZ', 'backTurned',
+  'pawRaise', 'groomPaw', 'mouthOpen', 'bodyLight', 'bodyStripe', 'shadowScale'
+];
+const CAT_POSE_DISCRETE_KEYS = ['eyeMode', 'eyeLock', 'mouth'];
+const CAT_BASE_POSE = {
+  hitY: 0,
+  bodyX: -6, bodyY: -8, bodyW: 12, bodyH: 7, bodyArch: 0.12, furPuff: 0,
+  headX: 1, headY: -14, headW: 8, headH: 7, headRot: 0, headShake: 0,
+  earFold: 0, earLift: 0, earSpread: 0, cheek: 1,
+  backLegX: -5, backLegY: -1.5, backLegW: 3, backLegH: 2.5,
+  frontLegX: 2, frontLegY: -1.5, frontLegW: 2.5, frontLegH: 2.5,
+  tailX: -8, tailY: -6, tailLift: 1.45, tailDroop: 0, tailWave: 0.8, tailSpeed: 1.6, tailSlap: 0,
+  breath: 1, walkCycle: 0, danceJump: 0, danceArm: 0, sleepZ: 0, backTurned: 0,
+  pawRaise: 0, groomPaw: 0, mouthOpen: 0, bodyLight: 1, bodyStripe: 1, shadowScale: 1,
+  eyeMode: 'normal', mouth: 'normal',
+};
+const CAT_POSE_PARAMS = {
+  sit: { ...CAT_BASE_POSE },
+  peek: { ...CAT_BASE_POSE, hitY: 12, headY: -14.2 },
+  walk: {
+    ...CAT_BASE_POSE, bodyY: -9, bodyH: 6, headX: 2, headY: -14, headW: 7, headH: 6,
+    backLegY: -3, backLegH: 3, frontLegY: -3, frontLegH: 3, tailY: -8,
+    tailLift: 1.65, tailWave: 1.05, walkCycle: 1,
+  },
+  sleep: {
+    ...CAT_BASE_POSE, bodyX: -6, bodyY: -8, bodyW: 12, bodyH: 7, bodyArch: 0.05,
+    headX: 2, headY: -11, headW: 7, headH: 6, earFold: 0.35, earLift: -0.05,
+    backLegW: 0, backLegH: 0, frontLegW: 0, frontLegH: 0,
+    tailX: -6, tailY: -3, tailLift: 0.05, tailDroop: 0.18, tailWave: 0.25, tailSpeed: 1,
+    breath: 0.45, sleepZ: 1, eyeMode: 'closed', mouth: 'none',
+  },
+  stretch: {
+    ...CAT_BASE_POSE, bodyX: -9, bodyY: -6, bodyW: 15, bodyH: 4, bodyArch: 0.22,
+    headX: 4, headY: -12, headW: 7, headH: 6, earFold: 0.12, earLift: 0.12,
+    backLegX: -9, backLegY: -4, backLegW: 2, backLegH: 3,
+    frontLegX: 8, frontLegY: -7, frontLegW: 4, frontLegH: 2,
+    tailX: -13, tailY: -4, tailLift: 1.7, tailWave: 1.2,
+    eyeMode: 'content', mouth: 'smile', bodyStripe: 0,
+  },
+  eat: {
+    ...CAT_BASE_POSE, bodyY: -7, bodyH: 5, headX: 2, headY: -10, headW: 7, headH: 5,
+    earFold: 0.08, backLegY: -3, frontLegY: -3,
+    tailY: -5.5, tailLift: 1.1, eyeMode: 'squint', mouth: 'open', mouthOpen: 1,
+  },
+  dance: {
+    ...CAT_BASE_POSE, bodyY: -9, bodyH: 6, headX: 2, headY: -15, headW: 7, headH: 6,
+    backLegY: -3, frontLegY: -3, tailX: -7, tailY: -8, tailLift: 2.4,
+    danceJump: 1, danceArm: 1, eyeMode: 'content', mouth: 'smile',
+  },
+  annoyed: {
+    ...CAT_BASE_POSE, bodyY: -7.8, bodyArch: 0.42, furPuff: 0.18,
+    headY: -13.3, headRot: -0.03, headShake: 1, earFold: 0.95, earSpread: 0.55,
+    tailY: -6, tailLift: 0.1, tailWave: 1.2, tailSpeed: 9.5, tailSlap: 1,
+    pawRaise: 1.1, eyeMode: 'squint', mouth: 'flat',
+  },
+  turnback: {
+    ...CAT_BASE_POSE, bodyY: -8, bodyArch: 0.2, furPuff: 0.1,
+    headY: -13.8, headRot: 0.025, headShake: 0.2,
+    earFold: 0.72, earSpread: 0.35, tailY: -6, tailLift: 0.35,
+    tailWave: 0.7, tailSpeed: 3.2, tailSlap: 0.35, backTurned: 1,
+    eyeMode: 'closed', mouth: 'none',
+  },
+  crouch: {
+    ...CAT_BASE_POSE, bodyY: -5.8, bodyH: 4.8, bodyArch: 0.04, furPuff: 0.38,
+    headX: 2, headY: -10.4, headW: 7, headH: 5.6, headRot: -0.04,
+    earFold: 1, earSpread: 0.72, backLegY: -1.2, backLegH: 2.2,
+    frontLegX: 2, frontLegY: -1.2, frontLegH: 2.2,
+    tailY: -3.6, tailLift: 0.1, tailWave: 0.65, tailSpeed: 5.5, tailSlap: 0.75,
+    eyeMode: 'wide', mouth: 'flat', shadowScale: 1.16,
+  },
+  wand: { ...CAT_BASE_POSE },
+};
+const PET_VISUAL_POSES = new Set(['sit', 'peek', 'annoyed', 'turnback', 'crouch']);
+
+function catPoseLerp(a, b, k) { return a + (b - a) * k; }
+function catPoseEase(k) {
+  const v = Math.max(0, Math.min(1, k));
+  return v * v * (3 - 2 * v);
+}
+function microEase(k) {
+  const v = Math.max(0, Math.min(1, k));
+  return v * v * (3 - 2 * v);
+}
+function microPulse(k, edge = 0.2) {
+  const v = Math.max(0, Math.min(1, k));
+  if (v < edge) return microEase(v / edge);
+  if (v > 1 - edge) return microEase((1 - v) / edge);
+  return 1;
+}
+function hasMicroAction() { return !!microAction.id; }
+function startMicroAction(id, now, duration, meta) {
+  microAction.id = id;
+  microAction.startAt = now;
+  microAction.duration = Math.max(1, duration || 1);
+  microAction.meta = meta || null;
+}
+function cancelMicroAction(now = performance.now(), reschedule = true) {
+  if (!microAction.id) return;
+  microAction.id = '';
+  microAction.startAt = 0;
+  microAction.duration = 0;
+  microAction.meta = null;
+  if (reschedule) nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+}
+function applyMicroPose(out, now) {
+  if (!microAction.id) return out;
+  const elapsed = Math.max(0, now - microAction.startAt);
+  const k = Math.max(0, Math.min(1, elapsed / Math.max(1, microAction.duration)));
+
+  if (microAction.id === 'yawn' || microAction.id === 'wake-yawn') {
+    const open = microPulse(k, 0.23);
+    out.mouthOpen = Math.max(out.mouthOpen, open * 1.45);
+    if (open > 0.035) out.mouth = 'open';
+    if (open > 0.08) {
+      out.eyeMode = 'closed';
+      out.eyeLock = true;
+    }
+    out.headY -= open * 0.82;
+    out.headRot -= open * 0.055;
+    out.earFold = Math.max(out.earFold, 0.18 + open * 0.3);
+    out.earSpread = Math.max(out.earSpread, open * 0.18);
+    out.bodyY += open * 0.25;
+    out.bodyH += open * 0.25;
+    out.breath = Math.max(out.breath, 1 + open * 0.85);
+  } else if (microAction.id === 'wake-stretch') {
+    out.bodyY += Math.sin(k * Math.PI) * 0.18;
+    out.tailWave = Math.max(out.tailWave, 1.25);
+  } else if (microAction.id === 'groom') {
+    const env = microPulse(k, 0.16);
+    const lap = 0.5 + Math.sin(elapsed / 155) * 0.5;
+    const nuzzle = Math.sin(elapsed / 205);
+    out.groomPaw = Math.max(out.groomPaw, env * (0.72 + lap * 0.28));
+    out.headX += env * 0.24;
+    out.headY += env * (0.18 + lap * 0.08);
+    out.headRot += env * (0.045 + nuzzle * 0.014);
+    out.earFold = Math.max(out.earFold, env * 0.16);
+    if (env > 0.12) {
+      out.eyeMode = 'content';
+      out.eyeLock = true;
+    }
+    if (env > 0.18) out.mouth = 'open';
+    out.mouthOpen = Math.max(out.mouthOpen, env * (0.16 + lap * 0.22));
+    out.tailWave = Math.max(out.tailWave, 0.9 + env * 0.25);
+    out.tailSpeed = Math.max(out.tailSpeed, 1.9);
+  }
+  return out;
+}
+function resolveCatPose(now) {
+  const target = CAT_POSE_PARAMS[cat.pose] || CAT_POSE_PARAMS.sit;
+  if (!cat.poseFrom || !cat.poseDuration) return applyMicroPose({ ...target }, now);
+  const k = catPoseEase((now - cat.poseStart) / cat.poseDuration);
+  if (k >= 1) return applyMicroPose({ ...target }, now);
+  const out = {};
+  for (const key of CAT_POSE_NUMERIC_KEYS) {
+    out[key] = catPoseLerp(Number(cat.poseFrom[key]) || 0, Number(target[key]) || 0, k);
+  }
+  for (const key of CAT_POSE_DISCRETE_KEYS) {
+    out[key] = k < 0.52 ? (cat.poseFrom[key] || target[key]) : target[key];
+  }
+  return applyMicroPose(out, now);
+}
 
 const stats = { hunger: 80, mood: 70 };
 const BOND_LEVELS = [0, 10, 30, 60, 100, 150, 210, 280, 360, 450];
@@ -100,6 +278,11 @@ let clickThroughEnabled = true;
 let catMenuPetZone = 'head';
 let petting = false, petMoves = 0, moving = false, dragStart = null;
 let petStartedAt = 0, petLastPoint = null;
+let petPatience = 0, petReaction = '', lastPetTickAt = 0, petDecayAt = 0, petDecayStepAt = 0, petThresholdAnnounced = 0;
+const PET_ANNOYED_AT = 6;
+const PET_TURNBACK_AT = 9;
+const PET_CROUCH_AT = 10;
+const PET_REACTION_POSES = new Set(['annoyed', 'turnback', 'crouch']);
 const petFx = {
   active: false, demo: false, zone: '', previousZone: '',
   startAt: 0, contactAt: 0, lastMoveAt: 0, releaseAt: 0, releaseZone: '',
@@ -148,10 +331,11 @@ function clampDragY(y) { return Math.max(150, Math.min(H - GROUND_PAD, y)); }
 // 把屏幕坐标反算到猫的本地坐标，命中区域会跟着朝向、大小和探头姿势走。
 function catLocalPoint(px, py) {
   const sc = Math.max(0.1, S * sizeScale);
-  const peekOff = cat.pose === 'peek' ? 12 : 0;
+  const pose = typeof resolveCatPose === 'function' ? resolveCatPose(performance.now()) : null;
+  const hitY = pose ? pose.hitY : (cat.pose === 'peek' ? 12 : 0);
   return {
     x: ((px - cat.x) / sc) * cat.dir + 7,
-    y: (py - cat.y) / sc + 1 - peekOff,
+    y: (py - cat.y) / sc + 1 - hitY,
   };
 }
 
@@ -179,10 +363,11 @@ function overCat(px, py) {
 
 function catLocalToScreen(lx, ly) {
   const sc = S * sizeScale;
-  const peekOff = cat.pose === 'peek' ? 12 : 0;
+  const pose = typeof resolveCatPose === 'function' ? resolveCatPose(performance.now()) : null;
+  const hitY = pose ? pose.hitY : (cat.pose === 'peek' ? 12 : 0);
   return {
     x: cat.x + cat.dir * (lx - 7) * sc,
-    y: cat.y + (ly - 1 + peekOff) * sc,
+    y: cat.y + (ly - 1 + hitY) * sc,
   };
 }
 
@@ -298,6 +483,7 @@ function isInsidePrimaryMonitor(x, y) {
 }
 
 function summonCat() {
+  cancelMicroAction(performance.now(), false);
   const offset = lastMouse.x > W / 2 ? -105 : 105;
   cat.x = clampX(lastMouse.x + offset);
   cat.y = clampDragY(lastMouse.y + 26);
@@ -762,7 +948,19 @@ function closeCatCard() {
 }
 
 // ============ 行为指令 ============
-function setPose(p) { cat.pose = p; cat.poseT = 0; }
+function setPose(p, duration) {
+  const next = CAT_POSE_PARAMS[p] ? p : 'sit';
+  if (next === cat.pose) {
+    cat.poseT = 0;
+    return;
+  }
+  const now = performance.now();
+  cat.poseFrom = resolveCatPose(now);
+  cat.poseStart = now;
+  cat.poseDuration = Math.max(0, duration == null ? 220 : duration);
+  cat.pose = next;
+  cat.poseT = 0;
+}
 function walkTo(x) {
   cat.target = clampX(x);
   if (Math.abs(cat.target - cat.x) > 10) setPose('walk');
@@ -817,10 +1015,67 @@ function feed() {
   placeFood(performance.now());
 }
 
+function beginGroom(now = performance.now(), force = false) {
+  if (hasMicroAction() || wandPlay.active || feedPhase || pendingFeed) return false;
+  if (!force && (cat.pose !== 'sit' || (curMode !== 'normal' && curMode !== 'fish') ||
+      petting || moving || petFx.active || manualSleep)) return false;
+  cat.target = null;
+  cat.dodgeT = 0;
+  startMicroAction('groom', now, GROOM_MS, { demo: !!force });
+  setPose('sit', 180);
+  cat.walkTimer = Math.max(cat.walkTimer, GROOM_MS + 3500);
+  return true;
+}
+
+function maybeStartIdleGroom(now) {
+  if (!nextIdleActionAt) {
+    nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+    return false;
+  }
+  if (now < nextIdleActionAt) return false;
+  if (!beginGroom(now, false)) {
+    nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+    return false;
+  }
+  return true;
+}
+
 function wakeFromSleep() {
+  const now = performance.now();
   manualSleep = false;
-  setPose('stretch');
-  cat.stretchEnd = performance.now() + 1300;
+  if (microAction.id === 'wake-yawn' || microAction.id === 'wake-stretch') return;
+  cancelMicroAction(now, false);
+  cat.target = null;
+  cat.dodgeT = 0;
+  startMicroAction('wake-yawn', now, WAKE_YAWN_MS, { wake: true });
+  setPose('sit', 360);
+  cat.stretchEnd = now + WAKE_YAWN_MS;
+}
+
+function updateMicroAction(now) {
+  if (!microAction.id || now < microAction.startAt + microAction.duration) return;
+  if (microAction.id === 'wake-yawn') {
+    microAction.id = 'wake-stretch';
+    microAction.startAt = now;
+    microAction.duration = WAKE_STRETCH_MS;
+    setPose('stretch', 280);
+    cat.stretchEnd = now + WAKE_STRETCH_MS;
+    return;
+  }
+  if (microAction.id === 'wake-stretch') {
+    const shouldWalk = microAction.meta && microAction.meta.walk !== false &&
+      !pendingFeed && !feedPhase && curMode !== 'quiet' && curMode !== 'away';
+    cancelMicroAction(now, false);
+    nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+    setPose('sit', 300);
+    if (shouldWalk) {
+      const distance = 48 + Math.random() * 82;
+      const direction = Math.random() < 0.5 ? -1 : 1;
+      walkTo(clampX(cat.x + direction * distance));
+    }
+    return;
+  }
+  cancelMicroAction(now, true);
 }
 
 function dance() {
@@ -828,12 +1083,14 @@ function dance() {
   if (feedPhase) { say('先让我把饭吃完嘛'); return; }
   if (stats.hunger < 15) { say(pick(T.hungryNo)); return; }
   if (stats.mood < 40) { say(pick(T.danceNo)); return; }
+  cancelMicroAction(performance.now());
   setPose('dance');
   cat.danceEnd = performance.now() + 4200;
   say(pick(T.danceOk));
 }
 
 function sleepCmd() {
+  cancelMicroAction(performance.now());
   pendingFeed = false;
   if (feedPhase) clearFeed();
   if (cat.pose !== 'sleep') { manualSleep = true; setPose('sleep'); say('Zzz…', 1500); }
@@ -890,6 +1147,7 @@ if (listen) {
 // ============ 直接交互 ============
 function poke() {
   if (cat.pose === 'sleep') { wakeFromSleep(); return; }
+  cancelMicroAction(performance.now());
   if (stats.hunger < 12) { say('（饿得没心情理你）'); return; }
   const reply = weightedLine(T.poke);
   if (reply.tier === 'mean') {
@@ -911,9 +1169,15 @@ function dodge(text) {
   const away = lastMouse.x > cat.x ? -1 : 1;
   cat.x = clampX(cat.x + away * 110);
   cat.dir = away;
-  cat.dodgeT = 350;
   say(text || '哼！', 1600);
   stats.mood = Math.max(5, stats.mood - 2);
+  if (petPatience >= PET_CROUCH_AT) {
+    cat.dodgeT = 0;
+    setPose('crouch', 160);
+  } else {
+    cat.dodgeT = 350;
+    if (!petReaction) setPose('sit');
+  }
 }
 
 function noteFunInteraction(moodGain, bondGain) {
@@ -934,8 +1198,63 @@ function releasePetFx(now) {
   petFx.lastMoveAt = now;
 }
 
+function petReactionForLevel(level) {
+  if (level >= PET_CROUCH_AT) return 'crouch';
+  if (level >= PET_TURNBACK_AT) return 'turnback';
+  if (level >= PET_ANNOYED_AT) return 'annoyed';
+  return '';
+}
+
+function applyPetReaction(level, now, announce) {
+  const next = petReactionForLevel(level);
+  if (!next) return;
+  const threshold = next === 'crouch' ? PET_CROUCH_AT : next === 'turnback' ? PET_TURNBACK_AT : PET_ANNOYED_AT;
+  if (petReaction !== next) {
+    petReaction = next;
+    if (next === 'turnback') cat.dir = lastMouse.x >= cat.x ? -1 : 1;
+    setPose(next, next === 'annoyed' ? 260 : next === 'turnback' ? 320 : 180);
+  }
+  if (announce && threshold > petThresholdAnnounced) {
+    petThresholdAnnounced = threshold;
+    if (next === 'annoyed') say('（耳朵压下来，尾巴开始拍地）', 2300);
+    else if (next === 'turnback') say('（哼，转过去不给你摸了）', 2400);
+    else say('（压低身体，飞机耳警告）', 2200);
+  }
+}
+
+function bumpPetPatience(now) {
+  petPatience = Math.min(PET_CROUCH_AT + 5, petPatience + 1);
+  petDecayAt = now + 1900;
+  petDecayStepAt = 0;
+  applyPetReaction(petPatience, now, true);
+}
+
+function settlePetReaction(now) {
+  if (!petReaction || petFx.active || now < petDecayAt) return;
+  if (PET_REACTION_POSES.has(cat.pose)) setPose('sit', 380);
+  petReaction = '';
+}
+
+function decayPetPatience(now) {
+  if (petPatience <= 0 || petFx.active || now < petDecayAt) return;
+  if (!petDecayStepAt) petDecayStepAt = petDecayAt;
+  let changed = false;
+  while (now - petDecayStepAt >= 1600) {
+    petDecayStepAt += 1600;
+    petPatience = Math.max(0, petPatience - 1);
+    changed = true;
+  }
+  if (petPatience < PET_ANNOYED_AT) petThresholdAnnounced = 0;
+  if (changed && petPatience === 0) {
+    petReaction = '';
+    petDecayAt = 0;
+    petDecayStepAt = 0;
+  }
+}
+
 function startManualPet(zone, sourceKind) {
   const now = performance.now();
+  cancelMicroAction(now);
   if (cat.pose === 'sleep') {
     manualSleep = false;
     setPose('sit');
@@ -964,6 +1283,7 @@ function startManualPet(zone, sourceKind) {
 
 function startPointerPet(zone, px, py) {
   const now = performance.now();
+  cancelMicroAction(now);
   if (cat.pose === 'sleep') {
     manualSleep = false;
     setPose('sit');
@@ -987,6 +1307,10 @@ function startPointerPet(zone, px, py) {
   petFx.lastGainAt = now;
   petFx.lastParticleAt = now;
   petFx.spoke = false;
+  lastPetTickAt = now;
+  petDecayAt = now + 1900;
+  petDecayStepAt = 0;
+  applyPetReaction(petPatience, now, false);
   cat.reactKind = zone;
   cat.reactStart = now;
   cat.reactEnd = now + 1800;
@@ -1023,15 +1347,25 @@ function trackPetMove(e) {
     spawnParticle(p.x + (Math.random() * 18 - 9), p.y - 6, '✦');
   }
 
+  if (now - lastPetTickAt >= 240) {
+    lastPetTickAt = now;
+    bumpPetPatience(now);
+  }
+
   if (stats.hunger >= 12 && now - petFx.lastGainAt > 240) {
     petFx.lastGainAt = now;
     petMoves++;
-    // 边际递减：前 20 下正常给，之后只剩两成，避免靠狂撸刷级
-    stats.mood = Math.min(100, stats.mood + (petMoves <= 20 ? 0.9 : 0.2));
-    addBond(petMoves <= 20 ? 0.018 : 0.0036);
-    if (petMoves === 21) say('（被摸得有点腻了…）', 2200);
-    cat.happy = 900;
-    if (petMoves >= 2 && onboardingStep === 1) advanceOnboarding();
+    if (petPatience < PET_ANNOYED_AT) {
+      // 边际递减：前 20 下正常给，之后只剩两成，避免靠狂撸刷级。
+      stats.mood = Math.min(100, stats.mood + (petMoves <= 20 ? 0.9 : 0.2));
+      addBond(petMoves <= 20 ? 0.018 : 0.0036);
+      if (petMoves === 21) say('（被摸得有点腻了…）', 2200);
+      cat.happy = 900;
+      if (petMoves >= 2 && onboardingStep === 1) advanceOnboarding();
+    } else {
+      cat.happy = 0;
+      if (petPatience >= PET_CROUCH_AT) stats.mood = Math.max(5, stats.mood - 0.22);
+    }
   } else if (stats.hunger < 12 && now - petFx.lastGainAt > 1000) {
     petFx.lastGainAt = now;
     say('（饿得没力气呼噜了）', 1400);
@@ -1080,6 +1414,7 @@ function finishWandPlay(now) {
 function startWandPlay(now) {
   if (wandPlay.active) return;
   if (feedPhase) { say('先让我把饭吃完嘛', 1500); return; }
+  cancelMicroAction(now);
   manualSleep = false;
   petting = false;
   moving = false;
@@ -1091,6 +1426,11 @@ function startWandPlay(now) {
   cat.dodgeT = 0;
   cat.spinEnd = 0;
   cat.peekUntil = 0;
+  petPatience = 0;
+  petReaction = '';
+  petThresholdAnnounced = 0;
+  petDecayAt = 0;
+  petDecayStepAt = 0;
   cat.walkTimer = 999999;
   wandPlay.active = true;
   wandPlay.startAt = now;
@@ -1128,6 +1468,7 @@ function playCatAction(kind) {
     return;
   }
 
+  cancelMicroAction(now);
   if (PET_ACTION_KINDS.has(kind)) {
     const zone = kind === 'pet'
       ? (catMenuPetZone || 'head')
@@ -1244,10 +1585,18 @@ function finishPointerPet(e, cancelled) {
     if (onboardingStep === 1) advanceOnboarding();
   } else if (movedCat > 0 && !cancelled) {
     companion.interactions++;
-    addBond(0.045 + Math.min(0.08, movedCat * 0.006) + dailyMoment('Pet'));
-    cat.happy = Math.max(cat.happy, 1000);
+    if (petPatience < PET_ANNOYED_AT) {
+      addBond(0.045 + Math.min(0.08, movedCat * 0.006) + dailyMoment('Pet'));
+      cat.happy = Math.max(cat.happy, 1000);
+      if (onboardingStep === 1) advanceOnboarding();
+    } else {
+      cat.happy = 0;
+      if (petPatience >= PET_CROUCH_AT) {
+        stats.mood = Math.max(5, stats.mood - 1.2);
+        say('（再摸就真的不理你了喵）', 1800);
+      }
+    }
     saveNow();
-    if (onboardingStep === 1) advanceOnboarding();
   } else if (!cancelled && e && overCat(e.clientX, e.clientY)) {
     if (pendingPokeTimer) clearTimeout(pendingPokeTimer);
     pendingPokeTimer = setTimeout(() => {
@@ -1397,12 +1746,15 @@ function ctxText(txt, x, y, color, size) {
   ctx.fillText(txt, x, y);
 }
 
-function drawEars(hy, lower, relax, perk) {
+function drawEars(hy, lower, relax, perk, spread, hx, hw) {
   const dy = lower ? 1.5 : 0;
   const fold = Math.max(0, Math.min(1, relax || 0));
   const lift = Math.max(-0.2, Math.min(0.8, perk || 0));
-  const leftX = 1 + fold * 0.55;
-  const rightX = 6.5 - fold * 0.55;
+  const flare = Math.max(0, Math.min(1.2, spread || 0));
+  const headX = hx == null ? 1 : hx;
+  const headW = hw == null ? 8 : hw;
+  const leftX = headX + fold * 0.55 - flare;
+  const rightX = headX + headW - 1.5 - fold * 0.55 + flare;
   const earH = 3 - fold * 0.85;
   r(leftX, hy - 2.5 + dy - lift + fold * 0.55, 2.5, earH, C.body);
   r(rightX, hy - 2.5 + dy - lift + fold * 0.55, 2.5, earH, C.body);
@@ -1412,36 +1764,37 @@ function drawEars(hy, lower, relax, perk) {
   }
 }
 
-function drawPetEyes(hy, mode, gazeX, gazeY) {
+function drawPetEyes(hy, mode, gazeX, gazeY, hx, hw) {
   const gx = Math.max(-0.35, Math.min(0.35, gazeX || 0));
   const gy = Math.max(-0.2, Math.min(0.25, gazeY || 0));
+  const headX = hx == null ? 1 : hx;
+  const headW = hw == null ? 8 : hw;
+  const left = headX + headW * 0.25;
+  const right = headX + headW * 0.65;
   if (mode === 'closed' || mode === 'content' || mode === 'blink') {
-    r(2.5, hy + 2.55, 2.15, 0.72, C.eye);
-    r(6.05, hy + 2.55, 2.15, 0.72, C.eye);
+    r(left - 0.5, hy + 2.55, Math.max(1.7, headW * 0.27), 0.72, C.eye);
+    r(right - 0.15, hy + 2.55, Math.max(1.7, headW * 0.27), 0.72, C.eye);
     if (mode === 'content') {
-      r(2.3, hy + 2.35, 0.45, 0.5, C.eye);
-      r(7.85, hy + 2.35, 0.45, 0.5, C.eye);
+      r(left - 0.7, hy + 2.35, 0.45, 0.5, C.eye);
+      r(right + headW * 0.2, hy + 2.35, 0.45, 0.5, C.eye);
     }
   } else if (mode === 'squint') {
-    r(2.65, hy + 2.1, 1.8, 1.2, C.eye);
-    r(6.1, hy + 2.1, 1.8, 1.2, C.eye);
-    r(3.3, hy + 2.15, 1.1, 0.45, C.white);
-    r(6.75, hy + 2.15, 1.1, 0.45, C.white);
+    r(left - 0.35, hy + 2.1, Math.max(1.5, headW * 0.23), 1.2, C.eye);
+    r(right - 0.1, hy + 2.1, Math.max(1.5, headW * 0.23), 1.2, C.eye);
+    r(left + 0.3, hy + 2.15, Math.max(0.8, headW * 0.14), 0.45, C.white);
+    r(right + 0.55, hy + 2.15, Math.max(0.8, headW * 0.14), 0.45, C.white);
   } else if (mode === 'wide') {
-    r(2.7, hy + 1.1, 1.95, 2.7, C.eye);
-    r(6.15, hy + 1.1, 1.95, 2.7, C.eye);
-    r(3.2, hy + 1.45, 0.75, 0.9, C.white);
-    r(6.65, hy + 1.45, 0.75, 0.9, C.white);
-  } else if (mode === 'look') {
-    r(3 + gx, hy + 1.5 + gy, 1.6, 2.4, C.eye);
-    r(6.2 + gx, hy + 1.5 + gy, 1.6, 2.4, C.eye);
-    r(3.5 + gx, hy + 1.8 + gy, 0.6, 0.8, C.white);
-    r(6.7 + gx, hy + 1.8 + gy, 0.6, 0.8, C.white);
+    r(left - 0.3, hy + 1.1, Math.max(1.7, headW * 0.25), 2.7, C.eye);
+    r(right - 0.05, hy + 1.1, Math.max(1.7, headW * 0.25), 2.7, C.eye);
+    r(left + 0.2, hy + 1.45, 0.75, 0.9, C.white);
+    r(right + 0.45, hy + 1.45, 0.75, 0.9, C.white);
   } else {
-    r(3, hy + 1.5, 1.6, 2.4, C.eye);
-    r(6.2, hy + 1.5, 1.6, 2.4, C.eye);
-    r(3.5, hy + 1.8, 0.6, 0.8, C.white);
-    r(6.7, hy + 1.8, 0.6, 0.8, C.white);
+    const ew = Math.max(1.4, headW * 0.2);
+    const eh = Math.max(2.1, headW * 0.3);
+    r(left + gx, hy + 1.5 + gy, ew, eh, C.eye);
+    r(right + gx, hy + 1.5 + gy, ew, eh, C.eye);
+    r(left + 0.5 + gx, hy + 1.8 + gy, 0.6, 0.8, C.white);
+    r(right + 0.5 + gx, hy + 1.8 + gy, 0.6, 0.8, C.white);
   }
 }
 
@@ -1889,12 +2242,32 @@ function drawWandCatWorld(now, wf) {
   ctx.restore();
 }
 
-// 逗猫棒的手：纯像素小手，和猫的画风一致，握住短杆尾端。
+// 逗猫棒的手：优先使用握拳素材；素材未加载时回退到纯像素小手。
 function drawWandPixelHand(wf, now) {
   const u = wf.scale;
   const dx = wf.tipX - wf.handX, dy = wf.tipY - wf.handY;
   const ang = Math.atan2(dy, dx);
   const bob = Math.sin(now / 126 + wf.side * 0.8) * 0.03 * wf.handMotion;
+  if (pixelHandImageReady(PIXEL_HAND.grip)) {
+    const mirrored = dx > 0;
+    const gripSc = PIXEL_HAND.gripScale * u;
+    // 素材原始杆朝左、手腕在右；右向握杆时水平翻转，再按局部杆角度旋转。
+    const gripAng = ang - (mirrored ? 0 : Math.PI);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(wf.handX, wf.handY);
+    ctx.rotate(gripAng + bob);
+    ctx.scale(mirrored ? -1 : 1, 1);
+    ctx.drawImage(
+      PIXEL_HAND.grip,
+      -PIXEL_HAND.gripAnchorX * gripSc,
+      -PIXEL_HAND.gripAnchorY * gripSc,
+      PIXEL_HAND.grip.width * gripSc,
+      PIXEL_HAND.grip.height * gripSc
+    );
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(wf.handX, wf.handY);
   ctx.rotate(ang + bob);
@@ -2025,14 +2398,18 @@ function drawWandPlay(now) {
 function drawCat(now) {
   const t = now / 1000;
   const sc = S * sizeScale;
-  const sittingPose = cat.pose === 'sit' || cat.pose === 'peek';
-  const pv = getPetVisual(now, sittingPose);
-  const bob = cat.pose === 'walk' ? Math.round(Math.sin(t * 6)) : 0;
-  const danceJump = cat.pose === 'dance' ? Math.abs(Math.sin(t * 4)) * 10 : 0;
-  const dodgeHop = cat.dodgeT > 0 ? -Math.sin((cat.dodgeT / 350) * Math.PI) * 8 : 0;
-  const peekOff = cat.pose === 'peek' ? 12 : 0;
+  const pose = resolveCatPose(now);
+  const pettingPose = PET_VISUAL_POSES.has(cat.pose) && petPatience < PET_ANNOYED_AT;
+  const pv = getPetVisual(now, pettingPose);
+  const bob = pose.walkCycle > 0.3 ? Math.round(Math.sin(t * 6)) : 0;
+  const danceJump = pose.danceJump > 0.01 ? Math.abs(Math.sin(t * 4)) * 10 * pose.danceJump : 0;
+  const dodgeHop = cat.dodgeT > 0 && cat.pose !== 'crouch'
+    ? -Math.sin((cat.dodgeT / 350) * Math.PI) * 8
+    : 0;
   const reactActive = cat.reactEnd > now;
-  const reactProgress = reactActive ? Math.max(0, Math.min(1, (now - cat.reactStart) / Math.max(1, cat.reactEnd - cat.reactStart))) : 0;
+  const reactProgress = reactActive
+    ? Math.max(0, Math.min(1, (now - cat.reactStart) / Math.max(1, cat.reactEnd - cat.reactStart)))
+    : 0;
   const reactHop = reactActive && cat.reactKind === 'highfive'
     ? -Math.sin(reactProgress * Math.PI) * 7
     : 0;
@@ -2040,12 +2417,13 @@ function drawCat(now) {
   const wandFrame = cat.pose === 'wand' && wandPlay.active ? getWandPlayFrame(now) : null;
   const shadowX = cat.x + (wandFrame ? wandFrame.rootDx : 0);
   const shadowY = cat.y + (wandFrame ? wandFrame.rootDy : 0);
-  const shadowW = 46 * sizeScale * (wandFrame ? 0.86 + wandFrame.lieK * 0.55 : 1);
+  const shadowScale = pose.shadowScale || 1;
+  const shadowW = 46 * sizeScale * shadowScale * (wandFrame ? 0.86 + wandFrame.lieK * 0.55 : 1);
 
-  if (cat.pose !== 'peek') {
+  if (pose.hitY < 6 && cat.pose !== 'peek') {
     ctx.fillStyle = 'rgba(0,0,0,.25)';
     ctx.beginPath();
-    ctx.ellipse(shadowX, shadowY + 6, shadowW, 9 * sizeScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(shadowX, shadowY + 6, shadowW, 9 * sizeScale * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -2055,11 +2433,7 @@ function drawCat(now) {
     cat.y + (wandFrame ? wandFrame.rootDy : 0) - bob - danceJump + dodgeHop + reactHop
   );
   ctx.scale(cat.dir * spinFlip * sc, sc);
-  ctx.translate(-7 + pv.bodyX, -1 + peekOff + pv.bodyY);
-
-  const blink = cat.blink;
-  const tailSway = Math.sin(t * (1.5 + pv.tailSpeed)) * (1 + pv.tailAmp);
-  const typingBob = (bondLevel() >= 4 && curMode === 'typing' && cat.pose === 'sit') ? Math.sin(now / 160) * 0.6 : 0;
+  ctx.translate(-7 + pv.bodyX, -1 + pose.hitY + pv.bodyY);
 
   if (wandFrame) {
     ctx.restore();
@@ -2067,125 +2441,191 @@ function drawCat(now) {
     return;
   }
 
-  if (cat.pose === 'sleep') {
-    r(-6, -8, 12, 7, C.body);
-    r(-6, -9, 10, 2, C.body);
-    r(-7, -6, 2, 2, C.body);
-    r(2, -11, 7, 6, C.body);
-    r(2, -12, 2, 2, C.body); r(6, -12, 2, 2, C.body);
-    r(3, -9, 2, 1, C.eye); r(6, -9, 2, 1, C.eye);
-    if (Math.floor(t * 1.2) % 2 === 0) ctxText('Z', 4, -14, C.dark, 10 / sc);
-    ctx.restore();
-    return;
+  const blink = cat.blink;
+  const typingBob = (bondLevel() >= 4 && curMode === 'typing' &&
+    (cat.pose === 'sit' || cat.pose === 'peek')) ? Math.sin(now / 160) * 0.6 : 0;
+  const whining = now < whineUntil;
+  const backTurned = pose.backTurned > 0.55 || now < turnedUntil;
+
+  // 尾巴：所有姿势共用一条参数化曲线，tailSlap 负责不耐烦时的拍地感。
+  const tailSpeed = pose.tailSpeed + pv.tailSpeed;
+  const tailWave = pose.tailWave + pv.tailAmp;
+  const tailSlap = pose.tailSlap > 0.01
+    ? Math.pow(Math.max(0, Math.sin(t * tailSpeed * 1.65)), 4) * 10.8 * pose.tailSlap
+    : 0;
+  for (let i = 0; i < 6; i++) {
+    const p = i / 5;
+    const tailX = pose.tailX - p * 3.2 + Math.sin(t * tailSpeed * 0.9 + p * 1.8) * tailWave * (0.15 + p * 0.55);
+    const tailY = pose.tailY - pose.tailLift - p * 5.4 + pose.tailDroop * 1.8 * (1 - p * 0.35) + tailSlap * p * p;
+    r(tailX, tailY, 2, 2, i >= 3 ? C.stripe : C.body);
   }
 
-  if (cat.pose === 'stretch') {
-    // 伸懒腰：身体压低拉长，前爪前伸
-    r(-9, -6, 15, 4, C.body);
-    r(4, -12, 7, 6, C.body);
-    r(4, -13, 2, 2, C.body); r(8, -13, 2, 2, C.body);
-    r(5, -10, 2, 1, C.eye); r(8, -10, 2, 1, C.eye);
-    r(9, -7, 4, 2, C.body);
-    r(-9, -4, 2, 3, C.body);
-    for (let i = 0; i < 4; i++) r(-9 - i * 0.8, -8 + i * 0.8, 2, 2, i >= 2 ? C.stripe : C.body);
-    ctx.restore();
-    return;
-  }
-
-  if (cat.pose !== 'dance') {
-    const baseY = (cat.pose === 'walk' ? -8 : -6) - pv.tailLift;
-    for (let i = 0; i < 5; i++) {
-      r(-8 - i * 0.9 + tailSway * 0.6, baseY - i * 1.5, 2, 2, i >= 3 ? C.stripe : C.body);
+  // 后腿先画，身体压住腿部连接处。
+  const backW = Math.max(0, pose.backLegW);
+  const backH = Math.max(0, pose.backLegH);
+  const legSwing = pose.walkCycle > 0.25 ? Math.sin(t * 7) * 0.9 * pose.walkCycle : 0;
+  if (backW > 0 && backH > 0) {
+    if (pose.walkCycle > 0.25) {
+      r(pose.backLegX - 1.2 + legSwing, pose.backLegY, backW, backH, C.body);
+      r(pose.backLegX + 2.0 - legSwing, pose.backLegY, backW, backH, C.body);
+    } else {
+      r(pose.bodyX + 1.0, pose.backLegY, backW, backH, C.body);
     }
-  } else {
-    r(6, -16 + Math.sin(t * 5) * 2, 3, 5, C.stripe);
   }
 
-  if (cat.pose === 'walk') {
-    r(-6, -9, 12, 6, C.body);
-    r(-6, -9, 12, 1, C.light);
-    r(2, -14, 7, 6, C.body);
-    r(2, -15, 2, 2, C.body); r(6, -15, 2, 2, C.body);
-    r(3, -14, 1, 1, C.pink);
-    if (blink) { r(3, -12, 2, 1, C.eye); r(6, -12, 2, 1, C.eye); }
-    else { r(3, -12, 1.5, 2, C.eye); r(6, -12, 1.5, 2, C.eye); }
-    const f = Math.floor(t * 5) % 2;
-    r(-5 + (f ? 0 : 1), -3, 2, 3, C.body);
-    r(-1 + (f ? 1 : 0), -3, 2, 3, C.body);
-    r(3, -3, 2, 3, C.stripe);
-  } else if (cat.pose === 'eat') {
-    r(-6, -7, 12, 5, C.body);
-    r(2, -10, 7, 5, C.body);
-    r(2, -11, 2, 2, C.body); r(6, -11, 2, 2, C.body);
-    r(4, -8, 1.5, 2, C.eye); r(6.5, -8, 2, 1.5, C.eye);
-    r(-5, -3, 2, 3, C.body); r(-1, -3, 2, 3, C.body);
-    if (Math.floor(t * 6) % 2 === 0) r(5.5, -6, 3, 1, C.pink);
-  } else if (cat.pose === 'dance') {
-    r(-6, -9, 12, 6, C.body);
-    r(-6, -9, 12, 1, C.light);
-    r(2, -15, 7, 6, C.body);
-    r(2, -16, 2, 2, C.body); r(6, -16, 2, 2, C.body);
-    r(3, -13, 2, 1, C.eye); r(6, -13, 2, 1, C.eye);
-    r(3, -11, 1, 1, C.pink); r(6, -11, 1, 1, C.pink);
-    const arm = Math.sin(t * 5) * 1.5;
+  const breath = Math.sin(t * (1.1 + pose.breath * 0.55)) * 0.08 * pose.breath;
+  const bodyW = Math.max(1, pose.bodyW);
+  const bodyH = Math.max(1, pose.bodyH + breath);
+  const bodyX = pose.bodyX;
+  const bodyY = pose.bodyY;
+  const arch = Math.max(0, pose.bodyArch);
+
+  if (arch > 0.015) {
+    r(bodyX + bodyW * 0.12, bodyY - arch * 2.2, bodyW * 0.7, Math.min(2, arch * 3.4), C.body);
+    r(bodyX + bodyW * 0.42, bodyY - arch * 3.2, bodyW * 0.34, Math.min(1.8, arch * 2.6), C.body);
+  }
+  r(bodyX, bodyY, bodyW, bodyH, C.body);
+
+  if (pose.bodyLight > 0.28) {
+    r(bodyX, bodyY, bodyW * 0.36, Math.max(0.7, bodyH * 0.15), C.light);
+  }
+  if (pose.bodyStripe > 0.12) {
+    r(bodyX + bodyW * 0.12, bodyY + bodyH - 1.25, bodyW * 0.2, 0.78, C.stripe);
+    r(bodyX + bodyW * 0.54, bodyY + bodyH - 1.25, bodyW * 0.18, 0.78, C.stripe);
+    if (bodyH > 4.2) r(bodyX + bodyW * 0.38, bodyY + bodyH * 0.36, bodyW * 0.18, 0.72, C.stripe);
+  }
+
+  const puff = pose.furPuff;
+  if (puff > 0.02) {
+    r(bodyX - 0.45 - puff * 1.2, bodyY + 1.2, 0.8 + puff, 0.8, C.body);
+    r(bodyX - 0.35 - puff * 0.8, bodyY + 3.0, 0.8 + puff, 0.8, C.body);
+    r(bodyX + 1.4, bodyY - 0.55 - puff * 1.1, 0.9, 0.9, C.body);
+    r(bodyX + bodyW * 0.48, bodyY - 0.7 - puff * 1.25, 0.9, 0.9, C.body);
+    r(bodyX + bodyW - 1.1, bodyY - 0.55 - puff * 0.9, 0.9, 0.9, C.body);
+    r(bodyX + bodyW - 0.25, bodyY + 1.6, 0.8 + puff, 0.8, C.body);
+    r(bodyX + bodyW - 0.15, bodyY + 3.35, 0.8 + puff * 0.8, 0.8, C.body);
+  }
+
+  // 前腿和抬爪共用参数；摸头反馈仍然作为额外偏移叠加。
+  const frontW = Math.max(0, pose.frontLegW);
+  const frontH = Math.max(0, pose.frontLegH);
+  if (frontW > 0 && frontH > 0) {
+    if (pose.walkCycle > 0.25) {
+      r(pose.frontLegX - 3.4 - legSwing, pose.frontLegY, frontW, frontH, C.body);
+      r(pose.frontLegX + legSwing, pose.frontLegY, frontW, frontH, C.stripe);
+    } else {
+      r(pose.frontLegX, pose.frontLegY, frontW, frontH, C.body);
+      r(pose.frontLegX - 3.2, pose.frontLegY, frontW, frontH, C.body);
+    }
+  }
+
+  const posePawRise = pose.pawRaise > 0.04 ? pose.pawRaise * 2.0 : 0;
+  const pawRise = Math.max(posePawRise, pv.pawLift);
+  if (!backTurned && pawRise > 0.04) {
+    r(6.3 + pv.pawX, -2.7 - pawRise, 2.3, 2.2, C.body);
+    r(7.05 + pv.pawX, -2.25 - pawRise, 0.8, 0.8, C.pink);
+    if (pv.zone === 'belly') r(-4.3, -1 - pawRise * 0.65, 2.2, 2, C.body);
+  }
+
+  if (pose.danceArm > 0.04) {
+    const arm = Math.sin(t * 5) * 1.5 * pose.danceArm;
     r(0, -18 + arm, 2, 3, C.body);
     r(9, -18 - arm, 2, 3, C.body);
-    r(-5, -3, 2, 3, C.body); r(1, -3, 2, 3, C.body);
-    if (Math.random() < 0.06) spawnParticle(cat.x + (Math.random() * 80 - 40) * sizeScale, cat.y - 100 * sizeScale, pick(['♪', '✨', '🎶']));
-  } else {
-    // sit（含 peek / 背对 / 打字）与分区抚摸反馈
-    const breath = Math.sin(t * 1.65) * 0.08;
-    r(-6, -8, 12, 7 + breath, C.body);
-    r(-6, -8, 4, 1, C.light);
-    r(-5, -1, 3, 2, C.stripe); r(1, -1, 3, 2, C.stripe);
-    const hy = -14 + typingBob;
-    const whining = now2() < whineUntil;
-    const backTurned = now2() < turnedUntil;
-
-    if (!backTurned) {
-      r(-3, -1, 2.5, 2, C.body);
-      if (pv.pawLift > 0.04) {
-        r(6.3 + pv.pawX, -2.7 - pv.pawLift, 2.3, 2.2, C.body);
-        r(7.05 + pv.pawX, -2.25 - pv.pawLift, 0.8, 0.8, C.pink);
-        if (pv.zone === 'belly') r(-4.3, -1 - pv.pawLift * 0.65, 2.2, 2, C.body);
-      } else {
-        r(2, -1, 2.5, 2, C.body);
-      }
-      if (reactActive && cat.reactKind === 'highfive') {
-        r(8, -17, 2.5, 7, C.body);
-        r(9, -18, 1.5, 1.5, C.pink);
-      }
-    } else {
-      r(-3, -1, 2.5, 2, C.body); r(2, -1, 2.5, 2, C.body);
-    }
-
-    ctx.save();
-    const headCx = 5, headCy = hy + 3;
-    ctx.translate(headCx + pv.headX, headCy + pv.headY);
-    ctx.rotate(pv.headRot);
-    ctx.translate(-headCx, -headCy);
-    r(1, hy, 8, 7, C.body);
-    drawEars(hy, whining, pv.earRelax, pv.earPerk);
-    r(3, hy - 1, 3, 1, C.stripe);
-
-    if (!backTurned) {
-      const eyeMode = pv.eyeMode !== 'normal' ? pv.eyeMode : (cat.happy > 0 ? 'content' : (blink ? 'blink' : 'normal'));
-      drawPetEyes(hy, eyeMode, pv.gazeX, pv.gazeY);
-      if (pv.eyeMode === 'closed' || pv.eyeMode === 'content' || cat.happy > 0) {
-        r(4.5, hy + 4, 1.5, 1, C.pink);
-      } else {
-        r(4.5, hy + 4, 1.2, 0.8, C.eye);
-      }
-      r(0.8, hy + 3.5, 1, 1, C.pink); r(8, hy + 3.5, 1, 1, C.pink);
-      if (bondLevel() >= 4 && curMode === 'typing' && Math.floor(t * 6) % 2 === 0) r(2, -3, 2.5, 2, C.stripe);
-    } else {
-      // 背对：只画后脑勺和条纹
-      r(2, hy + 2, 6, 4, C.stripe);
-    }
-    ctx.restore();
-
-    if (whining && Math.random() < 0.05) spawnParticle(cat.x - 20 * sizeScale, cat.y - 100 * sizeScale, '💧');
   }
+  if (reactActive && cat.reactKind === 'highfive') {
+    r(8, -17, 2.5, 7, C.body);
+    r(9, -18, 1.5, 1.5, C.pink);
+  }
+
+  // 头部：尺寸、耳朵、旋转和表情全部从姿势参数读取。
+  const headW = Math.max(1, pose.headW);
+  const headH = Math.max(1, pose.headH);
+  const headShake = Math.sin(now / 42) * 0.24 * pose.headShake;
+  const headX = pose.headX + pv.headX + headShake;
+  const headY = pose.headY + typingBob + pv.headY;
+  const headCx = headX + headW * 0.5;
+  const headCy = headY + headH * 0.46;
+
+  ctx.save();
+  ctx.translate(headCx, headCy);
+  ctx.rotate(pose.headRot + pv.headRot);
+  ctx.translate(-headCx, -headCy);
+  r(headX, headY, headW, headH, C.body);
+  drawEars(
+    headY,
+    whining,
+    pose.earFold + pv.earRelax,
+    pose.earLift + pv.earPerk,
+    pose.earSpread,
+    headX,
+    headW
+  );
+
+  if (!backTurned) {
+    r(headX + headW * 0.22, headY - 0.5, headW * 0.34, 0.9, C.stripe);
+    let eyeMode = pose.eyeMode;
+    if (!pose.eyeLock && pv.eyeMode && pv.eyeMode !== 'normal') eyeMode = pv.eyeMode;
+    if (!eyeMode || eyeMode === 'normal') {
+      eyeMode = cat.happy > 0 ? 'content' : (blink ? 'blink' : 'normal');
+    }
+    drawPetEyes(headY, eyeMode, pv.gazeX, pv.gazeY, headX, headW);
+
+    const cheek = Math.max(0, pose.cheek);
+    if (cheek > 0.1) {
+      r(headX + 0.35, headY + headH * 0.43, 1.0 * cheek, 0.8, C.pink);
+      r(headX + headW - 1.35, headY + headH * 0.43, 1.0 * cheek, 0.8, C.pink);
+    }
+
+    const noseX = headX + headW * 0.43;
+    const noseY = headY + headH * 0.56;
+    const mouth = pose.mouth || 'normal';
+    if (mouth !== 'none') {
+      r(noseX, noseY, Math.max(1.1, headW * 0.15), 0.8, C.pink);
+      if (mouth === 'open') {
+        const openH = 0.85 + pose.mouthOpen * 0.95;
+        r(noseX - 0.15, noseY + 0.9, 1.7, openH, C.eye);
+        r(noseX + 0.12, noseY + 1.1, 1.05, Math.max(0.45, openH * 0.55), C.pink);
+      } else if (mouth === 'flat') {
+        r(noseX - 0.15, noseY + 0.95, 1.65, 0.38, C.eye);
+      } else if (mouth === 'smile') {
+        r(noseX - 0.6, noseY + 0.95, 0.65, 0.42, C.eye);
+        r(noseX + 1.05, noseY + 0.95, 0.65, 0.42, C.eye);
+      } else {
+        r(noseX - 0.15, noseY + 0.9, 1.65, 0.35, C.eye);
+      }
+    }
+
+    if (bondLevel() >= 4 && curMode === 'typing' && Math.floor(t * 6) % 2 === 0) {
+      r(headX + 1, bodyY + bodyH - 1.5, 2.5, 2, C.stripe);
+    }
+  } else {
+    // 背对时只露出后脑勺和一圈条纹。
+    r(headX + headW * 0.2, headY + headH * 0.28, headW * 0.62, headH * 0.48, C.stripe);
+    r(headX + headW * 0.32, headY + headH * 0.14, headW * 0.18, headH * 0.68, C.body);
+  }
+  ctx.restore();
+
+  // 舔爪时把前爪画在脸侧，避免被头部盖住。
+  const groomPaw = Math.max(0, Math.min(1, pose.groomPaw || 0));
+  if (!backTurned && groomPaw > 0.04) {
+    const pawWobble = Math.sin(now / 155) * 0.2 * groomPaw;
+    const pawY = -2.9 - groomPaw * 3.55 + pawWobble;
+    r(6.9, -3.15, 2.0, 1.5, C.body);
+    r(7.45 + pawWobble * 0.3, pawY + 1.45, 1.9, 2.1, C.body);
+    r(7.85 + pawWobble, pawY, 2.2, 2.0, C.body);
+    r(8.65 + pawWobble, pawY + 0.95, 0.8, 0.7, C.pink);
+  }
+
+  if (pose.sleepZ > 0.5 && Math.floor(t * 1.2) % 2 === 0) {
+    ctxText('Z', headX + headW + 2, headY - 1.5, C.dark, 10 / sc);
+  }
+  if (whining && Math.random() < 0.05) {
+    spawnParticle(cat.x - 20 * sizeScale, cat.y - 100 * sizeScale, '💧');
+  }
+  if (pose.danceJump > 0.01 && Math.random() < 0.06) {
+    spawnParticle(cat.x + (Math.random() * 80 - 40) * sizeScale, cat.y - 100 * sizeScale, pick(['♪', '✨', '🎶']));
+  }
+
   ctx.restore();
 }
 
@@ -2226,38 +2666,100 @@ function drawPetFeedback(now) {
   }
 }
 
-// 完整手背像素光标：直接使用用户提供的原素材，只调整运行时缩放与手掌落点。
+// 手部动作素材：张开手、食指、顺毛两帧、握拳，只调整运行时缩放与落点。
 const PIXEL_HAND = {
   img: new Image(),
   mirror: new Image(),
+  finger: new Image(),
+  stroke1: new Image(),
+  stroke2: new Image(),
+  grip: new Image(),
   ready: false,
   failed: false,
   scale: 0.0648,
   anchorX: 900,
   anchorY: 610,
   mirrorAnchorX: 635,
-  // 单张开手在运行时完成按压/回弹，不再依赖抓握或按压姿态图片。
+  fingerScale: 0.066,
+  fingerAnchorX: 1105,
+  fingerAnchorY: 810,
+  strokeScale: 0.077,
+  strokeAnchorX: [560, 550],
+  strokeAnchorY: 390,
+  gripScale: 0.08,
+  gripAnchorX: 655,
+  gripAnchorY: 260,
+  // 单张张开手在运行时完成按压/回弹，不再依赖抓握或按压姿态图片。
   press: 0,
   sway: 0,
   tilt: 0,
   lastAt: 0,
 };
+function pixelHandImageReady(img) {
+  return !!img && img.complete && img.naturalWidth > 0;
+}
 function refreshPixelHandReady() {
-  PIXEL_HAND.ready = !PIXEL_HAND.failed && PIXEL_HAND.img.naturalWidth > 0 && PIXEL_HAND.mirror.naturalWidth > 0;
+  PIXEL_HAND.ready = !PIXEL_HAND.failed && pixelHandImageReady(PIXEL_HAND.img) && pixelHandImageReady(PIXEL_HAND.mirror);
   setPetCursor();
 }
 PIXEL_HAND.img.decoding = 'sync';
 PIXEL_HAND.mirror.decoding = 'sync';
+PIXEL_HAND.finger.decoding = 'sync';
+PIXEL_HAND.stroke1.decoding = 'sync';
+PIXEL_HAND.stroke2.decoding = 'sync';
+PIXEL_HAND.grip.decoding = 'sync';
 PIXEL_HAND.img.onload = refreshPixelHandReady;
 PIXEL_HAND.mirror.onload = refreshPixelHandReady;
+PIXEL_HAND.finger.onload = refreshPixelHandReady;
+PIXEL_HAND.stroke1.onload = refreshPixelHandReady;
+PIXEL_HAND.stroke2.onload = refreshPixelHandReady;
+PIXEL_HAND.grip.onload = refreshPixelHandReady;
 PIXEL_HAND.img.onerror = () => {
   PIXEL_HAND.failed = true;
   refreshPixelHandReady();
 };
 PIXEL_HAND.mirror.onerror = PIXEL_HAND.img.onerror;
+PIXEL_HAND.finger.onerror = refreshPixelHandReady;
+PIXEL_HAND.stroke1.onerror = refreshPixelHandReady;
+PIXEL_HAND.stroke2.onerror = refreshPixelHandReady;
+PIXEL_HAND.grip.onerror = refreshPixelHandReady;
 PIXEL_HAND.img.src = 'assets/pixel-hand-open.png?v=20261209-approved1';
 PIXEL_HAND.mirror.src = 'assets/pixel-hand-open-mirror.png?v=20261209-approved1';
+PIXEL_HAND.finger.src = 'assets/pixel-hand-finger.png?v=20261213-handset1';
+PIXEL_HAND.stroke1.src = 'assets/pixel-hand-stroke-1.png?v=20261213-handset1';
+PIXEL_HAND.stroke2.src = 'assets/pixel-hand-stroke-2.png?v=20261213-handset1';
+PIXEL_HAND.grip.src = 'assets/pixel-hand-grip.png?v=20261213-handset2';
 
+function selectPetHandVariant(zone, now, touching, energy) {
+  if (zone === 'back' && pixelHandImageReady(PIXEL_HAND.stroke1)) {
+    const frameMs = touching ? Math.max(110, 220 - energy * 100) : 430;
+    const frameIndex = Math.floor(now / frameMs) % 2;
+    const useSecond = frameIndex === 1 && pixelHandImageReady(PIXEL_HAND.stroke2);
+    const stroke = useSecond ? PIXEL_HAND.stroke2 : PIXEL_HAND.stroke1;
+    return {
+      img: stroke,
+      scale: PIXEL_HAND.strokeScale,
+      anchorX: PIXEL_HAND.strokeAnchorX[useSecond ? 1 : 0],
+      anchorY: PIXEL_HAND.strokeAnchorY,
+    };
+  }
+  if ((zone === 'chin' || zone === 'paw') && pixelHandImageReady(PIXEL_HAND.finger)) {
+    return {
+      img: PIXEL_HAND.finger,
+      scale: PIXEL_HAND.fingerScale,
+      anchorX: PIXEL_HAND.fingerAnchorX,
+      anchorY: PIXEL_HAND.fingerAnchorY,
+    };
+  }
+  return {
+    img: PIXEL_HAND.img,
+    mirror: PIXEL_HAND.mirror,
+    scale: PIXEL_HAND.scale,
+    anchorX: PIXEL_HAND.anchorX,
+    anchorY: PIXEL_HAND.anchorY,
+    mirrorAnchorX: PIXEL_HAND.mirrorAnchorX,
+  };
+}
 function drawPixelHand(now) {
   const demo = petFx.active && petFx.demo;
   if (wandPlay.active || !PIXEL_HAND.ready || (!demo && (!overCatNow || uiPinned))) {
@@ -2356,10 +2858,13 @@ function drawPixelHand(now) {
     ctx.restore();
   }
 
+  const zone = petFx.active ? petFx.zone : catPetZone(x, y);
+  const variant = selectPetHandVariant(zone, now, touching, energy);
   const mirrored = x > W - 118 || (x >= 118 && x < cat.x);
-  const img = mirrored ? PIXEL_HAND.mirror : PIXEL_HAND.img;
-  const anchorX = mirrored ? PIXEL_HAND.mirrorAnchorX : PIXEL_HAND.anchorX;
-  const handBaseScale = PIXEL_HAND.scale * (sizeScale || 1);
+  const img = mirrored && variant.mirror ? variant.mirror : variant.img;
+  const anchorX = mirrored && variant.mirror ? variant.mirrorAnchorX : variant.anchorX;
+  const flipX = mirrored && !variant.mirror ? -1 : 1;
+  const handBaseScale = variant.scale * (sizeScale || 1);
   const drawW = img.width * handBaseScale;
   const drawH = img.height * handBaseScale;
   const breath = 1 + Math.sin(now / 480) * (0.003 + energy * 0.002);
@@ -2373,8 +2878,8 @@ function drawPixelHand(now) {
     ctx.globalAlpha = alpha;
     ctx.translate(x + PIXEL_HAND.sway + ox, y + PIXEL_HAND.press * 1.8 + oy);
     ctx.rotate((mirrored ? -1 : 1) * rot);
-    ctx.scale(sx, sy);
-    ctx.drawImage(img, -anchorX * handBaseScale, -PIXEL_HAND.anchorY * handBaseScale, drawW, drawH);
+    ctx.scale(flipX * sx, sy);
+    ctx.drawImage(img, -anchorX * handBaseScale, -variant.anchorY * handBaseScale, drawW, drawH);
     ctx.restore();
   }
   if (touching && energy > 0.1) {
@@ -2451,6 +2956,9 @@ function computeMode(now) {
 }
 
 function onModeChange(prev, next, now) {
+  if (next === 'away' || (next === 'quiet' && microAction.id === 'groom')) {
+    cancelMicroAction(now, false);
+  }
   if (next === 'quiet') {
     quietSettled = false;
     cat.bubble = null;
@@ -2512,7 +3020,7 @@ function finishMeal(now) {
 }
 
 function updateFeed(now) {
-  if (pendingFeed && !feedPhase && cat.pose !== 'sleep' && cat.pose !== 'stretch') {
+  if (pendingFeed && !feedPhase && !hasMicroAction() && cat.pose !== 'sleep' && cat.pose !== 'stretch') {
     pendingFeed = false;
     placeFood(now);
   }
@@ -2549,7 +3057,9 @@ function update(now) {
   lastFrame = now;
   cat.poseT += dt; cat.bubbleT -= dt;
   if (cat.happy > 0) cat.happy -= dt;
-  if (cat.dodgeT > 0) { cat.dodgeT -= dt; if (cat.dodgeT <= 0) setPose('sit'); }
+  if (cat.dodgeT > 0) { cat.dodgeT -= dt; if (cat.dodgeT <= 0 && !petReaction) setPose('sit'); }
+  settlePetReaction(now);
+  decayPetPatience(now);
   if (cat.reactEnd && now >= cat.reactEnd) {
     cat.reactKind = '';
     cat.reactStart = 0;
@@ -2581,6 +3091,7 @@ function update(now) {
     curMode = nextMode;
     onModeChange(prevMode, nextMode, now);
   }
+  updateMicroAction(now);
   updateCompanion(dt, now);
   if (catCard && catCard.style.display === 'block' && now - lastSettingsUi > 800) {
     lastSettingsUi = now;
@@ -2619,7 +3130,7 @@ function update(now) {
   }
 
   if (curMode === 'away') {
-    if (!feedPhase && !pendingFeed && cat.pose !== 'sleep') {
+    if (!feedPhase && !pendingFeed && !petReaction && !hasMicroAction() && cat.pose !== 'sleep') {
       manualSleep = false;
       setPose('sleep');
     }
@@ -2637,8 +3148,9 @@ function update(now) {
   }
 
   updateFeed(now);
+  maybeStartIdleGroom(now);
 
-  if (pendingGreetingAt && now >= pendingGreetingAt && curMode !== 'quiet' && curMode !== 'away') {
+  if (pendingGreetingAt && now >= pendingGreetingAt && curMode !== 'quiet' && curMode !== 'away' && !hasMicroAction()) {
     pendingGreetingAt = 0;
     const warm = bondLevel() >= 2;
     say(warm ? pick(['你回来啦！我一直在这儿', '终于等到你了喵', '先伸个懒腰，再陪你一会儿']) : pick(['你回来啦', '刚刚在打盹…', '喵，继续一起吧']), 2800);
@@ -2650,12 +3162,12 @@ function update(now) {
     if (bondLevel() >= 7) walkTo(lastMouse.x);
   }
 
-  if (curMode === 'quiet' && !quietSettled && !feedPhase && (cat.pose === 'sit' || cat.pose === 'stretch')) {
+  if (curMode === 'quiet' && !quietSettled && !feedPhase && !hasMicroAction() && (cat.pose === 'sit' || cat.pose === 'stretch')) {
     quietSettled = true;
     walkTo(cat.x < W / 2 ? 70 : W - 70);
   }
 
-  if ((curMode === 'normal' || curMode === 'fish') && cat.pose === 'sit' && !feedPhase) {
+  if ((curMode === 'normal' || curMode === 'fish') && cat.pose === 'sit' && !feedPhase && !hasMicroAction()) {
     cat.walkTimer -= dt;
     if (cat.walkTimer <= 0) {
       cat.walkTimer = (10000 + Math.random() * 12000) * freqMult;
@@ -2671,7 +3183,7 @@ function update(now) {
     }
   }
 
-  if (curMode === 'rest' && cat.pose === 'sit' && !feedPhase) {
+  if (curMode === 'rest' && cat.pose === 'sit' && !feedPhase && !hasMicroAction()) {
     if (now >= attentionNext) {
       attentionNext = now + (90000 + Math.random() * 60000) * freqMult;
       cat.happy = 800;
@@ -2687,7 +3199,7 @@ function update(now) {
     }
   }
 
-  if (curMode === 'fish' && cat.pose === 'sit' && !feedPhase) {
+  if (curMode === 'fish' && cat.pose === 'sit' && !feedPhase && !hasMicroAction()) {
     if (now >= fishNext) {
       fishNext = now + (120000 + Math.random() * 120000) * freqMult;
       if (bondLevel() < 2 || Math.random() < 0.58) say(pick(T.tease), 2400);
@@ -2700,7 +3212,7 @@ function update(now) {
   }
 
   if (stats.hunger < 15 && lastUserActivity && now - lastWhine > 300000 && cat.pose === 'sit' && !feedPhase &&
-      (curMode === 'normal' || curMode === 'fish') && cat.bubbleT <= 0 && Math.random() < 0.001) {
+      !hasMicroAction() && (curMode === 'normal' || curMode === 'fish') && cat.bubbleT <= 0 && Math.random() < 0.001) {
     lastWhine = now;
     whineUntil = now + 2500;
     say(pick(T.hungry));
@@ -2806,5 +3318,3 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-
-
