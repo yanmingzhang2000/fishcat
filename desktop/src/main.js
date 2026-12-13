@@ -35,7 +35,7 @@ const cat = {
   pose: 'sit', poseT: 0, poseFrom: null, poseStart: 0, poseDuration: 0, target: null,
   blink: false, blinkT: 1500,
   bubble: null, bubbleT: 0,
-  happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0,
+  happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0, walkSpeed: 0.045,
   stretchEnd: 0, peekUntil: 0,
   reactKind: '', reactStart: 0, reactEnd: 0, spinEnd: 0,
   walkTimer: 8000 + Math.random() * 8000,
@@ -147,20 +147,22 @@ function microPulse(k, edge = 0.2) {
   if (v > 1 - edge) return microEase((1 - v) / edge);
   return 1;
 }
-function hasMicroAction() { return !!microAction.id; }
+// 以下旧接口保留给表现层和 Demo 使用，真实动作状态统一由 ActionController 管理。
+function hasMicroAction() {
+  return actionController.hasMicroAction();
+}
 function startMicroAction(id, now, duration, meta) {
-  microAction.id = id;
-  microAction.startAt = now;
-  microAction.duration = Math.max(1, duration || 1);
-  microAction.meta = meta || null;
+  const result = actionController.startMicroAction(id, now, duration, meta || null);
+  applyActionResult(result);
+  return result.accepted;
 }
 function cancelMicroAction(now = performance.now(), reschedule = true) {
-  if (!microAction.id) return;
-  microAction.id = '';
-  microAction.startAt = 0;
-  microAction.duration = 0;
-  microAction.meta = null;
-  if (reschedule) nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+  const result = actionController.cancelMicroAction(now, 'micro-cancelled');
+  applyActionResult(result);
+  if (result.accepted && reschedule) {
+    nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+  }
+  return result.accepted;
 }
 function applyMicroPose(out, now) {
   if (!microAction.id) return out;
@@ -313,6 +315,276 @@ let bowl = null, feedPhase = 0, feedStandX = null;
 let feedPhaseStartedAt = 0, feedCooldownUntil = 0, pendingFeed = false;
 let turnedUntil = 0, whineUntil = 0, lastWhine = 0;
 let manualSleep = false;
+
+// ============ 共享行为仲裁 ============
+// 表现层继续留在 main.js；动作优先级、摸头耐心和睡醒链由无 DOM 的核心统一管理。
+const catActionCore = globalThis.CatActionCore;
+if (!catActionCore) throw new Error('CatActionCore 未加载');
+const actionController = new catActionCore.ActionController({
+  now: performance.now(),
+  mode: curMode,
+  config: {
+    annoyedAt: PET_ANNOYED_AT,
+    turnbackAt: PET_TURNBACK_AT,
+    crouchAt: PET_CROUCH_AT,
+    patienceDecayDelayMs: 1900,
+    patienceDecayStepMs: 1600,
+    wakeYawnMs: WAKE_YAWN_MS,
+    wakeStretchMs: WAKE_STRETCH_MS,
+    groomMs: GROOM_MS,
+    wandMs: WAND_PLAY_MS,
+  },
+});
+globalThis.catActionController = actionController;
+
+// 真实需求状态机：内部驱动“为什么想动”，不写入存档，也不向用户暴露百分比。
+const catStateCore = globalThis.CatStateCore;
+if (!catStateCore) throw new Error('CatStateCore 未加载');
+const catStateController = new catStateCore.CatStateController({
+  now: performance.now(),
+  mode: curMode,
+});
+globalThis.catStateController = catStateController;
+let catStateIntent = null;
+let quickDragSent = false;
+let dragLastPoint = null;
+globalThis.fishCatDebug = {
+  state: catStateController,
+  action: actionController,
+};
+
+const CONTROLLER_MICRO_IDS = new Set(['groom', 'yawn', 'wake-yawn', 'wake-stretch']);
+const PET_REACTION_LINES = {
+  annoyed: '（耳朵压下来，尾巴开始拍地）',
+  turnback: '（哼，转过去不给你摸了）',
+  crouch: '（压低身体，飞机耳警告）',
+};
+
+function syncActionState() {
+  const snapshot = actionController.snapshot();
+  const current = snapshot.current;
+  petPatience = snapshot.pet.patience;
+  petReaction = snapshot.pet.reaction;
+  petDecayAt = snapshot.pet.decayAt;
+  petDecayStepAt = snapshot.pet.decayStepAt;
+  petThresholdAnnounced = snapshot.pet.thresholdAnnounced;
+  manualSleep = snapshot.manualSleep;
+
+  if (CONTROLLER_MICRO_IDS.has(current.id)) {
+    microAction.id = current.id;
+    microAction.startAt = current.startAt;
+    microAction.duration = current.duration;
+    microAction.meta = current.meta;
+  } else {
+    microAction.id = '';
+    microAction.startAt = 0;
+    microAction.duration = 0;
+    microAction.meta = null;
+  }
+}
+
+function setReactionPose(reaction, duration) {
+  if (!reaction) {
+    if (PET_REACTION_POSES.has(cat.pose)) setPose('sit', duration || 320);
+    return;
+  }
+  if (reaction === 'turnback') cat.dir = lastMouse.x >= cat.x ? -1 : 1;
+  setPose(reaction, duration || (reaction === 'annoyed' ? 260 : reaction === 'turnback' ? 320 : 180));
+}
+
+function handleActionEvents(events, fallbackNow = performance.now()) {
+  for (const event of events || []) {
+    const at = Number(event.at) || fallbackNow;
+    switch (event.type) {
+      case 'pet-started':
+        if (cat.pose === 'sleep' || PET_REACTION_POSES.has(cat.pose)) {
+          setReactionPose(petReaction, 180);
+        }
+        break;
+      case 'pet-reaction-changed':
+        setReactionPose(event.reaction, event.reaction === 'crouch' ? 180 : 260);
+        break;
+      case 'pet-reaction-announced':
+        if (PET_REACTION_LINES[event.reaction]) say(PET_REACTION_LINES[event.reaction], 2300);
+        break;
+      case 'pet-reaction-ended':
+        if (PET_REACTION_POSES.has(cat.pose)) setPose('sit', 380);
+        break;
+      case 'pet-woke-cat':
+        if (curMode !== 'quiet') say('（从呼噜里被摸醒了）', 1500);
+        break;
+      case 'wake-started':
+        cat.target = null;
+        cat.dodgeT = 0;
+        setPose('sit', 360);
+        cat.stretchEnd = at + WAKE_YAWN_MS;
+        break;
+      case 'wake-phase':
+        setPose('stretch', 280);
+        cat.stretchEnd = at + WAKE_STRETCH_MS;
+        break;
+      case 'wake-complete': {
+        catStateApply('WAKE_FINISHED', {}, at);
+        nextIdleActionAt = at + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+        setPose('sit', 300);
+        const shouldWalk = event.walk && !pendingFeed && !feedPhase &&
+          curMode !== 'quiet' && curMode !== 'away';
+        if (shouldWalk) {
+          const distance = 48 + Math.random() * 82;
+          const direction = Math.random() < 0.5 ? -1 : 1;
+          walkTo(clampX(cat.x + direction * distance));
+        }
+        break;
+      }
+      case 'groom-started':
+        cat.target = null;
+        cat.dodgeT = 0;
+        setPose('sit', 180);
+        cat.walkTimer = Math.max(cat.walkTimer, GROOM_MS + 3500);
+        break;
+      case 'groom-complete':
+        catStateApply('GROOM_FINISHED', {}, at);
+        nextIdleActionAt = at + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+        setPose('sit', 220);
+        break;
+      case 'sleep-entered':
+        cat.target = null;
+        cat.dodgeT = 0;
+        setPose('sleep', 220);
+        catStateApply('SLEEP_STARTED', { manual: event.manual !== false }, at);
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+function applyActionResult(result, now = performance.now()) {
+  if (!result) return result;
+  syncActionState();
+  handleActionEvents(result.events, now);
+  syncActionState();
+  return result;
+}
+
+function resetCatActions(now = performance.now(), options = {}) {
+  const result = actionController.reset(now, options);
+  applyActionResult(result, now);
+  return result;
+}
+
+function catStateApply(type, payload = {}, now = performance.now()) {
+  const result = catStateController.apply(type, payload, now);
+  if (result && result.events && result.events.length) {
+    handleCatStateEvents(result.events, now);
+  }
+  return result;
+}
+
+function runCatStateIntent(event, now) {
+  const state = event.state;
+  switch (state) {
+    case 'sleeping':
+      return actionController.beginSleep(now, { manual: false, force: true }).accepted;
+    case 'waking':
+      return actionController.beginWake(now, { walk: true, manual: false }).accepted;
+    case 'grooming':
+      return beginGroom(now, true);
+    case 'seeking_food': {
+      const direction = cat.x < W * 0.5 ? 1 : -1;
+      walkTo(clampX(cat.x + direction * (80 + Math.random() * 90)));
+      return true;
+    }
+    case 'wandering': {
+      const direction = Math.random() < 0.5 ? -1 : 1;
+      walkTo(clampX(cat.x + direction * (130 + Math.random() * 220)));
+      return true;
+    }
+    case 'observing':
+      cat.target = null;
+      setPose('peek', 300);
+      cat.peekUntil = now + 5200;
+      return true;
+    case 'seeking_affection': {
+      const side = lastMouse.x >= cat.x ? 1 : -1;
+      cat.dir = side;
+      walkTo(clampX(lastMouse.x - side * 46));
+      return true;
+    }
+    case 'playing':
+      cat.walkSpeed = 0.38;
+      walkTo(cat.x < W * 0.5 ? W - 110 : 110);
+      cat.happy = Math.max(cat.happy, 1400);
+      if (curMode !== 'quiet' && curMode !== 'away') say('（突然发疯跑酷！）', 1600);
+      return true;
+    case 'alert':
+      cat.target = null;
+      cat.dodgeT = 0;
+      setPose('crouch', 180);
+      return true;
+    case 'irritated':
+      // 摸头耐心链已经接管表情和动作；这里只记录状态，不抢表现。
+      return true;
+    default:
+      return false;
+  }
+}
+
+function markCatStateIntent(state, now) {
+  const snapshot = catStateController.snapshot();
+  catStateIntent = {
+    state,
+    until: snapshot.stateDeadline || 0,
+  };
+}
+
+function handleCatStateEvents(events, fallbackNow = performance.now()) {
+  for (const event of events || []) {
+    const at = Number(event.at) || fallbackNow;
+    if (event.type === 'state-changed') {
+      catStateIntent = null;
+      if (event.to === 'idle' && [
+        'wandering', 'observing', 'seeking_food', 'seeking_affection', 'playing',
+      ].includes(event.from)) {
+        cat.target = null;
+        if (event.from === 'playing') cat.walkSpeed = 0.045;
+      }
+      continue;
+    }
+    if (event.type !== 'action-intent') continue;
+    const accepted = runCatStateIntent(event, at);
+    if (accepted) {
+      markCatStateIntent(event.state, at);
+    } else {
+      const rejected = catStateController.apply('ACTION_REJECTED', { state: event.state }, at);
+      catStateIntent = null;
+      if (rejected.events && rejected.events.length) {
+        handleCatStateEvents(rejected.events, at);
+      }
+    }
+  }
+}
+
+function finishStateMotion(now) {
+  if (!catStateIntent) return;
+  if (catStateIntent.state === 'playing') cat.walkSpeed = 0.045;
+  const state = catStateIntent.state;
+  const events = {
+    wandering: 'WALK_FINISHED',
+    seeking_food: 'WALK_FINISHED',
+    seeking_affection: 'AFFECTION_FINISHED',
+    playing: 'PLAY_FINISHED',
+  };
+  if (!events[state]) return;
+  catStateIntent = null;
+  catStateApply(events[state], {}, now);
+}
+
+function holdCatReaction(reaction, now = performance.now(), hold = true) {
+  const result = actionController.setReactionPose(reaction, now, { hold });
+  applyActionResult(result, now);
+  return result;
+}
 let lastFrame = performance.now();
 let lastSettingsUi = 0;
 
@@ -800,7 +1072,7 @@ function buildCatCard() {
       '<div><span>亲密度</span><b id="spBond">Lv.1 初见</b></div>' +
     '</div>' +
     '<div class="sp-meter"><i id="spBondFill"></i></div>' +
-    '<div class="sp-row sp-vitals"><span id="spVitals">饱食 80% · 心情 70%</span></div>' +
+    '<div class="sp-row sp-vitals"><span id="spVitals">惬意地待着</span></div>' +
     '<div class="card-section">' +
       '<div class="card-section-title">外观</div>' +
       '<div class="sp-row"><span>大小</span><div id="sizeSeg">' +
@@ -889,7 +1161,7 @@ function syncCatCardUI() {
   const prev = BOND_LEVELS[level];
   const pct = level >= 9 ? 100 : Math.max(0, Math.min(100, (companion.bond - prev) / Math.max(1, next - prev) * 100));
   catCard.querySelector('#spBondFill').style.width = pct + '%';
-  catCard.querySelector('#spVitals').textContent = '饱食 ' + Math.round(stats.hunger) + '% · 心情 ' + Math.round(stats.mood) + '%';
+  catCard.querySelector('#spVitals').textContent = catStateController.snapshot().statusText;
   const unlockedCount = BOND_UNLOCKS.reduce((n, _, i) => n + (level >= i ? 1 : 0), 0);
   const unlockEl = catCard.querySelector('#spUnlock');
   if (unlockEl) unlockEl.textContent = '已解锁 ' + unlockedCount + '/' + BOND_UNLOCKS.length;
@@ -976,6 +1248,11 @@ function saveNow() {
 }
 
 function clearFeed() {
+  const result = actionController.endFeed(performance.now());
+  if (result.accepted) applyActionResult(result);
+  if (catStateController.snapshot().state === 'eating') {
+    catStateApply('ACTION_REJECTED', { state: 'eating' }, performance.now());
+  }
   bowl = null;
   feedStandX = null;
   feedPhase = 0;
@@ -989,6 +1266,14 @@ function placeFood(now) {
     say(pick(T.full));
     return;
   }
+  if (petFx.active) releasePetFx(now);
+  const started = actionController.beginFeed(now, { force: true });
+  applyActionResult(started, now);
+  if (!started.accepted) {
+    pendingFeed = false;
+    return;
+  }
+  catStateApply('FEED_STARTED', { source: 'user' }, now);
   cat.y = H - GROUND_PAD;
   cat.target = null;
   const side = cat.dir >= 0 ? 1 : -1;
@@ -1001,7 +1286,6 @@ function placeFood(now) {
   cat.walkTimer = 999999;
   walkTo(feedStandX);
 }
-
 function feed() {
   if (feedPhase || pendingFeed) return;
   if (stats.hunger > 92) { say(pick(T.full)); return; }
@@ -1016,18 +1300,22 @@ function feed() {
 }
 
 function beginGroom(now = performance.now(), force = false) {
-  if (hasMicroAction() || wandPlay.active || feedPhase || pendingFeed) return false;
-  if (!force && (cat.pose !== 'sit' || (curMode !== 'normal' && curMode !== 'fish') ||
+  if (wandPlay.active || feedPhase || pendingFeed) return false;
+  if (!force && (hasMicroAction() || cat.pose !== 'sit' ||
+      (curMode !== 'normal' && curMode !== 'fish') ||
       petting || moving || petFx.active || manualSleep)) return false;
-  cat.target = null;
-  cat.dodgeT = 0;
-  startMicroAction('groom', now, GROOM_MS, { demo: !!force });
-  setPose('sit', 180);
-  cat.walkTimer = Math.max(cat.walkTimer, GROOM_MS + 3500);
-  return true;
+  const result = actionController.beginGroom(now, {
+    duration: GROOM_MS,
+    force,
+    demo: !!force,
+    idle: !force,
+  });
+  applyActionResult(result, now);
+  return result.accepted;
 }
 
 function maybeStartIdleGroom(now) {
+  if (globalThis.__FISH_CAT_STATE_PAUSED__ || catStateController.snapshot().state !== 'idle') return false;
   if (!nextIdleActionAt) {
     nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
     return false;
@@ -1040,44 +1328,18 @@ function maybeStartIdleGroom(now) {
   return true;
 }
 
-function wakeFromSleep() {
-  const now = performance.now();
-  manualSleep = false;
-  if (microAction.id === 'wake-yawn' || microAction.id === 'wake-stretch') return;
-  cancelMicroAction(now, false);
-  cat.target = null;
-  cat.dodgeT = 0;
-  startMicroAction('wake-yawn', now, WAKE_YAWN_MS, { wake: true });
-  setPose('sit', 360);
-  cat.stretchEnd = now + WAKE_YAWN_MS;
+function wakeFromSleep(now = performance.now(), options = {}) {
+  const manual = options.manual === true;
+  if (manual) catStateApply('WAKE_REQUESTED', {}, now);
+  const result = actionController.beginWake(now, { walk: true, manual });
+  applyActionResult(result, now);
+  return result.accepted;
 }
 
-function updateMicroAction(now) {
-  if (!microAction.id || now < microAction.startAt + microAction.duration) return;
-  if (microAction.id === 'wake-yawn') {
-    microAction.id = 'wake-stretch';
-    microAction.startAt = now;
-    microAction.duration = WAKE_STRETCH_MS;
-    setPose('stretch', 280);
-    cat.stretchEnd = now + WAKE_STRETCH_MS;
-    return;
-  }
-  if (microAction.id === 'wake-stretch') {
-    const shouldWalk = microAction.meta && microAction.meta.walk !== false &&
-      !pendingFeed && !feedPhase && curMode !== 'quiet' && curMode !== 'away';
-    cancelMicroAction(now, false);
-    nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
-    setPose('sit', 300);
-    if (shouldWalk) {
-      const distance = 48 + Math.random() * 82;
-      const direction = Math.random() < 0.5 ? -1 : 1;
-      walkTo(clampX(cat.x + direction * distance));
-    }
-    return;
-  }
-  cancelMicroAction(now, true);
+// 兼容旧调用点；控制器通过 TICK 事件推进睡醒链。
+function updateMicroAction() {
+  return false;
 }
-
 function dance() {
   if (cat.pose === 'sleep') { say('（睡眼惺忪）Zzz…'); return; }
   if (feedPhase) { say('先让我把饭吃完嘛'); return; }
@@ -1090,12 +1352,14 @@ function dance() {
 }
 
 function sleepCmd() {
-  cancelMicroAction(performance.now());
+  const now = performance.now();
   pendingFeed = false;
   if (feedPhase) clearFeed();
-  if (cat.pose !== 'sleep') { manualSleep = true; setPose('sleep'); say('Zzz…', 1500); }
+  resetCatActions(now, { reason: 'sleep-command' });
+  const result = actionController.beginSleep(now, { manual: true, force: true });
+  applyActionResult(result, now);
+  if (result.accepted && curMode !== 'quiet') say('Zzz…', 1500);
 }
-
 function setSize(v, key) {
   sizeScale = v;
   say(T.sizeLines[key] || '');
@@ -1121,14 +1385,16 @@ if (listen) {
     const local = localizeMouse(e.payload.x, e.payload.y);
     lastMouse = { x: local.x, y: local.y };
     lastUserActivity = performance.now();
+    catStateApply('USER_ACTIVITY', {}, performance.now());
     refreshPointerState(local.x, local.y);
   }).catch((err) => setDbg('listen ERR: ' + err));
 
   listen('input-activity', (e) => {
     const now = performance.now();
     lastUserActivity = now;
+    catStateApply('USER_ACTIVITY', {}, now);
     if (e.payload && e.payload.kind === 'key') lastTyping = now;
-    if (cat.pose === 'sleep' && manualSleep) wakeFromSleep();
+    if (cat.pose === 'sleep' && manualSleep) wakeFromSleep(now, { manual: true });
   }).catch(() => {});
 
   listen('fg-mode', (e) => { fgMode = e.payload.mode; }).catch(() => {});
@@ -1146,7 +1412,7 @@ if (listen) {
 
 // ============ 直接交互 ============
 function poke() {
-  if (cat.pose === 'sleep') { wakeFromSleep(); return; }
+  if (cat.pose === 'sleep') { wakeFromSleep(performance.now(), { manual: true }); return; }
   cancelMicroAction(performance.now());
   if (stats.hunger < 12) { say('（饿得没心情理你）'); return; }
   const reply = weightedLine(T.poke);
@@ -1189,7 +1455,10 @@ function noteFunInteraction(moodGain, bondGain) {
   saveNow();
 }
 
-function releasePetFx(now) {
+function releasePetFx(now = performance.now()) {
+  const result = actionController.endPet(now);
+  if (result.accepted) applyActionResult(result, now);
+  if (catStateController.snapshot().petting) catStateApply('PET_END', {}, now);
   if (!petFx.active) return;
   petFx.active = false;
   petFx.demo = false;
@@ -1206,59 +1475,39 @@ function petReactionForLevel(level) {
 }
 
 function applyPetReaction(level, now, announce) {
-  const next = petReactionForLevel(level);
-  if (!next) return;
-  const threshold = next === 'crouch' ? PET_CROUCH_AT : next === 'turnback' ? PET_TURNBACK_AT : PET_ANNOYED_AT;
-  if (petReaction !== next) {
-    petReaction = next;
-    if (next === 'turnback') cat.dir = lastMouse.x >= cat.x ? -1 : 1;
-    setPose(next, next === 'annoyed' ? 260 : next === 'turnback' ? 320 : 180);
-  }
-  if (announce && threshold > petThresholdAnnounced) {
-    petThresholdAnnounced = threshold;
-    if (next === 'annoyed') say('（耳朵压下来，尾巴开始拍地）', 2300);
-    else if (next === 'turnback') say('（哼，转过去不给你摸了）', 2400);
-    else say('（压低身体，飞机耳警告）', 2200);
-  }
+  const result = actionController.setPetPatience(level, now, { announce: !!announce });
+  applyActionResult(result, now);
+  return result;
 }
 
 function bumpPetPatience(now) {
-  petPatience = Math.min(PET_CROUCH_AT + 5, petPatience + 1);
-  petDecayAt = now + 1900;
-  petDecayStepAt = 0;
-  applyPetReaction(petPatience, now, true);
+  const result = actionController.bumpPetPatience(now, 1, { announce: true });
+  applyActionResult(result, now);
+  if (result.accepted) {
+    catStateApply('PET_TICK', {
+      amount: 1,
+      patience: result.patience,
+    }, now);
+  }
+  return result;
 }
 
-function settlePetReaction(now) {
-  if (!petReaction || petFx.active || now < petDecayAt) return;
-  if (PET_REACTION_POSES.has(cat.pose)) setPose('sit', 380);
-  petReaction = '';
+// 耐心衰减和反应复位由控制器 TICK 统一推进，旧函数只保留兼容。
+function settlePetReaction() {
+  return false;
 }
 
-function decayPetPatience(now) {
-  if (petPatience <= 0 || petFx.active || now < petDecayAt) return;
-  if (!petDecayStepAt) petDecayStepAt = petDecayAt;
-  let changed = false;
-  while (now - petDecayStepAt >= 1600) {
-    petDecayStepAt += 1600;
-    petPatience = Math.max(0, petPatience - 1);
-    changed = true;
-  }
-  if (petPatience < PET_ANNOYED_AT) petThresholdAnnounced = 0;
-  if (changed && petPatience === 0) {
-    petReaction = '';
-    petDecayAt = 0;
-    petDecayStepAt = 0;
-  }
+function decayPetPatience() {
+  return false;
 }
 
 function startManualPet(zone, sourceKind) {
   const now = performance.now();
-  cancelMicroAction(now);
-  if (cat.pose === 'sleep') {
-    manualSleep = false;
-    setPose('sit');
-  }
+  const result = actionController.beginPet(now, { zone, source: 'manual' });
+  applyActionResult(result, now);
+  if (!result.accepted) return false;
+  catStateApply('PET_START', {}, now);
+  if (cat.pose === 'sleep') setPose('sit', 160);
   const anchor = catZoneAnchor(zone);
   petFx.active = true;
   petFx.demo = true;
@@ -1279,15 +1528,20 @@ function startManualPet(zone, sourceKind) {
   cat.reactKind = sourceKind || zone;
   cat.reactStart = now;
   cat.reactEnd = now + 2300;
+  return true;
 }
 
 function startPointerPet(zone, px, py) {
   const now = performance.now();
-  cancelMicroAction(now);
-  if (cat.pose === 'sleep') {
-    manualSleep = false;
-    setPose('sit');
+  const result = actionController.beginPet(now, { zone, source: 'pointer' });
+  applyActionResult(result, now);
+  if (!result.accepted) {
+    if (result.blocker === 'feed') say('先让我把饭吃完嘛', 1400);
+    else if (result.blocker === 'wand') say('先等我把这根抓住嘛', 1200);
+    return false;
   }
+  catStateApply('PET_START', {}, now);
+  if (cat.pose === 'sleep') setPose('sit', 160);
   petFx.active = true;
   petFx.demo = false;
   petFx.zone = zone;
@@ -1308,16 +1562,14 @@ function startPointerPet(zone, px, py) {
   petFx.lastParticleAt = now;
   petFx.spoke = false;
   lastPetTickAt = now;
-  petDecayAt = now + 1900;
-  petDecayStepAt = 0;
   applyPetReaction(petPatience, now, false);
   cat.reactKind = zone;
   cat.reactStart = now;
   cat.reactEnd = now + 1800;
   const pulse = catZoneAnchor(zone);
   spawnParticle(pulse.x, pulse.y - 10, '✦');
+  return true;
 }
-
 function trackPetMove(e) {
   const now = performance.now();
   const zone = catPetZone(e.clientX, e.clientY);
@@ -1397,6 +1649,9 @@ function trackPetMove(e) {
 
 function finishWandPlay(now) {
   if (!wandPlay.active) return;
+  const result = actionController.endWand(now);
+  applyActionResult(result, now);
+  catStateApply('WAND_FINISHED', {}, now);
   wandPlay.active = false;
   wandPlay.endAt = 0;
   petFx.active = false;
@@ -1414,7 +1669,12 @@ function finishWandPlay(now) {
 function startWandPlay(now) {
   if (wandPlay.active) return;
   if (feedPhase) { say('先让我把饭吃完嘛', 1500); return; }
-  cancelMicroAction(now);
+  if (petFx.active) releasePetFx(now);
+  resetCatActions(now, { reason: 'wand-started' });
+  const result = actionController.beginWand(now, { duration: WAND_PLAY_MS });
+  applyActionResult(result, now);
+  if (!result.accepted) return;
+  catStateApply('WAND_STARTED', {}, now);
   manualSleep = false;
   petting = false;
   moving = false;
@@ -1426,11 +1686,6 @@ function startWandPlay(now) {
   cat.dodgeT = 0;
   cat.spinEnd = 0;
   cat.peekUntil = 0;
-  petPatience = 0;
-  petReaction = '';
-  petThresholdAnnounced = 0;
-  petDecayAt = 0;
-  petDecayStepAt = 0;
   cat.walkTimer = 999999;
   wandPlay.active = true;
   wandPlay.startAt = now;
@@ -1445,7 +1700,6 @@ function startWandPlay(now) {
   setPose('wand');
   say('盯住了…别跑', 1500);
 }
-
 const PET_ACTION_KINDS = new Set(['pet', 'head', 'chin', 'brush', 'paw']);
 const PET_FEEDBACK_BY_ZONE = {
   head: 'head',
@@ -1536,10 +1790,17 @@ cv.addEventListener('pointerdown', (e) => {
   petting = true;
   moving = false;
   petMoves = 0;
+  dragLastPoint = { x: e.clientX, y: e.clientY, at: performance.now() };
   petStartedAt = performance.now();
   petLastPoint = { x: e.clientX, y: e.clientY };
   dragStart = { x: e.clientX, y: e.clientY, catX: cat.x, catY: cat.y };
-  startPointerPet(zone, e.clientX, e.clientY);
+  if (!startPointerPet(zone, e.clientX, e.clientY)) {
+    petting = false;
+    dragStart = null;
+    petLastPoint = null;
+    refreshPointerState(e.clientX, e.clientY);
+    return;
+  }
   cv.setPointerCapture(e.pointerId);
   refreshPointerState(e.clientX, e.clientY);
 });
@@ -1557,6 +1818,16 @@ cv.addEventListener('pointermove', (e) => {
     releasePetFx(performance.now());
   }
   if (moving) {
+    const dragAt = performance.now();
+    const dragMs = dragAt - dragLastPoint.at;
+    if (dragMs > 0) {
+      const dragSpeed = Math.hypot(e.clientX - dragLastPoint.x, e.clientY - dragLastPoint.y) / (dragMs / 1000);
+      if (!quickDragSent && dragSpeed > 1400) {
+        quickDragSent = true;
+        catStateApply('QUICK_DRAG', { speed: dragSpeed }, dragAt);
+      }
+      dragLastPoint = { x: e.clientX, y: e.clientY, at: dragAt };
+    }
     cat.x = clampX(dragStart.catX + (e.clientX - dragStart.x));
     cat.y = clampDragY(dragStart.catY + (e.clientY - dragStart.y));
     refreshPointerState(e.clientX, e.clientY);
@@ -1567,6 +1838,7 @@ cv.addEventListener('pointermove', (e) => {
 });
 
 function finishPointerPet(e, cancelled) {
+  quickDragSent = false;
   if (!petting) return;
   const now = performance.now();
   const wasMoving = moving;
@@ -2913,7 +3185,7 @@ function drawBubble() {
 function drawStats() {
   const releaseAge = petFx.releaseAt ? performance.now() - petFx.releaseAt : Infinity;
   if (!overCatNow || cat.pose === 'peek' || petting || petFx.active || releaseAge < 700) return;
-  const txt = '饱食 ' + Math.round(stats.hunger) + '%   心情 ' + Math.round(stats.mood) + '%';
+  const txt = catStateController.snapshot().statusText;
   const relation = '第 ' + companionDay() + ' 天 · ' + modeLabel(curMode) + ' · Lv.' + (bondLevel() + 1) + ' ' + BOND_NAMES[bondLevel()];
   ctx.font = '12px "Microsoft YaHei"';
   const w = Math.max(ctx.measureText(txt).width, ctx.measureText(relation).width) + 20;
@@ -2956,6 +3228,8 @@ function computeMode(now) {
 }
 
 function onModeChange(prev, next, now) {
+  const modeResult = actionController.setMode(next, now);
+  applyActionResult(modeResult, now);
   if (next === 'away' || (next === 'quiet' && microAction.id === 'groom')) {
     cancelMicroAction(now, false);
   }
@@ -2994,10 +3268,13 @@ function updateCompanion(dt, now) {
 }
 
 function finishMeal(now) {
+  const feedResult = actionController.endFeed(now);
+  if (feedResult.accepted) applyActionResult(feedResult, now);
   stats.hunger = Math.min(100, stats.hunger + 40);
   stats.mood = Math.min(100, stats.mood + 8);
   companion.interactions++;
   addBond(0.3 + dailyMoment('Feed'));
+  catStateApply('MEAL_FINISHED', {}, now);
   bowl = null;
   feedStandX = null;
   feedPhase = 3;
@@ -3058,8 +3335,6 @@ function update(now) {
   cat.poseT += dt; cat.bubbleT -= dt;
   if (cat.happy > 0) cat.happy -= dt;
   if (cat.dodgeT > 0) { cat.dodgeT -= dt; if (cat.dodgeT <= 0 && !petReaction) setPose('sit'); }
-  settlePetReaction(now);
-  decayPetPatience(now);
   if (cat.reactEnd && now >= cat.reactEnd) {
     cat.reactKind = '';
     cat.reactStart = 0;
@@ -3091,6 +3366,19 @@ function update(now) {
     curMode = nextMode;
     onModeChange(prevMode, nextMode, now);
   }
+  const stateResult = catStateController.tick(now, {
+    userActive: now - lastUserActivity < 120000,
+    busy: actionController.isBusy() ||
+      !!feedPhase ||
+      pendingFeed ||
+      wandPlay.active,
+    mode: curMode,
+    paused: !!globalThis.__FISH_CAT_STATE_PAUSED__,
+  });
+  handleCatStateEvents(stateResult.events, now);
+
+  const actionResult = actionController.tick(now);
+  applyActionResult(actionResult, now);
   updateMicroAction(now);
   updateCompanion(dt, now);
   if (catCard && catCard.style.display === 'block' && now - lastSettingsUi > 800) {
@@ -3110,7 +3398,13 @@ function update(now) {
   if (cat.blinkT <= 0) { cat.blink = !cat.blink; cat.blinkT = cat.blink ? 150 : 2200 + Math.random() * 2500; }
 
   if (cat.pose === 'stretch' && now > cat.stretchEnd) setPose('sit');
-  if (cat.pose === 'peek' && now > cat.peekUntil) setPose('sit');
+  if (cat.pose === 'peek' && now > cat.peekUntil) {
+    setPose('sit');
+    if (catStateIntent && catStateIntent.state === 'observing') {
+      catStateIntent = null;
+      catStateApply('OBSERVE_FINISHED', {}, now);
+    }
+  }
   if (cat.pose === 'dance' && now > cat.danceEnd) {
     setPose('sit');
     stats.mood = Math.min(100, stats.mood + 5);
@@ -3128,29 +3422,20 @@ function update(now) {
     }
     return;
   }
-
-  if (curMode === 'away') {
-    if (!feedPhase && !pendingFeed && !petReaction && !hasMicroAction() && cat.pose !== 'sleep') {
-      manualSleep = false;
-      setPose('sleep');
-    }
-  } else if (cat.pose === 'sleep' && !manualSleep) {
-    wakeFromSleep();
-  }
-
   if (cat.pose === 'walk' && cat.target !== null) {
     const dx = cat.target - cat.x;
     if (Math.abs(dx) < 6) { setPose('sit'); cat.target = null; }
     else {
       cat.dir = dx > 0 ? 1 : -1;
-      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.045 * dt);
+      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), (cat.walkSpeed || 0.045) * dt);
     }
   }
+  finishStateMotion(now);
 
   updateFeed(now);
   maybeStartIdleGroom(now);
 
-  if (pendingGreetingAt && now >= pendingGreetingAt && curMode !== 'quiet' && curMode !== 'away' && !hasMicroAction()) {
+  if (pendingGreetingAt && now >= pendingGreetingAt && curMode !== 'quiet' && curMode !== 'away' && catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
     pendingGreetingAt = 0;
     const warm = bondLevel() >= 2;
     say(warm ? pick(['你回来啦！我一直在这儿', '终于等到你了喵', '先伸个懒腰，再陪你一会儿']) : pick(['你回来啦', '刚刚在打盹…', '喵，继续一起吧']), 2800);
@@ -3167,7 +3452,7 @@ function update(now) {
     walkTo(cat.x < W / 2 ? 70 : W - 70);
   }
 
-  if ((curMode === 'normal' || curMode === 'fish') && cat.pose === 'sit' && !feedPhase && !hasMicroAction()) {
+  if ((curMode === 'normal' || curMode === 'fish') && cat.pose === 'sit' && !feedPhase && catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
     cat.walkTimer -= dt;
     if (cat.walkTimer <= 0) {
       cat.walkTimer = (10000 + Math.random() * 12000) * freqMult;
@@ -3183,7 +3468,7 @@ function update(now) {
     }
   }
 
-  if (curMode === 'rest' && cat.pose === 'sit' && !feedPhase && !hasMicroAction()) {
+  if (curMode === 'rest' && cat.pose === 'sit' && !feedPhase && catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
     if (now >= attentionNext) {
       attentionNext = now + (90000 + Math.random() * 60000) * freqMult;
       cat.happy = 800;
@@ -3199,7 +3484,7 @@ function update(now) {
     }
   }
 
-  if (curMode === 'fish' && cat.pose === 'sit' && !feedPhase && !hasMicroAction()) {
+  if (curMode === 'fish' && cat.pose === 'sit' && !feedPhase && catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
     if (now >= fishNext) {
       fishNext = now + (120000 + Math.random() * 120000) * freqMult;
       if (bondLevel() < 2 || Math.random() < 0.58) say(pick(T.tease), 2400);
@@ -3212,7 +3497,7 @@ function update(now) {
   }
 
   if (stats.hunger < 15 && lastUserActivity && now - lastWhine > 300000 && cat.pose === 'sit' && !feedPhase &&
-      !hasMicroAction() && (curMode === 'normal' || curMode === 'fish') && cat.bubbleT <= 0 && Math.random() < 0.001) {
+      catStateController.snapshot().state === 'idle' && !hasMicroAction() && (curMode === 'normal' || curMode === 'fish') && cat.bubbleT <= 0 && Math.random() < 0.001) {
     lastWhine = now;
     whineUntil = now + 2500;
     say(pick(T.hungry));
