@@ -113,6 +113,17 @@ fn hide_window(app: AppHandle, window: WebviewWindow) {
 
 #[tauri::command]
 fn quit_app(app: AppHandle) {
+    graceful_exit(&app);
+}
+
+// 优雅退出：先摘除 rdev 全局钩子，清理 Tauri 状态，
+// 并启动 2 秒强制退出看门狗，防止 WebView2 收尾卡死阻塞系统重启/关机。
+fn graceful_exit(app: &AppHandle) {
+    app.cleanup_before_exit();
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        std::process::exit(0);
+    });
     app.exit(0);
 }
 
@@ -421,7 +432,7 @@ pub fn run() {
                             }
                         }
                         "quit" => {
-                            app.exit(0);
+                            graceful_exit(app);
                         }
                         other => {
                             let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": other }));
@@ -440,6 +451,20 @@ pub fn run() {
             spawn_foreground_poller(app.handle().clone());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+                .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| match event {
+            // 系统重启/关机会销毁所有窗口并触发 ExitRequested：
+            // 清理 Tauri 状态，并启动 2 秒强制退出看门狗，
+            // 确保进程一定退出，不阻塞系统重启。
+            tauri::RunEvent::ExitRequested { .. } => {
+                app.cleanup_before_exit();
+                std::thread::spawn(|| {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    std::process::exit(0);
+                });
+            }
+            _ => {}
+        });
 }
+
