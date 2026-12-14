@@ -26,7 +26,8 @@ fishcat/
 | 网页体验页 | [`website/index.html`](website/index.html) |
 | 中文运营看板 | [`website/dashboard/index.html`](website/dashboard/index.html) |
 | FishCat 发布记录 | [RELEASE.md](RELEASE.md) |
-| Windows 便携版 | [`website/FishCat-portable.exe`](website/FishCat-portable.exe) |
+| Windows 便携版 | [website/FishCat-portable.exe](website/FishCat-portable.exe) |
+| Windows NSIS 安装版 | [website/FishCat-Setup.exe](website/FishCat-Setup.exe) |
 | 落地页与小红书营销方案 | [marketing/落地页改造与小红书营销.md](marketing/落地页改造与小红书营销.md) |
 | P0 埋点、漏斗与回传说明 | [marketing/analytics.md](marketing/analytics.md) |
 | 桌面交互验收 | [`qa/desktop-app/`](qa/desktop-app/) |
@@ -36,9 +37,9 @@ fishcat/
 
 - **技术栈**：Tauri 2 + Rust + 原生 HTML/CSS/JavaScript
 - **发布状态**：当前版本、下载文件、文件大小与 SHA-256 见 [RELEASE.md](RELEASE.md)
-- **核心体验**：透明全屏桌宠、键鼠感知、摸摸/投喂/逗猫棒/跳舞/睡觉互动、自主行为状态机、状态与亲密度、六套皮肤、三档尺寸、托盘、开机自启和本地存档
-- **发布文件**：`website/FishCat-portable.exe`
-- **正在开发**：表现动作、叼物与献宝交互尚未进入发布包，具体状态见 [RELEASE.md](RELEASE.md)
+- **核心体验**：透明全屏桌宠、键鼠感知、摸摸/投喂/逗猫棒/跳舞/睡觉互动、自主行为状态机、表现动作、叼物与献宝彩蛋、状态与亲密度、六套皮肤、三档尺寸、托盘、开机自启和本地存档
+- **发布文件**：`website/FishCat-portable.exe`（便携版）与 `website/FishCat-Setup.exe`（NSIS 安装版）
+- **发布提示**：`v0.2.7` 保持未签名，首次运行可能出现 SmartScreen 提示；下载前请核对 [RELEASE.md](RELEASE.md) 中的 SHA-256
 
 ### 本地开发
 
@@ -65,7 +66,7 @@ desktop/src-tauri/target/release/bundle/
 
 ## 网页与部署
 
-网页文件集中在 `website/`。GitHub Pages 工作流配置为发布该目录；其中的下载链接使用相对路径，因此网页和 `FishCat-portable.exe` 必须保持在同一目录。
+网页文件集中在 `website/`。GitHub Pages 工作流配置为发布该目录；其中的下载链接使用相对路径，因此网页、`FishCat-portable.exe` 与 `FishCat-Setup.exe` 必须保持在同一目录。
 
 - 线上落地页：<https://yanmingzhang2000.github.io/fishcat/>
 - 中文运营看板：<https://yanmingzhang2000.github.io/fishcat/dashboard/>

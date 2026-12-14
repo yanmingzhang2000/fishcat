@@ -2,7 +2,7 @@
 
 FishCat 桌面端源码，基于 Tauri 2、Rust 和原生 HTML/CSS/JavaScript。
 
-> 当前已发布版本、未发布内容和文件校验信息见 [../RELEASE.md](../RELEASE.md)。
+> 当前发布版本、安装包、文件校验与 SmartScreen 说明见 [../RELEASE.md](../RELEASE.md)。
 
 ## 目录
 
@@ -37,6 +37,7 @@ desktop/
 - 小、标准、大三档尺寸
 - 托盘菜单、单实例、开机自启和本地存档
 - 点击穿透与可交互区域动态切换
+- 表现动作与叼物献宝彩蛋：小鱼干、小老鼠、袜子会垂落并钟摆式摆动
 
 ## 开发环境
 

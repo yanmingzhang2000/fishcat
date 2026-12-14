@@ -7,30 +7,56 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 最新发布标签 | `v0.2.6` |
-| 标签提交时间 | 2026-12-14 10:55 +08:00 |
-| 源码/配置版本 | `0.2.6` |
-| 发布文件 | `website/FishCat-portable.exe` |
-| EXE 内嵌版本 | `0.2.5`（FileVersion / ProductVersion，与标签不一致） |
-| 文件大小 | 7,369,216 bytes（约 7.03 MiB） |
-| SHA-256 | `96ECD188C68F0A0BA3012E6D4544783B885D0D6E1204E84FDCBE5C3193FE6F9A` |
-| 下一个待发布 | `1c4af71` 表现动作与叼物、`f0c88c7` 献宝彩蛋均已提交并推送；以上内容均未进入 `v0.2.6` 发布包 |
-| 产品阶段 | P4 动作体系收敛进行中；P5/P6 已规划 |
+| 发布版本 | `v0.2.7` |
+| 源码/配置版本 | `0.2.7` |
+| 发布形态 | Windows 便携版 + NSIS 安装版 |
+| 便携版文件 | `website/FishCat-portable.exe` |
+| 便携版大小 | 7,387,648 bytes（约 7.05 MiB） |
+| 便携版内嵌版本 | `0.2.7`（FileVersion / ProductVersion） |
+| 便携版 SHA-256 | `72F339CC281DE5755504B60E6DC4AD91F8B58F9967FF03CFF7200C515023A436` |
+| NSIS 文件 | `website/FishCat-Setup.exe` |
+| NSIS 大小 | 4,085,203 bytes（约 3.90 MiB） |
+| NSIS 内嵌版本 | `0.2.7`（FileVersion / ProductVersion） |
+| NSIS SHA-256 | `92DC94614CADE5CBAC85BB71D9B9E807FD2BEEF9AA13CA948E46AB4DA81FD8E0` |
+| 代码签名 | 未签名（`NotSigned`） |
+| MSI | 本版不发布 |
+| 产品阶段 | P4 动作体系收敛进行中；表现动作与献宝彩蛋随本版发布 |
 
-> 发布状态以当前仓库中的标签和产物为准；线上 GitHub Release / Pages 资产仍需在联网环境中确认下载可用。
+> 本记录随 `v0.2.7` 发布提交更新；实际发布状态以版本标签、GitHub Release 和 GitHub Pages 为准。
 
-## 已知发布偏差
+## 本版发布策略
 
-- `v0.2.6` 标签、`package.json`、`tauri.conf.json` 和网页展示均已使用 `0.2.6`，但当前 `website/FishCat-portable.exe` 的 Windows `FileVersion` 与 `ProductVersion` 仍为 `0.2.5`。
-- 当前 EXE 的 SHA-256 已与网页和本记录核对一致，说明页面提供的哈希确实对应当前文件；偏差只在 EXE 内嵌版本资源，不代表需要更换当前哈希。
-- `v0.2.6` 标签中的 `desktop/src-tauri/Cargo.toml` 与 `Cargo.lock` 仍记录 `0.2.4`；当前工作区已改为 `0.2.6`，待下次构建一起提交并验证。
-- 下一次构建应先更新全部版本文件并清理旧构建输出，再核对 EXE 的 `FileVersion` / `ProductVersion`；不能只改网页版本号或直接重命名旧 EXE。
+- 同时提供 NSIS 安装版和免安装便携版；不从旧构建或其他目录引用安装包。
+- `v0.2.7` 保持未签名，不为本版临时购买或接入代码签名。
+- 落地页、GitHub Release 和安全说明必须明确提示 SmartScreen，不把未签名提示描述为异常。
+- 两个文件的大小与 SHA-256 必须在落地页和 GitHub Release 公布，并与仓库内文件一致。
+- 本版不发布 MSI；等正式推广阶段再评估可信代码签名和 MSI 发布。
+- 用户只应从官网或本项目 GitHub Release 下载，并在运行前核对 SHA-256。
+
+## 已知约束
+
+- 未签名应用首次运行时可能触发 Windows SmartScreen。正确路径是「更多信息」→「仍要运行」；浏览器拦截时选择「保留」。
+- 本机 MSI 构建曾因 Windows Installer ICE 校验失败（`LGHT0217`、`0x643`）中止，因此本版只发布便携版和 NSIS。
+- NSIS/Tauri 构建日志中的 `__TAURI_BUNDLE_TYPE variable not found` 警告来自当前无 updater 的打包流程，暂不阻塞本版。
+- 标签推送后仍需实际下载线上两个资产，确认版本、大小与 SHA-256 和本记录一致。
+
+## 校验方式
+
+PowerShell：
+
+```powershell
+Get-FileHash .\FishCat-Setup.exe -Algorithm SHA256
+Get-FileHash .\FishCat-portable.exe -Algorithm SHA256
+```
+
+也可以直接查看两个文件的属性 →「详细信息」，确认文件版本和产品版本均为 `0.2.7`。
 
 ## 发布历史
 
 | 日期 | 版本 | 内容 |
 |---|---|---|
-| 2026-12-14 | `v0.2.6` | 加固退出路径，修复关闭时可能卡死的问题；便携版内嵌版本仍显示 `0.2.5`，见“已知发布偏差” |
+| 2026-12-14 | `v0.2.7` | 表现动作收敛；叼鱼干、老鼠、袜子献宝彩蛋进入发布包；提供便携版与 NSIS 安装版，保持未签名并公布 SHA-256 |
+| 2026-12-14 | `v0.2.6` | 加固退出路径，修复关闭时可能卡死的问题；便携版内嵌版本仍显示 `0.2.5` |
 | 2026-12-14 | `v0.2.5` | 猫反应链与自主行为状态机上线 |
 | 2026-12-11 | `v0.2.4` | 五个核心动作菜单、触摸五区反馈；修复托盘退出无响应 |
 | 2026-12-10 | `v0.2.3` | 六套皮肤、P3 随机性系统与惊喜事件 |
@@ -38,22 +64,21 @@
 | 2026-12-10 | `v0.2.1` | 重新平衡饥饿与亲密度曲线；修复落地页哈希不一致 |
 | 2026-12-10 | `v0.2.0` | 核心桌宠体验基线；接入 GitHub Release 镜像下载 |
 
-> 标签现状：当前本地仓库有 `v0.2.0`、`v0.2.2`、`v0.2.4`、`v0.2.5`、`v0.2.6` 标签；`v0.2.1` 与 `v0.2.3` 可从发版提交追溯。若需要完整标签链路，应在下一次发布前补建或明确废弃。
+> 标签现状：`v0.2.0`、`v0.2.2`、`v0.2.4`、`v0.2.5`、`v0.2.6` 已存在；`v0.2.1` 与 `v0.2.3` 可从发版提交追溯。若需要完整标签链路，应在后续发布前补建或明确废弃。
 
 ## 发布前检查清单
 
-- [ ] `desktop/package.json`、`desktop/package-lock.json`、`desktop/src-tauri/tauri.conf.json`、`desktop/src-tauri/Cargo.toml`、`desktop/src-tauri/Cargo.lock` 的版本号一致。
-- [ ] 清理旧构建输出并执行干净构建，避免版本资源沿用上一次构建。
-- [ ] 运行 `npm run test:zones` 与 `npm run build`，确认构建产物可用。
-- [ ] 将新构建的 Windows 便携版放入 `website/FishCat-portable.exe`。
-- [ ] 用 PowerShell 重新计算 `Get-FileHash -Algorithm SHA256`，不能用旧文件的哈希。
-- [ ] 用 PowerShell 检查 EXE 的 `FileVersion` 与 `ProductVersion`，必须等于目标版本。
-- [ ] 更新本文件的当前状态、文件大小、SHA-256 与发布历史。
-- [ ] 同步 `website/index.html` 中的版本号、文件大小、SHA-256 和 `fishcat-file-version` 埋点字段。
-- [ ] 更新 `ROADMAP.md` 的阶段状态与变更记录。
-- [ ] 检查 `README.md` 的入口说明和最新发布摘要。
-- [ ] 提交代码并创建 `vX.Y.Z` 标签，推送标签后确认 GitHub Actions 成功。
-- [ ] 从线上落地页和 GitHub Release 各下载一次，核对文件可运行且 SHA-256 一致。
+- [x] `desktop/package.json`、`desktop/package-lock.json`、`desktop/src-tauri/tauri.conf.json`、`desktop/src-tauri/Cargo.toml`、`desktop/src-tauri/Cargo.lock` 的版本号一致为 `0.2.7`。
+- [x] 便携版与 NSIS 候选包构建成功。
+- [x] Zone、猫状态机、动作核心与 Rust 测试通过。
+- [x] 将便携版和 NSIS 放入 `website/`，并使用稳定下载文件名。
+- [x] 用 PowerShell 重新计算两个文件的 SHA-256。
+- [x] 确认两个文件的 FileVersion / ProductVersion 均为 `0.2.7`。
+- [x] 确认两个文件均为 `NotSigned`，落地页与 Release 文案明确提示 SmartScreen。
+- [x] 更新本文件、`website/index.html`、`README.md` 和 `ROADMAP.md`。
+- [ ] 检查最终差异，提交代码并创建、推送 `v0.2.7` 标签。
+- [ ] 确认 GitHub Actions 成功，并从落地页和 GitHub Release 各下载一次，核对 SHA-256 一致。
+- [ ] 观察首批用户反馈，正式推广前再评估可信代码签名。
 
 ## 文档职责
 
