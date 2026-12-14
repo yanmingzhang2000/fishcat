@@ -37,10 +37,27 @@ const cat = {
   bubble: null, bubbleT: 0,
   happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0, walkSpeed: 0.045,
   stretchEnd: 0, peekUntil: 0,
+  // v0.3.0 表现层动作标志（不接管状态机）
+  rubUntil: 0, rubSide: 1, nextRubHeart: 0,
+  zoomiesUntil: 0, zoomiesDashes: 0,
+  kneadUntil: 0, kneadAt: 0,
+  carryUntil: 0, carryKind: '',
+  puffUntil: 0, groomSide: -1, dodgeFxAt: 0,
   reactKind: '', reactStart: 0, reactEnd: 0, spinEnd: 0,
   walkTimer: 8000 + Math.random() * 8000,
 };
 cat.y = H - GROUND_PAD;
+
+// 已确认的叼物像素贴图。老鼠只使用身体，尾巴在 Canvas 中逐段摆动。
+const CARRY_VISUALS = {
+  fish: { image: new Image(), path: 'assets/carry/fish-dried-gold.png', size: 8.8, top: -1.1 },
+  mouse: { image: new Image(), path: 'assets/carry/mouse-body-gray.png', size: 5.9, top: -0.65 },
+  sock: { image: new Image(), path: 'assets/carry/sock-gray-green.png', size: 6.1, top: -0.86 },
+};
+for (const visual of Object.values(CARRY_VISUALS)) {
+  visual.image.decoding = 'async';
+  visual.image.src = visual.path;
+}
 // 低优先级的小动作只叠加姿势参数，不接管整个状态机。
 // 唤醒链使用 wake-yawn -> wake-stretch 两个连续片段。
 const microAction = { id: '', startAt: 0, duration: 0, meta: null };
@@ -128,6 +145,14 @@ const CAT_POSE_PARAMS = {
     tailY: -3.6, tailLift: 0.1, tailWave: 0.65, tailSpeed: 5.5, tailSlap: 0.75,
     eyeMode: 'wide', mouth: 'flat', shadowScale: 1.16,
   },
+  puff: {
+    ...CAT_BASE_POSE, bodyY: -7.2, bodyW: 12.4, bodyH: 6.2, bodyArch: 0.9, furPuff: 1.02,
+    headX: 2, headY: -11.5, headW: 7.2, headH: 5.8, headRot: -0.055,
+    earFold: 1, earSpread: 0.92,
+    backLegY: -2.4, backLegH: 2.4, frontLegY: -2.4, frontLegH: 2.4,
+    tailY: -6.7, tailLift: 2.85, tailWave: 1.75, tailSpeed: 8.5, tailSlap: 0.55,
+    eyeMode: 'wide', mouth: 'open', mouthOpen: 0.52, shadowScale: 1.08,
+  },
   wand: { ...CAT_BASE_POSE },
 };
 const PET_VISUAL_POSES = new Set(['sit', 'peek', 'annoyed', 'turnback', 'crouch']);
@@ -191,10 +216,11 @@ function applyMicroPose(out, now) {
     const env = microPulse(k, 0.16);
     const lap = 0.5 + Math.sin(elapsed / 155) * 0.5;
     const nuzzle = Math.sin(elapsed / 205);
+    const side = cat.groomSide < 0 ? -1 : 1;
     out.groomPaw = Math.max(out.groomPaw, env * (0.72 + lap * 0.28));
-    out.headX += env * 0.24;
+    out.headX += env * 0.24 * side;
     out.headY += env * (0.18 + lap * 0.08);
-    out.headRot += env * (0.045 + nuzzle * 0.014);
+    out.headRot += env * (0.045 + nuzzle * 0.014) * side;
     out.earFold = Math.max(out.earFold, env * 0.16);
     if (env > 0.12) {
       out.eyeMode = 'content';
@@ -208,6 +234,75 @@ function applyMicroPose(out, now) {
   return out;
 }
 function resolveCatPose(now) {
+  const out = resolveCatPoseInner(now);
+  // —— v0.3.0 表现层叠加（在姿势插值结果之上）——
+  if (cat.zoomiesUntil > now) {
+    // 跑酷：尾巴拉直立起、摆幅加大，小跑时轻微颠簸
+    out.tailLift = Math.max(out.tailLift, 2.45);
+    out.tailWave = Math.max(out.tailWave, 1.5);
+    out.tailSpeed = Math.max(out.tailSpeed, 7);
+    if (cat.pose === 'walk') out.bodyY += Math.sin(now / 70) * 0.5;
+  } else if (cat.rubUntil > now) {
+    // 蹭腿：身体朝人那边一压一压地蹭，眯眼开心
+    const rk = Math.min(1, (cat.rubUntil - now) / 2100);
+    const env = Math.sin(rk * Math.PI);
+    out.bodyX += env * Math.sin(now / 95) * 0.75 * cat.rubSide;
+    out.headRot += env * 0.09 * cat.rubSide;
+    out.earFold = Math.max(out.earFold, env * 0.3);
+    if (env > 0.3) {
+      out.eyeMode = 'content';
+      out.eyeLock = true;
+      out.mouth = 'smile';
+    }
+    out.tailWave = Math.max(out.tailWave, 1.2);
+  } else if (cat.kneadUntil > now) {
+    // 踩奶：前爪交替按压、身体轻轻起伏、眯眼呼噜
+    const kk = Math.min(1, (cat.kneadUntil - now) / 2600);
+    const env = Math.sin(kk * Math.PI);
+    const press = Math.abs(Math.sin(now / 230));
+    out.pawRaise = Math.max(out.pawRaise, env * (0.3 + press * 0.8));
+    out.bodyY += env * press * 0.4;
+    out.earFold = Math.max(out.earFold, env * 0.22);
+    out.tailWave = Math.max(out.tailWave, 0.9);
+    out.eyeMode = 'content';
+    out.eyeLock = true;
+    out.mouth = 'none';
+  } else if (cat.puffUntil > now) {
+    // 炸毛弓背：背拱高、全身毛发炸开、尾巴像瓶刷一样竖起
+    const pk = Math.min(1, (cat.puffUntil - now) / 1700);
+    const env = Math.sin(Math.min(1, (1 - pk) * 3) * Math.PI * 0.5);
+    out.bodyArch = Math.max(out.bodyArch, 0.72 + Math.sin(now / 95) * 0.12 * env);
+    out.furPuff = Math.max(out.furPuff, 0.92 + Math.sin(now / 130) * 0.1 * env);
+    out.tailLift = Math.max(out.tailLift, 2.75);
+    out.tailWave = Math.max(out.tailWave, 1.8);
+    out.tailSpeed = Math.max(out.tailSpeed, 8.2);
+    out.earFold = Math.max(out.earFold, 0.96);
+    out.earSpread = Math.max(out.earSpread, 0.9);
+    out.headShake = Math.max(out.headShake, 0.22 * env);
+    out.eyeMode = 'wide';
+    out.eyeLock = true;
+    out.mouth = 'open';
+    out.mouthOpen = Math.max(out.mouthOpen, 0.42 + Math.abs(Math.sin(now / 120)) * 0.25);
+  } else if (cat.dodgeT > 0 && cat.pose !== 'crouch') {
+    // 躲闪：眼睛瞪圆、耳朵后压、嘴角绷平，配合原地小跳
+    const dk = Math.min(1, cat.dodgeT / 350);
+    out.eyeMode = 'wide';
+    out.eyeLock = true;
+    out.earFold = Math.max(out.earFold, 0.52 + dk * 0.2);
+    out.earSpread = Math.max(out.earSpread, 0.32);
+    out.headRot += 0.045 * dk;
+    out.headShake = Math.max(out.headShake, 0.18 * dk);
+    out.mouth = 'flat';
+    out.tailLift = Math.max(out.tailLift, 1.95);
+    out.tailWave = Math.max(out.tailWave, 1.15);
+  } else if (cat.pose === 'walk' && moodTier() === 'sweet') {
+    // 心情好走路时尾巴竖得高高的（竖尾行走参考 14-tail-up-walk）
+    out.tailLift = Math.max(out.tailLift, 2.25);
+    out.tailWave = Math.max(out.tailWave, 1.3);
+  }
+  return out;
+}
+function resolveCatPoseInner(now) {
   const target = CAT_POSE_PARAMS[cat.pose] || CAT_POSE_PARAMS.sit;
   if (!cat.poseFrom || !cat.poseDuration) return applyMicroPose({ ...target }, now);
   const k = catPoseEase((now - cat.poseStart) / cat.poseDuration);
@@ -497,6 +592,14 @@ function runCatStateIntent(event, now) {
     }
     case 'wandering': {
       const direction = Math.random() < 0.5 ? -1 : 1;
+      // 40% 概率叼上宝贝一起走（参考 08-carry-item）
+      if (cat.carryUntil <= now && Math.random() < 0.4) {
+        cat.carryKind = pick(['fish', 'mouse', 'sock']);
+        cat.carryUntil = now + 9000 + Math.random() * 3000;
+        if (curMode !== 'quiet' && curMode !== 'away') {
+          say(pick(['捡到宝贝，叼着走', '（叼着点什么…）', '这颗是我的！']));
+        }
+      }
       walkTo(clampX(cat.x + direction * (130 + Math.random() * 220)));
       return true;
     }
@@ -512,15 +615,15 @@ function runCatStateIntent(event, now) {
       return true;
     }
     case 'playing':
-      cat.walkSpeed = 0.38;
-      walkTo(cat.x < W * 0.5 ? W - 110 : 110);
-      cat.happy = Math.max(cat.happy, 1400);
-      if (curMode !== 'quiet' && curMode !== 'away') say('（突然发疯跑酷！）', 1600);
+      startZoomies(now);
       return true;
     case 'alert':
       cat.target = null;
       cat.dodgeT = 0;
-      setPose('crouch', 180);
+      cat.puffUntil = now + 1700;
+      setPose('puff', 160);
+      spawnParticle(cat.x, cat.y - 135 * sizeScale, '！');
+      if (curMode !== 'quiet' && curMode !== 'away' && Math.random() < 0.5) say('嘶——', 900);
       return true;
     case 'irritated':
       // 摸头耐心链已经接管表情和动作；这里只记录状态，不抢表现。
@@ -549,6 +652,10 @@ function handleCatStateEvents(events, fallbackNow = performance.now()) {
         cat.target = null;
         if (event.from === 'playing') cat.walkSpeed = 0.045;
       }
+      if (event.from === 'alert' && cat.pose === 'puff') {
+        cat.puffUntil = 0;
+        setPose('sit', 260);
+      }
       continue;
     }
     if (event.type !== 'action-intent') continue;
@@ -576,6 +683,12 @@ function finishStateMotion(now) {
     playing: 'PLAY_FINISHED',
   };
   if (!events[state]) return;
+  if (state === 'seeking_affection') startRub(now);
+  if (state === 'wandering' && cat.carryUntil > now) {
+    cat.carryUntil = 0;
+    spawnParticle(cat.x + cat.dir * 40, cat.y - 8, '✨');
+    if (curMode !== 'quiet' && curMode !== 'away') say('放在这儿啦', 1500);
+  }
   catStateIntent = null;
   catStateApply(events[state], {}, now);
 }
@@ -1311,20 +1424,54 @@ function beginGroom(now = performance.now(), force = false) {
     idle: !force,
   });
   applyActionResult(result, now);
+  if (result.accepted) cat.groomSide = cat.groomSide < 0 ? 1 : -1;
   return result.accepted;
+}
+
+// ===== v0.3.0 表现层动作：跑酷冲刺 / 到手蹭腿 =====
+// 不走 ActionController（它只认 groom/yawn 等），用 cat 标志位直接驱动视觉。
+function startZoomies(now) {
+  cat.zoomiesUntil = now + 3800 + Math.random() * 1600;
+  cat.zoomiesDashes = 2 + Math.floor(Math.random() * 2);
+  cat.walkSpeed = 0.55;
+  cat.happy = Math.max(cat.happy, 1600);
+  if (curMode !== 'quiet' && curMode !== 'away') say('（突然发疯跑酷！）', 1600);
+  walkTo(cat.x < W / 2 ? W - 100 : 100);
+}
+
+function startRub(now) {
+  if (curMode === 'quiet' || curMode === 'away') return;
+  cat.rubUntil = now + 2000 + Math.random() * 500;
+  cat.rubSide = cat.dir >= 0 ? 1 : -1;
+  cat.nextRubHeart = 0;
+  cat.happy = Math.max(cat.happy, 900);
+  // 蹭完接着踩奶（参考 15-knead），一次性排程
+  cat.kneadAt = now + (cat.rubUntil - now);
 }
 
 function maybeStartIdleGroom(now) {
   if (globalThis.__FISH_CAT_STATE_PAUSED__ || catStateController.snapshot().state !== 'idle') return false;
+  if (curMode !== 'normal' && curMode !== 'fish') return false;
+  if (cat.pose !== 'sit' || feedPhase || pendingFeed) return false;
   if (!nextIdleActionAt) {
     nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
     return false;
   }
   if (now < nextIdleActionAt) return false;
-  if (!beginGroom(now, false)) {
-    nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+  nextIdleActionAt = now + IDLE_GROOM_MIN_MS + Math.random() * IDLE_GROOM_SPREAD_MS;
+  const roll = Math.random();
+  if (roll < 0.58) return beginGroom(now, false);
+  if (roll < 0.8) {
+    if (startMicroAction('yawn', now, 1450, { idle: true })) {
+      if (curMode !== 'quiet' && curMode !== 'away') say(pick(['（打了个哈欠…）', '哈啊——']), 1100);
+      return true;
+    }
     return false;
   }
+  setPose('stretch', 300);
+  cat.stretchEnd = now + 1750;
+  cat.happy = Math.max(cat.happy, 300);
+  if (curMode !== 'quiet' && curMode !== 'away') say(pick(['伸个懒腰…', '骨头都舒展开啦']), 1500);
   return true;
 }
 
@@ -2882,10 +3029,17 @@ function drawCat(now) {
   if (!backTurned && groomPaw > 0.04) {
     const pawWobble = Math.sin(now / 155) * 0.2 * groomPaw;
     const pawY = -2.9 - groomPaw * 3.55 + pawWobble;
+    ctx.save();
+    if (cat.groomSide < 0) {
+      ctx.translate(headX + headW / 2, 0);
+      ctx.scale(-1, 1);
+      ctx.translate(-(headX + headW / 2), 0);
+    }
     r(6.9, -3.15, 2.0, 1.5, C.body);
     r(7.45 + pawWobble * 0.3, pawY + 1.45, 1.9, 2.1, C.body);
     r(7.85 + pawWobble, pawY, 2.2, 2.0, C.body);
     r(8.65 + pawWobble, pawY + 0.95, 0.8, 0.7, C.pink);
+    ctx.restore();
   }
 
   if (pose.sleepZ > 0.5 && Math.floor(t * 1.2) % 2 === 0) {
@@ -2896,6 +3050,191 @@ function drawCat(now) {
   }
   if (pose.danceJump > 0.01 && Math.random() < 0.06) {
     spawnParticle(cat.x + (Math.random() * 80 - 40) * sizeScale, cat.y - 100 * sizeScale, pick(['♪', '✨', '🎶']));
+  }
+  if (cat.dodgeT > 0 && now > cat.dodgeFxAt) {
+    cat.dodgeFxAt = now + 210;
+    spawnParticle(cat.x - cat.dir * 22 * sizeScale, cat.y - 96 * sizeScale, Math.random() < 0.6 ? '💨' : '！');
+  }
+
+  // 叼物品：宝贝从嘴边垂下来并轻轻摆动，不同物件保留各自的辨识动作
+  if (cat.carryUntil > now && cat.carryKind) {
+    const mouthX = headX + headW * 0.48;
+    const mouthY = headY + headH * 0.64;
+    const swaySpeed = cat.carryKind === 'mouse' ? 205 : cat.carryKind === 'sock' ? 235 : 270;
+    const swayAmount = cat.carryKind === 'mouse' ? 0.07 : cat.carryKind === 'sock' ? 0.11 : 0.06;
+    const swayPhase = cat.carryKind === 'sock' ? 1.1 : cat.carryKind === 'mouse' ? 0.35 : 0;
+    ctx.save();
+    ctx.translate(mouthX + 0.58, mouthY - 0.08);
+    ctx.rotate(pose.headRot + Math.sin(now / swaySpeed + swayPhase) * swayAmount);
+    const visual = CARRY_VISUALS[cat.carryKind];
+    const assetReady = visual && visual.image.complete && visual.image.naturalWidth > 0;
+    if (assetReady) {
+      ctx.imageSmoothingEnabled = false;
+      if (cat.carryKind === 'mouse') {
+        // 尾巴主体从身体末端垂直垂下，以根部为支点钟摆式摆动，尾梢稍滞后。
+        const tailSwing = Math.sin(now / 205 - 0.55);
+        for (let i = 0; i <= 13; i++) {
+          const p = i / 13;
+          const tailX = 0.34 + tailSwing * p * p * 0.95 + Math.sin(now / 170 + p * 2.6) * 0.1 * p;
+          const tailY = 2.92 + p * 2.9;
+          r(tailX, tailY, i === 13 ? 0.38 : 0.34, 0.34, i >= 12 ? '#d5a0a7' : '#4d4845');
+        }
+      }
+      ctx.drawImage(
+        visual.image,
+        -visual.size / 2,
+        visual.top,
+        visual.size,
+        visual.size
+      );
+    } else if (cat.carryKind === 'fish') {
+      const fishLine = '#8d5a2b';
+      const fishBody = '#e8b96d';
+      const fishLight = '#ffe0a0';
+      const fishFin = '#d49343';
+      // 小鱼干垂在嘴边，暖金色身体和分叉尾鳍保持清楚的轮廓
+      ctx.fillStyle = fishLine;
+      ctx.beginPath();
+      ctx.moveTo(-0.64, 0.16);
+      ctx.quadraticCurveTo(-0.94, 1.22, -0.78, 2.72);
+      ctx.lineTo(-0.46, 3.92);
+      ctx.lineTo(-1.34, 3.9);
+      ctx.lineTo(-0.92, 4.55);
+      ctx.lineTo(0, 4.2);
+      ctx.lineTo(0.92, 4.55);
+      ctx.lineTo(1.34, 3.9);
+      ctx.lineTo(0.46, 3.92);
+      ctx.quadraticCurveTo(0.82, 2.78, 0.68, 1.2);
+      ctx.quadraticCurveTo(0.54, 0.3, 0, 0.12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = fishFin;
+      ctx.beginPath();
+      ctx.moveTo(-0.36, 3.82);
+      ctx.lineTo(-1.02, 3.94);
+      ctx.lineTo(-0.76, 4.29);
+      ctx.lineTo(0, 4.08);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0.36, 3.82);
+      ctx.lineTo(1.02, 3.94);
+      ctx.lineTo(0.76, 4.29);
+      ctx.lineTo(0, 4.08);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = fishBody;
+      ctx.beginPath();
+      ctx.moveTo(-0.5, 0.48);
+      ctx.quadraticCurveTo(-0.68, 1.34, -0.56, 2.66);
+      ctx.lineTo(-0.32, 3.72);
+      ctx.lineTo(0.32, 3.72);
+      ctx.quadraticCurveTo(0.58, 2.72, 0.55, 1.32);
+      ctx.quadraticCurveTo(0.44, 0.52, 0, 0.36);
+      ctx.closePath();
+      ctx.fill();
+
+      r(-0.46, 1.02, 0.26, 1.82, fishLight);
+      r(-0.56, 3.42, 0.22, 0.24, fishFin);
+      r(0.34, 3.42, 0.22, 0.24, fishFin);
+      ctx.fillStyle = fishFin;
+      ctx.beginPath();
+      ctx.moveTo(0.54, 1.72);
+      ctx.lineTo(1.18, 1.96);
+      ctx.lineTo(0.58, 2.28);
+      ctx.closePath();
+      ctx.fill();
+      r(-0.35, 1.18, 0.7, 0.15, fishLine);
+      r(-0.25, 0.74, 0.46, 0.46, C.white);
+      r(-0.08, 0.9, 0.2, 0.2, C.eye);
+    } else if (cat.carryKind === 'mouse') {
+      const mouseLine = '#4b4540';
+      const mouseBody = '#a8a29c';
+      const mouseLight = '#c9c3bd';
+      const mousePink = '#d19aa0';
+      // 长尾巴从身体末端垂直垂下，并围绕根部做钟摆式摆动
+      for (let i = 0; i < 12; i++) {
+        const p = i / 11;
+        const tailX = 0.3 + Math.sin(now / 205 - 0.55) * p * p * 0.92;
+        const tailY = 3.1 + p * 3.15;
+        r(tailX, tailY, 0.46, 0.32, i >= 10 ? mousePink : mouseLine);
+      }
+      r(-0.82, 0.08, 1.64, 2.4, mouseLine);
+      r(-0.58, 0.32, 1.16, 1.94, mouseBody);
+      r(-0.36, 0.72, 0.68, 1.34, mouseLight);
+      r(-1.02, 2.02, 2.04, 1.74, mouseLine);
+      r(-0.78, 2.26, 1.56, 1.28, mouseBody);
+      r(-1.25, 2.42, 0.76, 0.88, mouseLine);
+      r(-1.05, 2.64, 0.4, 0.48, mousePink);
+      r(0.49, 2.42, 0.76, 0.88, mouseLine);
+      r(0.65, 2.64, 0.4, 0.48, mousePink);
+      r(-0.52, 2.98, 0.34, 0.34, C.eye);
+      r(0.18, 2.98, 0.34, 0.34, C.eye);
+      r(-0.16, 3.46, 0.34, 0.24, mousePink);
+      r(-0.72, 3.34, 0.3, 0.08, mouseLine);
+      r(-0.42, 3.56, 0.3, 0.08, mouseLine);
+      r(0.12, 3.56, 0.3, 0.08, mouseLine);
+      r(-0.72, 1.88, 0.34, 0.54, mouseLine);
+      r(0.38, 1.88, 0.34, 0.54, mouseLine);
+    } else if (cat.carryKind === 'sock') {
+      const sockLine = '#4f5e59';
+      const sockBody = '#9dafA6';
+      const sockCuff = '#72887f';
+      const sockShade = '#879a91';
+      // 袜口被叼住，袜身下垂，袜尖朝外折出
+      ctx.fillStyle = sockLine;
+      ctx.beginPath();
+      ctx.moveTo(-1.16, 0);
+      ctx.lineTo(1.16, 0);
+      ctx.lineTo(1.06, 0.74);
+      ctx.lineTo(0.8, 0.74);
+      ctx.lineTo(0.8, 3.62);
+      ctx.quadraticCurveTo(1.32, 3.5, 1.88, 3.62);
+      ctx.quadraticCurveTo(2.66, 3.68, 2.7, 4.25);
+      ctx.lineTo(2.52, 4.76);
+      ctx.lineTo(1.62, 4.86);
+      ctx.lineTo(0.12, 4.72);
+      ctx.lineTo(-0.62, 4.25);
+      ctx.lineTo(-0.76, 3.55);
+      ctx.lineTo(-0.7, 0.74);
+      ctx.lineTo(-1.06, 0.74);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = sockBody;
+      ctx.beginPath();
+      ctx.moveTo(-0.92, 0.22);
+      ctx.lineTo(0.92, 0.22);
+      ctx.lineTo(0.86, 0.52);
+      ctx.lineTo(0.58, 0.52);
+      ctx.lineTo(0.58, 3.55);
+      ctx.quadraticCurveTo(1.22, 3.36, 1.9, 3.52);
+      ctx.quadraticCurveTo(2.43, 3.56, 2.44, 4.2);
+      ctx.lineTo(2.3, 4.54);
+      ctx.lineTo(1.55, 4.6);
+      ctx.lineTo(0.2, 4.48);
+      ctx.lineTo(-0.4, 4.08);
+      ctx.lineTo(-0.5, 3.5);
+      ctx.lineTo(-0.45, 0.52);
+      ctx.lineTo(-0.86, 0.52);
+      ctx.closePath();
+      ctx.fill();
+
+      r(-0.9, 0.22, 1.8, 0.48, sockCuff);
+      r(-0.9, 0.7, 1.8, 0.12, sockLine);
+      r(-0.44, 3.88, 0.76, 0.54, sockShade);
+      r(1.82, 4.1, 0.5, 0.36, sockShade);
+    } else {
+      const paperLine = '#bdb3a3';
+      r(-0.7, 0.05, 1.4, 3.1, paperLine);
+      r(-0.46, 0.3, 0.92, 2.6, C.white);
+      r(-0.2, 0.64, 0.5, 0.45, '#e8e2d8');
+      r(-0.3, 1.28, 0.38, 0.32, '#d9d2c5');
+      r(0.08, 1.72, 0.32, 0.28, '#e8e2d8');
+    }
+    ctx.restore();
   }
 
   ctx.restore();
@@ -3398,6 +3737,7 @@ function update(now) {
   if (cat.blinkT <= 0) { cat.blink = !cat.blink; cat.blinkT = cat.blink ? 150 : 2200 + Math.random() * 2500; }
 
   if (cat.pose === 'stretch' && now > cat.stretchEnd) setPose('sit');
+  if (cat.pose === 'puff' && now > cat.puffUntil) setPose('sit', 240);
   if (cat.pose === 'peek' && now > cat.peekUntil) {
     setPose('sit');
     if (catStateIntent && catStateIntent.state === 'observing') {
@@ -3424,13 +3764,36 @@ function update(now) {
   }
   if (cat.pose === 'walk' && cat.target !== null) {
     const dx = cat.target - cat.x;
-    if (Math.abs(dx) < 6) { setPose('sit'); cat.target = null; }
+    if (Math.abs(dx) < 6) {
+      if (cat.zoomiesUntil > now && cat.zoomiesDashes > 0) {
+        // 跑酷中：到边急转，甩几条速度线，继续冲
+        cat.zoomiesDashes--;
+        cat.dir = -cat.dir;
+        cat.happy = Math.max(cat.happy, 300);
+        spawnParticle(cat.x - cat.dir * 34, cat.y - 26, '—');
+        spawnParticle(cat.x - cat.dir * 46, cat.y - 44, '～');
+        walkTo(clampX(cat.x + cat.dir * (170 + Math.random() * 170)));
+      } else {
+        if (cat.zoomiesUntil > 0) cat.walkSpeed = 0.045;
+        setPose('sit'); cat.target = null;
+      }
+    }
     else {
       cat.dir = dx > 0 ? 1 : -1;
       cat.x += Math.sign(dx) * Math.min(Math.abs(dx), (cat.walkSpeed || 0.045) * dt);
     }
   }
   finishStateMotion(now);
+
+  if (cat.rubUntil > now && now > cat.nextRubHeart) {
+    cat.nextRubHeart = now + 380;
+    spawnParticle(cat.x + cat.rubSide * 4, cat.y - 118 * sizeScale, Math.random() < 0.72 ? '♥' : '✨');
+  }
+  if (cat.kneadAt && now >= cat.kneadAt) {
+    cat.kneadAt = 0;
+    cat.kneadUntil = now + 2400;
+    if (curMode !== 'quiet' && curMode !== 'away') say('（呼噜…踩踩…）', 2000);
+  }
 
   updateFeed(now);
   maybeStartIdleGroom(now);
@@ -3457,10 +3820,8 @@ function update(now) {
     if (cat.walkTimer <= 0) {
       cat.walkTimer = (10000 + Math.random() * 12000) * freqMult;
       // 稀有彩蛋：突然发疯跑酷，冲向屏幕另一端
-      if (stats.mood >= 50 && Math.random() < 0.04) {
-        say('（突然发疯跑酷！）', 1600);
-        cat.happy = 1500;
-        walkTo(cat.x < W / 2 ? W - 100 : 100);
+      if (stats.mood >= 50 && Math.random() < 0.05) {
+        startZoomies(now);
       } else {
         const followCursor = bondLevel() >= 3 && Math.random() < 0.38;
         walkTo(followCursor ? lastMouse.x + (Math.random() * 80 - 40) : cat.x + (Math.random() * 300 - 150));
