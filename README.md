@@ -13,7 +13,8 @@ fishcat/
 ├─ qa/            桌面应用交互测试、落地页审计与视觉证据
 ├─ archive/       历史版本、重复构建和开发补丁
 ├─ .github/       GitHub Pages 自动部署
-└─ README.md
+├─ README.md      项目入口与开发说明
+└─ RELEASE.md     当前发布状态、哈希与发版清单
 ```
 
 ## 主要入口
@@ -24,6 +25,7 @@ fishcat/
 | 桌面应用使用与构建说明 | [`desktop/README.md`](desktop/README.md) |
 | 网页体验页 | [`website/index.html`](website/index.html) |
 | 中文运营看板 | [`website/dashboard/index.html`](website/dashboard/index.html) |
+| FishCat 发布记录 | [RELEASE.md](RELEASE.md) |
 | Windows 便携版 | [`website/FishCat-portable.exe`](website/FishCat-portable.exe) |
 | 落地页与小红书营销方案 | [marketing/落地页改造与小红书营销.md](marketing/落地页改造与小红书营销.md) |
 | P0 埋点、漏斗与回传说明 | [marketing/analytics.md](marketing/analytics.md) |
@@ -33,10 +35,10 @@ fishcat/
 ## 桌面应用
 
 - **技术栈**：Tauri 2 + Rust + 原生 HTML/CSS/JavaScript
-- **当前版本**：v0.2.4
-- **核心体验**：透明全屏桌宠、键鼠感知、摸摸/投喂/逗猫棒/跳舞/睡觉互动、状态与亲密度、六套皮肤、三档尺寸、托盘、开机自启和本地存档
+- **发布状态**：当前版本、下载文件、文件大小与 SHA-256 见 [RELEASE.md](RELEASE.md)
+- **核心体验**：透明全屏桌宠、键鼠感知、摸摸/投喂/逗猫棒/跳舞/睡觉互动、自主行为状态机、状态与亲密度、六套皮肤、三档尺寸、托盘、开机自启和本地存档
 - **发布文件**：`website/FishCat-portable.exe`
-- **文件 SHA-256**：`7401B4974DED1D0AC8C5A76C655DD889C2A23EEF95AF5C8ABC51BD2728358A3A`
+- **正在开发**：表现动作、叼物与献宝交互尚未进入发布包，具体状态见 [RELEASE.md](RELEASE.md)
 
 ### 本地开发
 
