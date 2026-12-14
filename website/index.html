@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>一只住在桌面上的小猫｜摸鱼喵 FishCat</title>
-<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 7.0 MB 便携版。">
+<title>摸鱼喵 FishCat｜让一只小猫，住在你的桌面上</title>
+<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着；敲键盘、摸鱼时，它会探头、打盹，偶尔叼着小礼物来找你。">
 <meta name="theme-color" content="#1b2a4a">
 <meta name="fishcat-build" content="2026-12-14-v0.2.7">
 <meta name="fishcat-app-version" content="0.2.7">
@@ -17,8 +17,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="摸鱼喵 FishCat">
-<meta property="og:title" content="一只住在桌面上的小猫｜摸鱼喵 FishCat">
-<meta property="og:description" content="一只住在桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。">
+<meta property="og:title" content="摸鱼喵 FishCat｜让一只小猫，住在你的桌面上">
+<meta property="og:description" content="工作时安静陪着；敲键盘、摸鱼时，它会探头、打盹，偶尔叼着小礼物来找你。">
 <meta property="og:url" content="https://yanmingzhang2000.github.io/fishcat/">
 <meta property="og:image" content="https://yanmingzhang2000.github.io/fishcat/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -26,8 +26,8 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:alt" content="摸鱼喵 FishCat：一只住在桌面上的小猫">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="一只住在桌面上的小猫｜摸鱼喵 FishCat">
-<meta name="twitter:description" content="一只住在 Windows 桌面上的像素小猫。先在浏览器试玩，再下载便携版。">
+<meta name="twitter:title" content="摸鱼喵 FishCat｜让一只小猫，住在你的桌面上">
+<meta name="twitter:description" content="工作时安静陪着；敲键盘、摸鱼时，它会探头、打盹，偶尔叼着小礼物来找你。">
 <meta name="twitter:image" content="https://yanmingzhang2000.github.io/fishcat/og-image.png">
 <meta name="twitter:image:alt" content="摸鱼喵 FishCat：一只住在桌面上的小猫">
 <style>
@@ -467,6 +467,7 @@ body.is-playing #playUi { display:flex; }
   #hero .hero-lede { margin-top: 8px; font-size: 14px; line-height: 1.55; }
   .hero-actions { margin-top: 12px; }
   .hero-btn { min-height: 44px; padding: 0 16px; }
+  body #siteFooter { display: none; }
   #hud, #hud[open] { justify-self: stretch; width: auto; max-width: none; }
   #hud[open] { max-height: min(70dvh, calc(100dvh - 100px)); }
 }
@@ -563,6 +564,277 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
   #downloadInfo { width: 100%; max-width: 100%; border-radius: 18px 18px 0 0; margin: auto 0 0; }
   .info-shell { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 }
+
+/* ===== Landing polish: copy, CTA hierarchy, delayed HUD, touch targets ===== */
+.nav-cta {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+#downloadBtn {
+  min-width: 218px;
+  padding-inline: 26px;
+}
+#playBtn { min-width: 142px; }
+.trust-line { max-width: 760px; }
+.trust-line button {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+}
+#topNav button,
+#topNav a,
+#hero button,
+#hero a,
+#playUi button,
+#playUi a,
+#hud summary,
+#hud button,
+#hud a {
+  touch-action: manipulation;
+}
+
+/* Keep the first screen focused; reveal the companion panel after real play. */
+.landing-shell {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "nav" "hero";
+}
+#hud {
+  grid-area: unset;
+  position: absolute;
+  top: 70px;
+  right: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px) scale(.985);
+  transform-origin: top right;
+  transition: opacity .22s ease, transform .22s ease, visibility .22s ease;
+}
+body.has-interacted #hud {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+body.is-dialog-open #hud { pointer-events: none; }
+
+@media (max-width: 640px) {
+  #topNav { gap: 4px; }
+  #topNav .nav-brand { flex: 0 1 auto; min-width: 0; font-size: 11px; gap: 5px; white-space: nowrap; }
+  #topNav nav { min-width: 0; gap: 0; }
+  #topNav .nav-link,
+  #topNav .nav-cta {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 9px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  #topNav .nav-link.nav-secondary,
+  #topNav .nav-link.nav-github { display: none; }
+  #topNav .nav-cta { padding-inline: 12px; }
+  #hero { top: 8px; }
+  #hero h1 { max-width: 370px; }
+  .hero-actions { grid-template-columns: 1.2fr .8fr; }
+  .hero-btn { min-height: 52px; font-size: 12px; }
+  #downloadBtn { min-width: 0; padding-inline: 12px; }
+  #playBtn { min-width: 0; padding-inline: 10px; }
+  .trust-line { justify-content: center; }
+  .trust-line button { min-height: 44px; padding: 0 5px; }
+  #hud {
+    top: 58px;
+    right: 0;
+    max-width: calc(100vw - 20px);
+  }
+  #hud[open] { top: 58px; }
+  body.is-playing #hud,
+  body.is-playing #hud[open] { top: 72px; }
+  #hud > summary { min-height: 44px; }
+  #relationBook summary,
+  #hudHelp summary { min-height: 44px; }
+  #backBtn { min-height: 44px; }
+  #playUi {
+    left: 10px;
+    max-width: calc(100vw - 96px);
+    transform: none;
+  }
+  #playUi button,
+  #playUi a { min-height: 44px; padding-inline: 11px; font-size: 11px; }
+}
+
+@media (max-width: 370px) {
+  #topNav .nav-brand span:last-child { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #topNav #navDemo { display: none; }
+  #topNav .nav-cta { padding-inline: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud { transition: none !important; }
+}
+
+
+/* ===== Complete landing page ===== */
+html { scroll-behavior:smooth; overflow-y:auto; }
+html, body { width:100%; height:auto; min-height:100%; overflow-x:hidden; }
+body { overflow-x:hidden; overflow-y:visible; background:#111a33; }
+html.is-scroll-locked, html.is-scroll-locked body,
+body.is-playing, body.is-intro-playing { overflow:hidden; }
+.landing-shell {
+  position:relative; inset:auto; width:100%; height:100svh; min-height:min(640px,100svh);
+  overflow:clip; isolation:isolate;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+#scene { position:absolute; inset:0; width:100%; height:100%; }
+#pageMain { position:relative; z-index:4; overflow:clip; color:#f7f2e8; background:#111a33; }
+.page-section { position:relative; padding:clamp(76px,8vw,118px) clamp(20px,5vw,64px); scroll-margin-top:24px; }
+.section-shell { width:min(1120px,100%); margin:0 auto; }
+.section-kicker { display:inline-flex; align-items:center; gap:8px; color:#f0bd61; font-size:11px; font-weight:800; letter-spacing:1.5px; }
+.section-kicker::before { content:''; width:7px; height:7px; display:block; border:1px solid currentColor; transform:rotate(45deg); }
+.section-title { max-width:760px; margin-top:16px; color:#fff8e8; font-size:clamp(29px,4vw,50px); line-height:1.15; letter-spacing:-1.4px; text-wrap:balance; }
+.section-lede { max-width:690px; margin-top:16px; color:#adbadb; font-size:14px; line-height:1.82; text-wrap:pretty; user-select:text; }
+.section-head { display:flex; align-items:end; justify-content:space-between; gap:28px; }
+.section-note { max-width:270px; color:#7f8db1; font-size:11px; line-height:1.7; text-align:right; user-select:text; }
+.hero-scroll { position:absolute; right:clamp(20px,3vw,38px); bottom:22px; z-index:12; display:inline-flex; align-items:center; gap:7px; padding:8px 12px; color:#9eacd1; background:rgba(14,22,43,.62); border:1px solid rgba(125,143,191,.22); border-radius:999px; font-size:10px; letter-spacing:.5px; text-decoration:none; pointer-events:auto; backdrop-filter:blur(10px); }
+.hero-scroll span { color:#f0bd61; font-size:14px; animation:scrollNudge 1.8s ease-in-out infinite; }
+@keyframes scrollNudge { 0%,100%{transform:translateY(-1px)} 50%{transform:translateY(3px)} }
+
+#features { background:linear-gradient(180deg,#111a33 0%,#10182f 100%); border-top:1px solid rgba(146,163,207,.1); }
+.feature-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:14px; margin-top:40px; }
+.feature-card { position:relative; grid-column:span 4; min-height:236px; display:flex; flex-direction:column; padding:24px; overflow:hidden; border:1px solid rgba(142,160,205,.2); border-radius:18px; background:linear-gradient(145deg,rgba(31,43,76,.82),rgba(15,24,47,.92)); box-shadow:0 18px 46px rgba(2,7,20,.16); }
+.feature-card:nth-child(1), .feature-card:nth-child(4) { grid-column:span 5; }
+.feature-card:nth-child(2), .feature-card:nth-child(3) { grid-column:span 7; }
+.feature-card::after { content:attr(data-index); position:absolute; right:18px; top:15px; color:rgba(187,201,233,.16); font-size:42px; font-weight:900; line-height:1; letter-spacing:-2px; }
+.feature-card::before { content:''; position:absolute; width:150px; height:150px; right:-70px; bottom:-90px; border-radius:50%; background:rgba(241,188,94,.08); filter:blur(8px); }
+.feature-icon { width:42px; height:42px; display:grid; place-items:center; color:#f0bd61; border:1px solid rgba(240,189,97,.28); border-radius:12px; background:rgba(240,189,97,.07); }
+.feature-icon svg { width:23px; height:23px; display:block; }
+.feature-card h3 { margin-top:20px; color:#fff4dc; font-size:19px; letter-spacing:-.25px; }
+.feature-card p { max-width:540px; margin-top:9px; color:#a7b4d5; font-size:13px; line-height:1.75; user-select:text; }
+.feature-tag { align-self:flex-start; margin-top:auto; padding:6px 9px; color:#d7c28d; border:1px solid rgba(215,194,141,.2); border-radius:6px; background:rgba(255,255,255,.025); font-size:9px; letter-spacing:.45px; }
+.feature-card.chance .feature-tag { color:#deb0ae; border-color:rgba(222,176,174,.22); }
+
+#demo { background:radial-gradient(ellipse at 78% 34%,rgba(92,130,210,.15),transparent 35%),linear-gradient(180deg,#0d152b,#101a34); border-top:1px solid rgba(148,169,220,.1); border-bottom:1px solid rgba(148,169,220,.1); }
+.demo-grid { display:grid; grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr); gap:clamp(34px,6vw,74px); align-items:center; margin-top:38px; }
+.demo-copy .section-title { font-size:clamp(28px,3.2vw,42px); }
+.demo-points { display:grid; gap:10px; margin-top:24px; }
+.demo-point { display:grid; grid-template-columns:24px minmax(0,1fr); align-items:start; gap:9px; color:#c3cde2; font-size:12px; line-height:1.55; }
+.demo-point i { width:24px; height:24px; display:grid; place-items:center; border:1px solid rgba(240,189,97,.24); border-radius:7px; color:#f0bd61; background:rgba(240,189,97,.06); font-style:normal; font-size:10px; }
+.demo-tip { margin-top:18px; color:#7f8cab; font-size:10px; line-height:1.65; }
+.demo-frame { position:relative; aspect-ratio:4/3; overflow:hidden; border:1px solid rgba(159,177,220,.32); border-radius:20px; background:#090f20; box-shadow:0 30px 80px rgba(0,4,16,.46),0 1px 0 rgba(255,255,255,.08) inset; }
+.demo-frame::before { content:''; position:absolute; inset:0; z-index:2; pointer-events:none; box-shadow:0 0 0 1px rgba(255,255,255,.035) inset; border-radius:inherit; }
+#demoVideo { width:100%; height:100%; display:block; object-fit:cover; background:#090f20; }
+.demo-badge { position:absolute; top:14px; left:14px; z-index:4; padding:6px 9px; color:#e8eefc; border:1px solid rgba(166,183,224,.28); border-radius:6px; background:rgba(10,17,35,.74); font-size:9px; letter-spacing:.7px; backdrop-filter:blur(10px); pointer-events:none; }
+.demo-play { position:absolute; left:50%; top:50%; z-index:5; width:92px; min-height:92px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:0; transform:translate(-50%,-50%); color:#3f290d; background:linear-gradient(145deg,#ffd77a,#f0b557); border:1px solid #ffe39f; border-radius:50%; box-shadow:0 14px 38px rgba(3,8,22,.42),0 0 0 8px rgba(255,214,110,.08); font:inherit; font-weight:800; cursor:pointer; transition:opacity .2s ease,transform .2s ease,box-shadow .2s ease; }
+.demo-play:hover { transform:translate(-50%,-50%) scale(1.05); box-shadow:0 17px 42px rgba(3,8,22,.48),0 0 0 10px rgba(255,214,110,.1); }
+.demo-play .play-mark { width:0; height:0; margin-left:4px; border-top:9px solid transparent; border-bottom:9px solid transparent; border-left:14px solid currentColor; }
+.demo-play small { font-size:9px; font-weight:800; letter-spacing:.5px; }
+.demo-frame.is-playing .demo-play { opacity:0; pointer-events:none; transform:translate(-50%,-50%) scale(.92); }
+.demo-caption { display:flex; justify-content:space-between; gap:16px; margin-top:11px; color:#7180a2; font-size:9px; line-height:1.5; }
+
+#how { background:#10182f; }
+.steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; margin-top:38px; border:1px solid rgba(145,163,207,.17); border-radius:18px; overflow:hidden; background:rgba(145,163,207,.15); }
+.step { position:relative; min-height:224px; padding:28px; background:#121c36; }
+.step-num { color:#f0bd61; font-size:11px; font-weight:800; letter-spacing:1.4px; }
+.step h3 { margin-top:38px; color:#fff3d9; font-size:20px; }
+.step p { margin-top:10px; color:#9caacb; font-size:12px; line-height:1.75; user-select:text; }
+.step small { display:block; margin-top:18px; color:#6f7e9f; font-size:10px; line-height:1.55; }
+.step-link { margin-top:14px; padding:0; color:#f0bd61; background:none; border:0; font:inherit; font-size:10px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+
+#faq { background:linear-gradient(180deg,#0e172d,#111a33); border-top:1px solid rgba(145,163,207,.1); }
+.faq-layout { display:grid; grid-template-columns:minmax(240px,.68fr) minmax(0,1.32fr); gap:clamp(34px,7vw,92px); }
+.faq-layout .section-title { font-size:clamp(28px,3.4vw,44px); }
+.public-faq-list { border-top:1px solid rgba(148,166,211,.2); }
+.public-faq-item { border-bottom:1px solid rgba(148,166,211,.17); }
+.public-faq-item summary { display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:68px; color:#e7ecf8; font-size:14px; font-weight:700; list-style:none; cursor:pointer; user-select:none; }
+.public-faq-item summary::-webkit-details-marker { display:none; }
+.public-faq-item summary::after { content:'+'; flex:0 0 auto; color:#f0bd61; font-size:19px; font-weight:400; }
+.public-faq-item[open] summary::after { content:'−'; }
+.public-faq-body { padding:0 30px 20px 0; color:#96a5c7; font-size:12px; line-height:1.8; user-select:text; }
+.faq-more { margin-top:20px; min-height:42px; padding:0 15px; color:#e8edf9; background:rgba(255,255,255,.04); border:1px solid rgba(154,171,215,.23); border-radius:10px; font:inherit; font-size:11px; cursor:pointer; }
+.faq-more:hover { border-color:rgba(240,189,97,.42); color:#ffe3a8; }
+
+#finalCta { padding-top:clamp(54px,6vw,78px); padding-bottom:clamp(70px,8vw,100px); background:#111a33; }
+.final-card { position:relative; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr); align-items:center; min-height:420px; overflow:hidden; border:1px solid rgba(240,189,97,.23); border-radius:24px; background:radial-gradient(ellipse at 18% 20%,rgba(255,182,71,.16),transparent 38%),linear-gradient(130deg,#1b2849,#10182f 68%); box-shadow:0 30px 90px rgba(1,5,18,.3); }
+.final-copy { position:relative; z-index:2; padding:clamp(32px,5vw,58px); }
+.final-copy h2 { max-width:620px; color:#fff6df; font-size:clamp(32px,4.3vw,55px); line-height:1.1; letter-spacing:-1.7px; text-wrap:balance; }
+.final-copy p { max-width:560px; margin-top:15px; color:#aebad8; font-size:13px; line-height:1.75; user-select:text; }
+.final-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:24px; }
+.final-actions .hero-btn { text-decoration:none; }
+.final-actions .demo-quiet { color:#e7edf9; background:rgba(255,255,255,.055); border-color:rgba(143,165,216,.3); }
+.final-meta { display:flex; flex-wrap:wrap; gap:7px 12px; margin-top:18px; color:#8492b2; font-size:10px; }
+.final-meta button { padding:0; color:#e9bd67; background:none; border:0; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.final-visual { position:relative; align-self:stretch; min-height:360px; overflow:hidden; }
+.final-visual::before { content:''; position:absolute; inset:12% -18% 7% 0; background:radial-gradient(circle,rgba(255,197,91,.2),transparent 58%); }
+.final-visual img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.88; mix-blend-mode:screen; mask-image:linear-gradient(90deg,transparent 0%,#000 26%,#000 100%); }
+.final-visual span { position:absolute; right:20px; bottom:18px; z-index:2; padding:7px 10px; color:#f8e7bb; border:1px solid rgba(240,189,97,.3); border-radius:7px; background:rgba(8,13,27,.68); font-size:9px; letter-spacing:.6px; backdrop-filter:blur(8px); }
+
+body #siteFooter { position:relative; left:auto; right:auto; bottom:auto; z-index:5; display:block; padding:0; color:#7f8cab; background:#090f20; border-top:1px solid rgba(140,159,205,.13); }
+.footer-inner { width:min(1120px,100%); margin:0 auto; padding:36px clamp(20px,5vw,64px) 28px; display:grid; grid-template-columns:minmax(230px,1fr) auto; gap:30px; align-items:start; }
+.footer-brand .foot-brand { color:#edf1fb; font-size:14px; }
+.footer-brand p { max-width:340px; margin-top:9px; color:#7583a5; font-size:10px; line-height:1.7; user-select:text; }
+.footer-links { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:4px 18px; }
+.footer-bottom { grid-column:1/-1; display:flex; justify-content:space-between; gap:18px; padding-top:20px; border-top:1px solid rgba(140,159,205,.1); color:#5f6c8c; font-size:9px; line-height:1.6; }
+body #siteFooter a, body #siteFooter button { color:#8795b6; }
+body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
+.nav-label-mobile { display:none; }
+
+@media (max-width:960px) {
+  .feature-card, .feature-card:nth-child(n) { grid-column:span 6; }
+  .demo-grid { grid-template-columns:1fr; }
+  .demo-copy { max-width:720px; }
+  .demo-frame { width:min(100%,760px); }
+  .faq-layout { grid-template-columns:1fr; }
+  .faq-layout > div:first-child { max-width:680px; }
+  .final-card { grid-template-columns:1fr; }
+  .final-visual { min-height:260px; margin-top:-80px; opacity:.56; }
+  .final-visual img { mask-image:linear-gradient(180deg,transparent 0%,#000 38%,#000 100%); }
+}
+@media (max-width:640px) {
+  .landing-shell { min-height:min(720px,100svh); padding-top:max(10px,env(safe-area-inset-top)); padding-bottom:max(24px,env(safe-area-inset-bottom)); }
+  .hero-scroll { display:none; }
+  .page-section { padding:64px 18px; }
+  .section-head { display:block; }
+  .section-note { margin-top:14px; text-align:left; }
+  .section-title { margin-top:13px; letter-spacing:-.9px; }
+  .section-lede { font-size:13px; line-height:1.75; }
+  .feature-grid { grid-template-columns:1fr; gap:10px; margin-top:28px; }
+  .feature-card, .feature-card:nth-child(n) { grid-column:auto; min-height:210px; padding:20px; }
+  .feature-card h3 { margin-top:16px; }
+  .demo-grid { margin-top:28px; gap:30px; }
+  .demo-frame { border-radius:15px; }
+  .demo-play { width:76px; min-height:76px; }
+  .demo-caption { display:block; }
+  .demo-caption span+span { display:block; margin-top:4px; }
+  .steps { grid-template-columns:1fr; margin-top:28px; }
+  .step { min-height:0; padding:22px; }
+  .step h3 { margin-top:22px; }
+  .faq-layout { gap:26px; }
+  .public-faq-item summary { min-height:62px; font-size:13px; }
+  .final-card { min-height:0; border-radius:19px; }
+  .final-copy { padding:30px 22px 34px; }
+  .final-actions { display:grid; grid-template-columns:1fr; }
+  .final-actions .hero-btn { width:100%; }
+  .final-visual { display:none; }
+  .footer-inner { grid-template-columns:1fr; padding:30px 18px 24px; }
+  .footer-links { justify-content:flex-start; }
+  .footer-bottom { display:block; }
+  .footer-bottom span+span { display:block; margin-top:6px; }
+  #topNav .nav-features { display:none; }
+  .nav-label-desktop { display:none; }
+  .nav-label-mobile { display:inline; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  .hero-scroll span { animation:none; }
+  .feature-card, .demo-play { transition:none; }
+}
+
 </style>
 </head>
 <body>
@@ -570,26 +842,27 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 <header id="topNav">
   <a class="nav-brand" href="#hero"><span class="paw" aria-hidden="true">🐾</span><span>摸鱼喵 FishCat</span></a>
   <nav aria-label="页面导航">
-    <button class="nav-link" id="navDemo" type="button">动作演示</button>
-    <button class="nav-link" id="navSkins" type="button">皮肤</button>
-    <button class="nav-link" id="navFaq" type="button">FAQ</button>
+    <a class="nav-link nav-features" href="#features">功能</a>
+    <a class="nav-link" id="navDemo" href="#demo"><span class="nav-label-desktop">动作演示</span><span class="nav-label-mobile">演示</span></a>
+    <button class="nav-link nav-secondary" id="navSkins" type="button">皮肤</button>
+    <a class="nav-link" id="navFaq" href="#faq"><span class="nav-label-desktop">常见问题</span><span class="nav-label-mobile">FAQ</span></a>
     <a class="nav-link nav-github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a class="nav-cta js-download" data-download data-track-position="nav" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">下载</a>
+    <a class="nav-cta js-download" data-download data-track-position="nav" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">免费下载</a>
   </nav>
 </header>
 <div id="hero">
-  <div class="hero-brand"><span class="paw" aria-hidden="true">🐾</span><span>Windows 桌面宠物</span></div>
-  <h1><span class="hero-line">一只住在桌面上的小猫，</span><span class="hero-line">摸鱼喵 FishCat</span></h1>
-  <p class="hero-lede">一只住在桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。</p>
+  <div class="hero-brand"><span class="paw" aria-hidden="true">🐾</span><span>Windows 桌面宠物 · 开源</span></div>
+  <h1><span class="hero-line">让一只小猫，</span><span class="hero-line">住在你的桌面上</span></h1>
+  <p class="hero-lede">工作时安静陪着；敲键盘、摸鱼时，它会探头、打盹，偶尔叼着小礼物来找你。</p>
   <div class="hero-actions">
-    <button class="hero-btn primary" id="playBtn" type="button">先玩 30 秒 <span aria-hidden="true">→</span></button>
-    <a class="hero-btn secondary js-download" id="downloadBtn" data-download data-track-position="hero" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">
-      <span class="dl-desktop">下载 Windows 版 · 7.0 MB</span><span class="dl-mobile">复制电脑下载链接</span>
+    <a class="hero-btn primary js-download" id="downloadBtn" data-download data-track-position="hero" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">
+      <span class="dl-desktop">免费下载 Windows 版</span><span class="dl-mobile">免费下载电脑版</span>
     </a>
+    <button class="hero-btn secondary" id="playBtn" type="button">先玩 30 秒 <span aria-hidden="true">→</span></button>
   </div>
   <div class="trust-line" aria-label="版本与下载信息">
-    <span>v0.2.7</span><span>Windows 10/11</span><span>便携版 / NSIS 安装版</span><span>开源</span><span>未签名 · SmartScreen 提示正常</span>
-    <button id="safetyBtn" type="button">下载与安全说明</button>
+    <span>v0.2.7</span><span>Windows 10/11</span><span>开源</span>
+    <button id="safetyBtn" type="button">首次运行安全说明</button>
   </div>
 </div>
 <canvas id="scene" role="img" aria-label="一只会和你互动的像素小猫。先点它一下，也可以拖动或右键试试。"></canvas>
@@ -650,7 +923,137 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
     <button id="backBtn" type="button">躲起来</button>
   </div>
 </details>
+
+<a class="hero-scroll" href="#features">继续认识它 <span aria-hidden="true">↓</span></a>
 </div>
+<main id="pageMain">
+  <section class="page-section" id="features" aria-labelledby="featuresTitle">
+    <div class="section-shell">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">它会怎样陪着你</div>
+          <h2 class="section-title" id="featuresTitle">不是又一个通知图标，<br>是一只真的会回应你的小猫。</h2>
+          <p class="section-lede">摸鱼喵住在桌面边缘，不抢窗口，也不会一直刷存在感。你忙你的，它会在合适的时候探头、打盹，或者来讨一口吃的。</p>
+        </div>
+        <p class="section-note">桌面版常驻 Windows 10/11<br>网页试玩不需要安装</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card" data-index="01">
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 9h3M14 9h3"/></svg></span>
+          <h3>安静住进你的桌面</h3>
+          <p>透明小猫待在其他窗口旁边，不会抢焦点。小、标准、大三档尺寸随时切换，找到最不打扰你的陪伴距离。</p>
+          <span class="feature-tag">常驻桌面 · 透明陪伴</span>
+        </article>
+        <article class="feature-card" data-index="02">
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="7" width="20" height="11" rx="2"/><path d="M6 10h2M10 10h2M14 10h2M18 10h.01M7 14h10"/></svg></span>
+          <h3>你一敲键盘，它就来戏</h3>
+          <p>长时间打字时趴在键盘边，忙里偷闲时探头看看；休息时伸懒腰、打盹，偶尔还会跳一小段。</p>
+          <span class="feature-tag">键盘与摸鱼状态 · 实时回应</span>
+        </article>
+        <article class="feature-card" data-index="03">
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 11h14l-1.5 8h-11z"/><path d="M8 11c0-4 1.5-6 4-6s4 2 4 6"/><path d="M9 15h6"/></svg></span>
+          <h3>喂饭、摸摸，慢慢变熟</h3>
+          <p>饱食度和心情会影响它的小动作。常来打招呼、陪它待一会儿，会逐步解锁蹭蹭、跟随、跑来找你等默契动作。</p>
+          <span class="feature-tag">喂食 · 心情 · 默契成长</span>
+        </article>
+        <article class="feature-card chance" data-index="04">
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10h16v10H4zM3 10l2-5h14l2 5"/><path d="M9 20v-5h6v5M12 3v2"/></svg></span>
+          <h3>偶尔叼来一点小惊喜</h3>
+          <p>有时是小鱼干，有时是小老鼠或袜子。它们不是固定任务，也没有奖惩，只会根据最近的相处，以不同概率悄悄出现。</p>
+          <span class="feature-tag">小彩蛋 · 非固定触发</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-section" id="demo" aria-labelledby="demoTitle">
+    <div class="section-shell">
+      <div class="demo-grid">
+        <div class="demo-copy">
+          <div class="section-kicker">真实演示 · 约 12 秒</div>
+          <h2 class="section-title" id="demoTitle">不是静态立绘，<br>它真的会动。</h2>
+          <p class="section-lede">趴键盘、探头、摸头、喂饭、跳舞、睡觉，都是桌面版里真实发生的动作。</p>
+          <div class="demo-points" aria-label="演示内容">
+            <div class="demo-point"><i>01</i><span>工作时趴在键盘边，探头看看你</span></div>
+            <div class="demo-point"><i>02</i><span>摸头会开心，喂饭会凑近，跳舞看心情</span></div>
+            <div class="demo-point"><i>03</i><span>从真实桌面版截取，不是概念动画</span></div>
+          </div>
+          <p class="demo-tip">默认静音播放。点击画面可暂停；演示离开视口时会自动停下。</p>
+        </div>
+        <div class="demo-frame">
+          <video id="demoVideo" muted loop playsinline preload="metadata" poster="./assets/fishcat-demo-poster.jpg" aria-label="摸鱼喵桌面版动作演示，点击播放或暂停">
+            <source src="./assets/fishcat-demo.mp4" type="video/mp4">
+            你的浏览器暂不支持视频播放。
+          </video>
+          <span class="demo-badge">桌面版实拍 · 00:12</span>
+          <button id="demoPlay" class="demo-play" type="button" aria-label="播放摸鱼喵动作演示">
+            <span class="play-mark" aria-hidden="true"></span><small>播放演示</small>
+          </button>
+        </div>
+      </div>
+      <p class="demo-caption"><span>画面来自 v0.2.7 桌面版</span><span>点击画面可暂停 · 离开区域自动暂停</span></p>
+    </div>
+  </section>
+
+  <section class="page-section" id="how" aria-labelledby="howTitle">
+    <div class="section-shell">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">三步开始</div>
+          <h2 class="section-title" id="howTitle">下载之后，只需要习惯多一个它。</h2>
+        </div>
+        <p class="section-note">不用注册账号，不用把工作资料交给它。<br>小猫和成长记录都留在本地。</p>
+      </div>
+      <div class="steps">
+        <article class="step"><span class="step-num">STEP 01</span><h3>下载并打开</h3><p>选择便携版直接运行，或使用安装版走标准安装向导。</p><small>Windows 10 / 11 · 约 3.9–7.0 MB</small><button class="step-link" id="howSafetyBtn" type="button">首次运行安全说明 →</button></article>
+        <article class="step"><span class="step-num">STEP 02</span><h3>把它放到顺手的位置</h3><p>拖动小猫挪窝，切换皮肤和尺寸；想安静时，收起打扰就好。</p><small>换装、尺寸和陪伴状态会自动保存</small></article>
+        <article class="step"><span class="step-num">STEP 03</span><h3>继续做你的事</h3><p>敲键盘、摸摸、投喂，或者只是让它待在旁边。熟悉之后，它会用自己的方式回应你。</p><small>桌面版存档独立于网页试玩</small></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-section" id="faq" aria-labelledby="publicFaqTitle">
+    <div class="section-shell">
+      <div class="faq-layout">
+        <div>
+          <div class="section-kicker">下载前，先放心</div>
+          <h2 class="section-title" id="publicFaqTitle">几个最常见的问题。</h2>
+          <p class="section-lede">没有账号，没有云端宠物。你能看到它的地方，也应该看得清它怎么运行。</p>
+        </div>
+        <div>
+          <div class="public-faq-list">
+            <details class="public-faq-item"><summary>第一次打开被 Windows 拦了怎么办？</summary><div class="public-faq-body">当前版本还没有商业数字签名，SmartScreen 可能提示“Windows 已保护你的电脑”。点「更多信息」→「仍要运行」即可。请只从本站或 GitHub Release 下载，并核对页面公布的 SHA-256。</div></details>
+            <details class="public-faq-item"><summary>它会读取我的键盘输入吗？</summary><div class="public-faq-body">不会读取具体内容。桌面版只把“发生了按键或点击”当作活动信号，用来判断小猫什么时候探头或趴下，不保存键值，也不上传业务数据。</div></details>
+            <details class="public-faq-item"><summary>它会不会一直弹窗打扰？</summary><div class="public-faq-body">默认是安静陪伴，不会弹窗提醒。状态面板里有「安静陪伴 30 分钟」，右键菜单也可以让它躲起来或退出。</div></details>
+            <details class="public-faq-item"><summary>网页试玩和桌面版有什么区别？</summary><div class="public-faq-body">网页版用于 30 秒快速体验互动；桌面版才会常驻 Windows 桌面、记录亲密度成长并解锁更多动作。两边存档互相独立。</div></details>
+          </div>
+          <button class="faq-more" id="faqMore" type="button">查看完整常见问题</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-section" id="finalCta" aria-labelledby="finalTitle">
+    <div class="section-shell">
+      <div class="final-card">
+        <div class="final-copy">
+          <div class="section-kicker">WINDOWS 10 / 11</div>
+          <h2 id="finalTitle">让桌面多一个，<br>等你回来的小家伙。</h2>
+          <p>免费下载摸鱼喵。它会安静陪着，也会在你忙里偷闲的时候，偶尔带着一点小惊喜来找你。</p>
+          <div class="final-actions">
+            <a class="hero-btn primary js-download" data-download data-track-position="final" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">免费下载 Windows 版</a>
+            <a class="hero-btn secondary demo-quiet" href="#demo">再看一遍演示</a>
+          </div>
+          <div class="final-meta"><span>v0.2.7</span><span>开源可查</span><span>本地运行</span><button id="finalSafetyBtn" type="button">未签名版安全说明</button></div>
+        </div>
+        <div class="final-visual" aria-hidden="true">
+          <img src="./assets/fishcat-demo-poster.jpg" alt="" loading="lazy">
+          <span>它会偶尔来看看你</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
 <div id="bar">
   <button class="btn" id="feedBtn" aria-label="投喂" title="投喂">🍚 投喂</button>
   <button class="btn" id="danceBtn" aria-label="跳舞" title="跳舞">🎵 跳舞</button>
@@ -665,12 +1068,22 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 </div>
 <div id="catmenu"><div class="mi" data-act="hide">躲起来</div></div>
 <footer id="siteFooter">
-  <span class="foot-brand">摸鱼喵 FishCat</span>
-  <a href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">GitHub</a>
-  <a href="https://github.com/yanmingzhang2000/fishcat/releases" target="_blank" rel="noopener noreferrer">更新记录</a>
-  <a href="https://github.com/yanmingzhang2000/fishcat/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
-  <button id="footPrivacy" type="button">隐私说明</button>
-  <span class="foot-copy">© 2026 FishCat</span>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <span class="foot-brand">🐾 摸鱼喵 FishCat</span>
+      <p>一只住在 Windows 桌面上的像素小猫。安静陪着，也会偶尔叼着小礼物来找你。</p>
+    </div>
+    <nav class="footer-links" aria-label="页脚导航">
+      <a href="#features">功能</a>
+      <a href="#demo">演示</a>
+      <a href="#faq">常见问题</a>
+      <a href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/yanmingzhang2000/fishcat/releases" target="_blank" rel="noopener noreferrer">更新记录</a>
+      <a href="https://github.com/yanmingzhang2000/fishcat/issues" target="_blank" rel="noopener noreferrer">问题反馈</a>
+      <button id="footPrivacy" type="button">隐私说明</button>
+    </nav>
+    <div class="footer-bottom"><span>© 2026 FishCat · 开源项目</span><span>Windows 10 / 11 · v0.2.7</span></div>
+  </div>
 </footer>
 <div id="onboarding" role="dialog">
   <div class="ob-kicker"><span id="obStep">1 / 3</span><span>第一次见面</span></div>
@@ -753,19 +1166,19 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 const cv = document.getElementById('scene');
 let ctx = cv.getContext('2d');
 let W = 0, H = 0;
-let GROUND_PAD = 118;
-let sizeScale = 0.775;
+let GROUND_PAD = 153;
+let sizeScale = 1.12;
 function updateResponsiveLayout(){
   const shortLandscape = H < 520 && innerWidth > H;
   if (shortLandscape){
-    sizeScale = 0.44;
-    GROUND_PAD = 22;
+    sizeScale = 0.48;
+    GROUND_PAD = 18;
   } else if (innerWidth <= 640){
-    sizeScale = H < 700 ? 0.55 : 0.625;
-    GROUND_PAD = H < 700 ? Math.max(56, Math.round(H * 0.12)) : Math.max(132, Math.round(H * 0.22));
+    sizeScale = H < 700 ? 0.70 : 0.76;
+    GROUND_PAD = H < 700 ? Math.max(104, Math.round(H * 0.19)) : Math.max(156, Math.round(H * 0.205));
   } else {
-    sizeScale = 0.775;
-    GROUND_PAD = 84;
+    sizeScale = Math.max(0.98, Math.min(1.22, innerWidth / 1180));
+    GROUND_PAD = Math.max(108, Math.min(184, Math.round(H * 0.17)));
   }
 }
 function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; updateResponsiveLayout(); }
@@ -1013,6 +1426,10 @@ var toastTimer = 0;
 var trialTimer = 0;
 var trialLeft = 30;
 var trialGroundOffset = 0;
+function markInteracted(){
+  document.body.classList.add('has-interacted');
+}
+window.__markInteracted = markInteracted; // QA hook
 function showToast(message, duration){
   if (!toastEl) return;
   clearTimeout(toastTimer);
@@ -1025,6 +1442,8 @@ function updateTrialCount(){
   if (el) el.textContent = trialLeft > 0 ? '试玩中 · ' + trialLeft + ' 秒' : '30 秒到啦';
 }
 function startTrial(){
+  markInteracted();
+  document.documentElement.classList.add('is-scroll-locked');
   trackP0('trial_start');
   if (!document.body.classList.contains('is-playing') && innerWidth > 640){
     cat.y -= 120; trialGroundOffset = 120;
@@ -1055,6 +1474,7 @@ function startTrial(){
 function stopTrial(){
   clearInterval(trialTimer);
   document.body.classList.remove('is-playing');
+  document.documentElement.classList.remove('is-scroll-locked');
   if (trialGroundOffset){ cat.y += trialGroundOffset; trialGroundOffset = 0; }
   if (toastEl) toastEl.classList.remove('show');
 }
@@ -1203,9 +1623,51 @@ function closeFeatDialog(d){
   syncDialogState();
 }
 document.getElementById('navSkins').addEventListener('click', function(){ openFeatDialog(skinDialog); });
-document.getElementById('navFaq').addEventListener('click', function(){ openFeatDialog(faqDialog); });
-document.getElementById('navDemo').addEventListener('click', replayDemo);
 document.getElementById('footPrivacy').addEventListener('click', function(){ openFeatDialog(infoDialog); });
+document.getElementById('faqMore').addEventListener('click', function(){ openFeatDialog(faqDialog); });
+['howSafetyBtn','finalSafetyBtn'].forEach(function(id){
+  var button = document.getElementById(id);
+  if (button) button.addEventListener('click', function(){ openFeatDialog(infoDialog); });
+});
+
+// ===== 落地页视频演示 =====
+var demoVideo = document.getElementById('demoVideo');
+var demoPlay = document.getElementById('demoPlay');
+var demoFrame = document.querySelector('.demo-frame');
+function syncDemoVideoState(){
+  if (!demoVideo || !demoPlay || !demoFrame) return;
+  var playing = !demoVideo.paused && !demoVideo.ended;
+  demoFrame.classList.toggle('is-playing', playing);
+  demoPlay.setAttribute('aria-label', playing ? '暂停摸鱼喵动作演示' : '播放摸鱼喵动作演示');
+  demoPlay.setAttribute('aria-pressed', playing ? 'true' : 'false');
+}
+function playDemoVideo(){
+  if (!demoVideo) return;
+  var playing = demoVideo.play();
+  if (playing && typeof playing.catch === 'function') {
+    playing.catch(function(){ syncDemoVideoState(); });
+  }
+}
+function toggleDemoVideo(){
+  if (!demoVideo) return;
+  if (demoVideo.paused || demoVideo.ended) playDemoVideo();
+  else demoVideo.pause();
+}
+if (demoVideo && demoPlay && demoFrame){
+  demoPlay.addEventListener('click', function(event){ event.stopPropagation(); toggleDemoVideo(); });
+  demoVideo.addEventListener('click', toggleDemoVideo);
+  demoVideo.addEventListener('play', syncDemoVideoState);
+  demoVideo.addEventListener('pause', syncDemoVideoState);
+  demoVideo.addEventListener('ended', syncDemoVideoState);
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (!entry.isIntersecting && !demoVideo.paused) demoVideo.pause();
+      });
+    }, { threshold: 0.12 }).observe(demoFrame);
+  }
+  syncDemoVideoState();
+}
 [skinDialog, faqDialog].forEach(function(d){
   d.addEventListener('close', syncDialogState);
   d.addEventListener('click', function(event){
@@ -1311,6 +1773,7 @@ function placeFood(now){
   lastPlayfulActivity = now;
 }
 function feed(){
+  markInteracted();
   if (feedPhase || pendingFeed) return;
   if (stats.hunger>92){ say(pick(T.full)); return; }
   if (performance.now() < feedCooldownUntil){ say('刚吃完，等一小会儿再喂嘛',1800); return; }
@@ -1328,6 +1791,7 @@ function wakeFromSleep(){
   setPose('stretch'); cat.stretchEnd = performance.now()+1300;
 }
 function dance(){
+  markInteracted();
   if (cat.pose==='sleep'){ say('（睡眼惺忪）Zzz…'); return; }
   if (feedPhase){ say('先让我把饭吃完嘛'); return; }
   if (stats.hunger<15){ say(pick(T.hungryNo)); return; }
@@ -1336,6 +1800,7 @@ function dance(){
   setPose('dance'); cat.danceEnd = performance.now()+4200; say(pick(T.danceOk));
 }
 function sleepCmd(){
+  markInteracted();
   pendingFeed = false;
   if (feedPhase) clearFeed();
   if (cat.pose!=='sleep'){ manualSleep = true; setPose('sleep'); say('Zzz…',1500); }
@@ -1345,6 +1810,7 @@ function setSize(v,key){
 }
 
 function poke(){
+  markInteracted();
   if (cat.pose==='sleep'){ wakeFromSleep(); return; }
   if (stats.hunger<12){ say('（饿得没心情理你）'); return; }
   if (stats.mood<30 && Math.random()<0.5){
@@ -1407,6 +1873,7 @@ cv.addEventListener('pointerdown', function(e){
     refreshPointerUI(e.clientX,e.clientY);
     return;
   }
+  markInteracted();
   petting=true; moving=false;
   petTick=performance.now(); petMoves=0;
   petLastPoint={x:e.clientX,y:e.clientY};
@@ -1592,6 +2059,7 @@ function playCatMenuAction(action){
 }
 cv.addEventListener('contextmenu', function(e){
   if(!overCat(e.clientX,e.clientY)) return;
+  markInteracted();
   e.preventDefault(); openCatMenu(e.clientX,e.clientY);
 });
 catMenu.addEventListener('contextmenu', function(e){ e.preventDefault(); });
@@ -2269,6 +2737,153 @@ function drawWandPlay(now) {
   ctx.restore();
 }
 
+function drawDeskScene(now){
+  var compact = W <= 640;
+  var shortLandscape = H < 520 && W > H;
+  var groundY = H - GROUND_PAD;
+  var t = now / 1000;
+
+  ctx.save();
+  if (shortLandscape){
+    var deskW = Math.min(W * 0.68, 620);
+    var deskX = (W - deskW) / 2;
+    ctx.fillStyle = 'rgba(11,18,35,.32)';
+    roundRect(deskX, groundY + 1, deskW, 12, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(108,129,181,.16)';
+    ctx.fillRect(deskX + 18, groundY + 1, deskW - 36, 1);
+    var keysX = Math.min(W - 182, W * 0.78), keysY = groundY - 19;
+    ctx.globalAlpha = .42;
+    ctx.fillStyle = '#d7ccb5';
+    ctx.beginPath();
+    ctx.moveTo(keysX, keysY + 8); ctx.lineTo(keysX + 142, keysY + 8);
+    ctx.lineTo(keysX + 154, keysY + 24); ctx.lineTo(keysX - 12, keysY + 24);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(44,58,94,.72)';
+    for (var kr = 0; kr < 2; kr++){
+      for (var kc = 0; kc < 9; kc++) ctx.fillRect(keysX - 4 + kc * 15, keysY + 11 + kr * 6, 11, 3);
+    }
+    ctx.restore();
+    return;
+  }
+
+  var s = sizeScale;
+  var deskW = compact ? W - 24 : Math.min(W * 0.74, 980);
+  var deskX = (W - deskW) / 2;
+  var monW = compact ? Math.min(W - 48, 320) : Math.min(560, W * 0.40);
+  var monH = compact ? Math.min(156, Math.max(128, H * 0.18)) : Math.min(286, Math.max(220, H * 0.30));
+  var monX = (W - monW) / 2;
+  var monY = groundY - monH - (compact ? 48 : 64);
+  var headH = compact ? 17 : 21;
+  var u = monW / 560;
+
+  // A soft pool of light keeps the scene atmospheric rather than illustration-heavy.
+  var glow = ctx.createRadialGradient(W / 2, groundY - monH * 0.36, 18, W / 2, groundY - monH * 0.36, monW * 0.78);
+  glow.addColorStop(0, 'rgba(255,187,91,.075)');
+  glow.addColorStop(1, 'rgba(255,187,91,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(monX - monW * 0.4, monY - 40, monW * 1.8, monH + 150);
+
+  // Monitor stand, intentionally behind the cat.
+  ctx.globalAlpha = .58;
+  ctx.fillStyle = '#26365d';
+  ctx.fillRect(W / 2 - 18 * s, monY + monH - 2, 36 * s, 38 * s);
+  ctx.fillStyle = '#31436e';
+  roundRect(W / 2 - 70 * s, monY + monH + 30 * s, 140 * s, 10 * s, 4 * s); ctx.fill();
+
+  // Pixel monitor shell and a quiet desktop workspace on screen.
+  ctx.globalAlpha = compact ? .58 : .67;
+  ctx.fillStyle = 'rgba(12,20,39,.64)';
+  roundRect(monX + 9, monY + 13, monW, monH, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(37,52,89,.96)';
+  roundRect(monX, monY, monW, monH, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(105,127,180,.40)';
+  ctx.lineWidth = 1.5;
+  roundRect(monX, monY, monW, monH, 10); ctx.stroke();
+
+  var scrX = monX + 8, scrY = monY + 8;
+  var scrW = monW - 16, scrH = monH - 16;
+  ctx.fillStyle = '#101a31';
+  roundRect(scrX, scrY, scrW, scrH, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(49,66,108,.94)';
+  roundRect(scrX, scrY, scrW, headH, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(49,66,108,.94)';
+  ctx.fillRect(scrX, scrY + headH - 6, scrW, 6);
+  ctx.fillStyle = '#ff9f43'; ctx.fillRect(scrX + 10, scrY + 7, 4, 4);
+  ctx.fillStyle = '#ffd76e'; ctx.fillRect(scrX + 17, scrY + 7, 4, 4);
+  ctx.fillStyle = '#8fd0ff'; ctx.fillRect(scrX + 24, scrY + 7, 4, 4);
+  ctx.fillStyle = 'rgba(177,194,229,.30)';
+  ctx.fillRect(scrX + 38, scrY + 8, Math.max(24, scrW * 0.20), 2);
+
+  var bodyY = scrY + headH + 11 * Math.max(.72, u);
+  var sideW = Math.max(38, scrW * 0.25);
+  var sideX = scrX + 10;
+  var mainX = sideX + sideW + 10;
+  var mainW = scrX + scrW - mainX - 11;
+  ctx.fillStyle = 'rgba(46,65,108,.38)';
+  roundRect(sideX, bodyY, sideW, Math.max(38, scrH - headH - 24), 4); ctx.fill();
+  var rowY = bodyY + 9;
+  for (var ri = 0; ri < 4; ri++){
+    ctx.fillStyle = ri === 1 ? 'rgba(255,183,88,.56)' : 'rgba(151,172,214,.23)';
+    ctx.fillRect(sideX + 8, rowY + ri * 10 * Math.max(.72, u), Math.max(14, sideW - 16), 3);
+  }
+  ctx.fillStyle = 'rgba(45,65,111,.52)';
+  roundRect(mainX, bodyY, mainW, Math.max(46, scrH - headH - 24), 4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,215,110,.62)';
+  ctx.fillRect(mainX + 10, bodyY + 10, Math.min(56, mainW * 0.30), 5);
+  ctx.fillStyle = 'rgba(143,208,255,.32)';
+  ctx.fillRect(mainX + 10, bodyY + 22, Math.max(24, mainW * 0.58), 3);
+  ctx.fillStyle = 'rgba(142,163,207,.22)';
+  ctx.fillRect(mainX + 10, bodyY + 30, Math.max(18, mainW * 0.45), 3);
+  ctx.fillRect(mainX + 10, bodyY + 38, Math.max(14, mainW * 0.68), 3);
+  if (Math.floor(t * 1.7) % 2 === 0){
+    ctx.fillStyle = 'rgba(255,226,150,.58)';
+    ctx.fillRect(mainX + 10, bodyY + 47, 2, Math.max(5, 8 * u));
+  }
+
+  // Desk slab and tiny pixel objects establish the desktop without competing with the cat.
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(8,14,29,.20)';
+  ctx.beginPath(); ctx.ellipse(W / 2, groundY + 22, deskW * 0.43, 18, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(20,31,57,.58)';
+  roundRect(deskX, groundY + 1, deskW, compact ? 11 : 15, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(109,130,181,.22)';
+  ctx.fillRect(deskX + 18, groundY + 1, deskW - 36, 1);
+  ctx.fillStyle = 'rgba(7,12,26,.20)';
+  ctx.fillRect(deskX + 22, groundY + (compact ? 11 : 15), deskW - 44, 2);
+
+  var plantX = compact ? 24 : monX - 54;
+  var plantY = groundY + 1;
+  ctx.globalAlpha = .58;
+  var leafSway = Math.sin(t * 1.15) * 1.2;
+  ctx.fillStyle = '#bb6542';
+  ctx.fillRect(plantX - 10, plantY - 16, 20, 15);
+  ctx.fillStyle = '#d47b50';
+  ctx.fillRect(plantX - 12, plantY - 18, 24, 4);
+  ctx.fillStyle = '#5f9d69';
+  ctx.fillRect(plantX - 1, plantY - 36, 2, 19);
+  ctx.fillRect(plantX - 9 + leafSway, plantY - 31, 8, 5);
+  ctx.fillRect(plantX + 2 + leafSway, plantY - 38, 8, 5);
+  ctx.fillRect(plantX - 7 + leafSway, plantY - 24, 7, 4);
+  ctx.fillStyle = '#80b97b';
+  ctx.fillRect(plantX - 8 + leafSway, plantY - 30, 3, 2);
+  ctx.fillRect(plantX + 5 + leafSway, plantY - 37, 3, 2);
+
+  var mugX = compact ? W - 25 : monX + monW + 54;
+  var mugY = groundY - 8;
+  ctx.globalAlpha = .55;
+  ctx.fillStyle = '#d8c8ae';
+  roundRect(mugX - 12, mugY - 13, 24, 20, 3); ctx.fill();
+  ctx.fillStyle = '#8a5a45';
+  ctx.fillRect(mugX - 8, mugY - 13, 16, 3);
+  ctx.strokeStyle = '#d8c8ae'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(mugX + 14, mugY - 4, 6, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  ctx.globalAlpha = .22 + Math.max(0, Math.sin(t * 1.4)) * .08;
+  ctx.fillStyle = '#dce7ff';
+  ctx.fillRect(mugX - 3, mugY - 23, 1, 5);
+  ctx.fillRect(mugX + 2, mugY - 27, 1, 7);
+  ctx.restore();
+}
+
 function drawCat(now){
   var t = now/1000;
   var sc = S*sizeScale;
@@ -2820,6 +3435,7 @@ function draw(){
   if (INTRO.active){ drawIntro(now); return; }
   if (!hidden){
     drawDecoCats(now);
+    drawDeskScene(now);
     drawBowl(now);
     drawCat(now);
     drawWandPlay(now);
@@ -2853,12 +3469,14 @@ function introGeo(){
 function startIntro(){
   if (!INTRO.pending) return;
   INTRO.pending=false; INTRO.active=true; INTRO.startAt=performance.now()+350;
+  document.documentElement.classList.add('is-scroll-locked');
   document.body.classList.add('is-intro-playing');
 }
 function skipIntro(){ if (INTRO.active) endIntro(); }
 function endIntro(){
   if (INTRO.ended) return;
   INTRO.ended=true; INTRO.active=false;
+  document.documentElement.classList.remove('is-scroll-locked');
   document.body.classList.remove('is-intro-playing');
   cat.bubble=null; cat.bubbleT=0;
   cat.x=Math.round(W*0.5); cat.y=H-GROUND_PAD-(trialGroundOffset||0); cat.dir=1;
