@@ -6,9 +6,9 @@
 <title>一只住在桌面上的小猫｜摸鱼喵 FishCat</title>
 <meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着，停下来时会凑过来看看你。可先在浏览器试玩，再下载 7.0 MB 便携版。">
 <meta name="theme-color" content="#1b2a4a">
-<meta name="fishcat-build" content="2026-12-14-v0.2.6">
-<meta name="fishcat-app-version" content="0.2.6">
-<meta name="fishcat-file-version" content="20261214-v025">
+<meta name="fishcat-build" content="2026-12-14-v0.2.7">
+<meta name="fishcat-app-version" content="0.2.7">
+<meta name="fishcat-file-version" content="20261214-v027">
 <meta name="fishcat-analytics-provider" content="goatcounter">
 <meta name="fishcat-goatcounter-url" content="https://fishcat-moyumiao.goatcounter.com/count">
 <meta name="fishcat-goatcounter-script" content="./goatcounter-count.js">
@@ -396,6 +396,11 @@ body.is-playing #playUi { display:flex; }
 #downloadInfo .info-actions .download { color:#4a2c0e; background:linear-gradient(135deg,#ffad4d,#ffd76e); box-shadow:0 8px 20px rgba(255,159,67,.22); }
 #downloadInfo .info-actions .github { color:#5c3a12; border:1px solid #d9b77d; background:rgba(255,255,255,.45); }
 #downloadInfo .info-actions .github:hover { background:#fff; }
+#downloadInfo .unsigned-note { display:flex; flex-direction:column; gap:3px; margin-top:15px; padding:11px 12px; border:1px solid #e2a54d; border-radius:10px; color:#654016; background:#fff1cf; font-size:11.5px; line-height:1.55; }
+#downloadInfo .unsigned-note strong { color:#9a4d10; font-size:12px; }
+#downloadInfo .hash-panel { margin-top:12px; padding:11px; border:1px solid #ead3aa; border-radius:11px; background:rgba(255,255,255,.38); }
+#downloadInfo .hash-title { display:flex; align-items:baseline; justify-content:space-between; gap:10px; color:#5a3c16; font-size:11.5px; font-weight:800; }
+#downloadInfo .hash-title span { color:#9b7a52; font-size:10px; font-weight:500; text-align:right; }
 #downloadInfo .dl-help { margin-top:15px; border:1px solid #ead3aa; border-radius:11px; background:rgba(255,255,255,.38); overflow:hidden; }
 #downloadInfo .dl-help summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 13px; color:#5a3c16;
   font-size:11.5px; font-weight:700; cursor:pointer; list-style:none; user-select:none; }
@@ -583,7 +588,7 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
     </a>
   </div>
   <div class="trust-line" aria-label="版本与下载信息">
-    <span>v0.2.6</span><span>Windows 10/11</span><span>便携版 · 双击即用</span><span>开源</span>
+    <span>v0.2.7</span><span>Windows 10/11</span><span>便携版 / NSIS 安装版</span><span>开源</span><span>未签名 · SmartScreen 提示正常</span>
     <button id="safetyBtn" type="button">下载与安全说明</button>
   </div>
 </div>
@@ -677,27 +682,38 @@ body.is-dialog-open #siteFooter { pointer-events: none; }
 <dialog id="downloadInfo" aria-labelledby="downloadInfoTitle" aria-modal="true">
   <div class="info-shell">
     <button class="info-close" id="infoClose" type="button" aria-label="关闭下载说明" autofocus>×</button>
-    <div class="info-kicker">WINDOWS 便携版</div>
-    <h2 id="downloadInfoTitle">免安装，双击就能用</h2>
-    <p class="info-intro">本地运行，不上传键鼠内容。</p>
+    <div class="info-kicker">WINDOWS 下载</div>
+    <h2 id="downloadInfoTitle">安装版或便携版，选你习惯的</h2>
+    <p class="info-intro">安装版走标准向导；便携版免安装，双击就能用。两者都在本地运行，不上传键鼠内容。</p>
     <div class="dl-meta" aria-label="下载信息">
-      <span>v0.2.6</span><span>7.0 MB</span><span>Windows 10 / 11</span>
+      <span>v0.2.7</span><span>便携 7.0 MB</span><span>安装 3.9 MB</span><span>Windows 10 / 11</span>
     </div>
     <div class="info-actions">
-      <a class="download js-download" data-download data-track-position="dialog" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载 Windows 版</span><span class="dl-mobile">复制电脑下载链接</span></a>
-      <a class="github" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" data-download data-track-position="dialog-mirror">GitHub 镜像 ↗</a>
+      <a class="download js-download" data-download data-track-position="dialog-installer" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-Setup.exe" download="摸鱼喵-FishCat-安装版.exe"><span class="dl-desktop">下载安装版 · 3.9 MB</span><span class="dl-mobile">复制安装版链接</span></a>
+      <a class="github js-download" data-download data-track-position="dialog-portable" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe"><span class="dl-desktop">下载便携版 · 7.0 MB</span><span class="dl-mobile">复制便携版链接</span></a>
+    </div>
+    <div class="unsigned-note" role="note">
+      <strong>本版尚未数字签名</strong>
+      <span>首次运行时 Windows SmartScreen 可能提示“Windows 已保护你的电脑”。点「更多信息」→「仍要运行」即可继续。请只从本页或 GitHub Release 下载，并用下方 SHA-256 核对文件。</span>
+    </div>
+    <div class="hash-panel" aria-label="SHA-256 校验">
+      <div class="hash-title">SHA-256 <span>下载后核对，确认文件未被替换</span></div>
+      <div class="hash-box">
+        <div class="hash-head"><span>安装版 · FishCat-Setup.exe</span><button class="hash-copy" type="button" data-hash="92DC94614CADE5CBAC85BB71D9B9E807FD2BEEF9AA13CA948E46AB4DA81FD8E0" aria-label="复制安装版 SHA-256">复制</button></div>
+        <code>92DC94614CADE5CBAC85BB71D9B9E807FD2BEEF9AA13CA948E46AB4DA81FD8E0</code>
+      </div>
+      <div class="hash-box">
+        <div class="hash-head"><span>便携版 · FishCat-portable.exe</span><button class="hash-copy" type="button" data-hash="72F339CC281DE5755504B60E6DC4AD91F8B58F9967FF03CFF7200C515023A436" aria-label="复制便携版 SHA-256">复制</button></div>
+        <code>72F339CC281DE5755504B60E6DC4AD91F8B58F9967FF03CFF7200C515023A436</code>
+      </div>
     </div>
     <details class="dl-help">
-      <summary><span>首次运行与卸载</span><small>需要时再看</small></summary>
+      <summary><span>安装、首次运行与卸载</span><small>需要时再看</small></summary>
       <div class="dl-help-body">
-        <p>SmartScreen 提示时点「更多信息 → 仍要运行」；浏览器拦截时选「保留」；卸载直接删除 EXE。</p>
-        <div class="hash-box">
-          <div class="hash-head"><span>SHA-256 校验</span><button type="button" id="hashCopy">复制</button></div>
-          <code>96ECD188C68F0A0BA3012E6D4544783B885D0D6E1204E84FDCBE5C3193FE6F9A</code>
-        </div>
+        <p>安装版按向导完成安装；便携版双击即用，卸载直接删除 EXE。浏览器拦截下载时选「保留」。</p>
       </div>
     </details>
-    <p class="fine-print">macOS 暂不支持 · <a href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
+  <p class="fine-print">macOS 暂不支持 · <a href="https://github.com/yanmingzhang2000/fishcat/releases/latest" target="_blank" rel="noopener noreferrer">查看全部发布文件 ↗</a> · <a href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
   </div>
 </dialog>
 <dialog id="skinPicker" class="feat-dialog" aria-labelledby="skinPickerTitle">
@@ -1151,13 +1167,21 @@ document.getElementById('infoClose').addEventListener('click', function(){
   syncDialogState();
 });
 
-var hashCopy = document.getElementById('hashCopy');
-if (hashCopy) hashCopy.addEventListener('click', function(){
-  var hashText = '96ECD188C68F0A0BA3012E6D4544783B885D0D6E1204E84FDCBE5C3193FE6F9A';
-  function done(ok){ showToast(ok ? 'SHA-256 已复制到剪贴板' : '复制失败，请手动选择复制', 3200); }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(hashText).then(function(){ done(true); }, function(){ done(false); });
-  } else { done(false); }
+document.querySelectorAll('.hash-copy').forEach(function(button){
+  button.addEventListener('click', function(){
+    var hashText = button.getAttribute('data-hash') || '';
+    var original = button.textContent;
+    function done(ok){
+      showToast(ok ? 'SHA-256 已复制到剪贴板' : '复制失败，请手动选择复制', 3200);
+      if (ok) {
+        button.textContent = '已复制';
+        setTimeout(function(){ button.textContent = original; }, 1600);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(hashText).then(function(){ done(true); }, function(){ done(false); });
+    } else { done(false); }
+  });
 });
 infoDialog.addEventListener('close', syncDialogState);
 infoDialog.addEventListener('click', function(event){

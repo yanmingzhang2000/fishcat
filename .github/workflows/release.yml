@@ -16,18 +16,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          NOTES=$(cat <<'EOF'
+          Windows 提供两种下载：
+          - FishCat-Setup.exe：NSIS 安装版（约 3.9 MB）
+          - FishCat-portable.exe：免安装便携版（约 7.0 MB）
+
+          本版尚未数字签名。首次运行如遇 Windows SmartScreen 提示，请点「更多信息」→「仍要运行」。请只从本项目 GitHub Release 或官网下载，并核对 SHA-256。
+
+          SHA-256
+          FishCat-Setup.exe
+          92DC94614CADE5CBAC85BB71D9B9E807FD2BEEF9AA13CA948E46AB4DA81FD8E0
+
+          FishCat-portable.exe
+          72F339CC281DE5755504B60E6DC4AD91F8B58F9967FF03CFF7200C515023A436
+          EOF
+          )
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" \
+              "website/FishCat-Setup.exe#FishCat-Setup.exe" \
               "website/FishCat-portable.exe#FishCat-portable.exe" \
               --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$GITHUB_REF_NAME" \
               --repo "$GITHUB_REPOSITORY" \
               --title "摸鱼喵 FishCat $GITHUB_REF_NAME" \
-              --notes "Windows 便携版，下载后双击即用。首次运行如遇 SmartScreen 提示，点「更多信息」→「仍要运行」。文件 SHA-256 与落地页标注一致。" \
+              --notes "$NOTES" \
+              "website/FishCat-Setup.exe#FishCat-Setup.exe" \
               "website/FishCat-portable.exe#FishCat-portable.exe"
           fi

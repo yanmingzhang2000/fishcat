@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use mouse_position::mouse_position::Mouse;
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow,
