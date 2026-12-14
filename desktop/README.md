@@ -2,6 +2,8 @@
 
 FishCat 桌面端源码，基于 Tauri 2、Rust 和原生 HTML/CSS/JavaScript。
 
+> 当前已发布版本、未发布内容和文件校验信息见 [../RELEASE.md](../RELEASE.md)。
+
 ## 目录
 
 ```text
