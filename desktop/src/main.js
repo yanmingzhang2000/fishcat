@@ -58,6 +58,42 @@ for (const visual of Object.values(CARRY_VISUALS)) {
   visual.image.decoding = 'async';
   visual.image.src = visual.path;
 }
+
+// 献宝是低频彩蛋：情境只提高对应物品权重，不锁死物品选择。
+const GIFT_WALK_SPEED = 0.19;
+const GIFT_MIN_BOND_LEVEL = 2;
+const GIFT_MIN_MOOD = 58;
+const GIFT_MIN_HUNGER = 32;
+const GIFT_CONTEXT_WINDOW_MS = 35 * 60 * 1000;
+const GIFT_CONTEXT_WEIGHT = 3.2;
+const GIFT_RELEASE_HOLD_MS = 260;
+const GIFT_TARGET_MIN_MS = 8 * 60 * 1000;
+const GIFT_TARGET_MAX_MS = 12 * 60 * 1000;
+const GIFT_INTERACTION_TARGET = 3;
+const GIFT_COOLDOWN_MIN_MS = 48 * 60 * 60 * 1000;
+const GIFT_COOLDOWN_MAX_MS = 84 * 60 * 60 * 1000;
+const GIFT_BASE_WEIGHTS = { fish: 1, mouse: 1, sock: 1 };
+const GIFT_ITEM_LINES = {
+  fish: ['给你留的小鱼干，分你一口', '刚吃饱，也要给你带一条', '这个最好吃，送你'],
+  mouse: ['抓到啦，战利品送你', '刚才玩得超尽兴，给你', '这个可是我追到的宝贝'],
+  sock: ['这只袜子…送给你', '陪了我这么久，奖励你', '你回来啦，我给你叼来的'],
+};
+const giftRun = {
+  active: false,
+  phase: '',
+  kind: '',
+  side: 1,
+  exitX: 0,
+  dropX: 0,
+  catTargetX: 0,
+  enterAt: 0,
+  nextSparkAt: 0,
+  releaseAt: 0,
+  carrying: false,
+  forced: false,
+};
+let giftDrop = null;
+let giftNextCheckAt = 0;
 // 低优先级的小动作只叠加姿势参数，不接管整个状态机。
 // 唤醒链使用 wake-yawn -> wake-stretch 两个连续片段。
 const microAction = { id: '', startAt: 0, duration: 0, meta: null };
@@ -347,6 +383,16 @@ const companion = {
   surpriseDate: '',
   quietUntil: 0,
   onboardingDone: false,
+  giftDate: '',
+  giftActiveMs: 0,
+  giftInteractions: 0,
+  giftTargetMs: GIFT_TARGET_MIN_MS,
+  giftCooldownUntil: 0,
+  lastGiftAt: 0,
+  lastFeedAt: 0,
+  lastPlayAt: 0,
+  lastPetAt: 0,
+  lastReturnAt: 0,
 };
 let companionGapMs = 0;
 let pendingGreetingAt = 0;
@@ -592,14 +638,6 @@ function runCatStateIntent(event, now) {
     }
     case 'wandering': {
       const direction = Math.random() < 0.5 ? -1 : 1;
-      // 40% 概率叼上宝贝一起走（参考 08-carry-item）
-      if (cat.carryUntil <= now && Math.random() < 0.4) {
-        cat.carryKind = pick(['fish', 'mouse', 'sock']);
-        cat.carryUntil = now + 9000 + Math.random() * 3000;
-        if (curMode !== 'quiet' && curMode !== 'away') {
-          say(pick(['捡到宝贝，叼着走', '（叼着点什么…）', '这颗是我的！']));
-        }
-      }
       walkTo(clampX(cat.x + direction * (130 + Math.random() * 220)));
       return true;
     }
@@ -684,11 +722,6 @@ function finishStateMotion(now) {
   };
   if (!events[state]) return;
   if (state === 'seeking_affection') startRub(now);
-  if (state === 'wandering' && cat.carryUntil > now) {
-    cat.carryUntil = 0;
-    spawnParticle(cat.x + cat.dir * 40, cat.y - 8, '✨');
-    if (curMode !== 'quiet' && curMode !== 'away') say('放在这儿啦', 1500);
-  }
   catStateIntent = null;
   catStateApply(events[state], {}, now);
 }
@@ -1401,6 +1434,7 @@ function placeFood(now) {
 }
 function feed() {
   if (feedPhase || pendingFeed) return;
+  if (giftRun.active) cancelGiftRun(performance.now());
   if (stats.hunger > 92) { say(pick(T.full)); return; }
   if (performance.now() < feedCooldownUntil) { say('刚吃完，等一小会儿再喂嘛', 1800); return; }
   if (cat.pose === 'sleep') {
@@ -1431,6 +1465,8 @@ function beginGroom(now = performance.now(), force = false) {
 // ===== v0.3.0 表现层动作：跑酷冲刺 / 到手蹭腿 =====
 // 不走 ActionController（它只认 groom/yawn 等），用 cat 标志位直接驱动视觉。
 function startZoomies(now) {
+  if (giftRun.active) cancelGiftRun(now);
+  markGiftContext('play', false);
   cat.zoomiesUntil = now + 3800 + Math.random() * 1600;
   cat.zoomiesDashes = 2 + Math.floor(Math.random() * 2);
   cat.walkSpeed = 0.55;
@@ -1488,6 +1524,7 @@ function updateMicroAction() {
   return false;
 }
 function dance() {
+  if (giftRun.active) cancelGiftRun(performance.now());
   if (cat.pose === 'sleep') { say('（睡眼惺忪）Zzz…'); return; }
   if (feedPhase) { say('先让我把饭吃完嘛'); return; }
   if (stats.hunger < 15) { say(pick(T.hungryNo)); return; }
@@ -1500,6 +1537,7 @@ function dance() {
 
 function sleepCmd() {
   const now = performance.now();
+  if (giftRun.active) cancelGiftRun(now);
   pendingFeed = false;
   if (feedPhase) clearFeed();
   resetCatActions(now, { reason: 'sleep-command' });
@@ -1559,6 +1597,7 @@ if (listen) {
 
 // ============ 直接交互 ============
 function poke() {
+  if (giftRun.active) cancelGiftRun(performance.now());
   if (cat.pose === 'sleep') { wakeFromSleep(performance.now(), { manual: true }); return; }
   cancelMicroAction(performance.now());
   if (stats.hunger < 12) { say('（饿得没心情理你）'); return; }
@@ -1600,6 +1639,247 @@ function noteFunInteraction(moodGain, bondGain) {
   cat.happy = 1400;
   cat.walkTimer = (8000 + Math.random() * 6000) * freqMult;
   saveNow();
+}
+
+function randomGiftTargetMs() {
+  return GIFT_TARGET_MIN_MS + Math.random() * (GIFT_TARGET_MAX_MS - GIFT_TARGET_MIN_MS);
+}
+
+function markGiftContext(kind, countsAsInteraction = true) {
+  const at = Date.now();
+  if (kind === 'feed') companion.lastFeedAt = at;
+  else if (kind === 'play') companion.lastPlayAt = at;
+  else if (kind === 'pet') companion.lastPetAt = at;
+  else if (kind === 'return') companion.lastReturnAt = at;
+  if (countsAsInteraction) {
+    companion.giftInteractions = Math.max(0, Number(companion.giftInteractions) || 0) + 1;
+  }
+}
+
+function giftKindWeights(at = Date.now()) {
+  const weights = { ...GIFT_BASE_WEIGHTS };
+  const recent = (stamp) => {
+    const t = Number(stamp) || 0;
+    return t > 0 && at >= t && at - t <= GIFT_CONTEXT_WINDOW_MS;
+  };
+  if (recent(companion.lastFeedAt)) weights.fish *= GIFT_CONTEXT_WEIGHT;
+  if (recent(companion.lastPlayAt)) weights.mouse *= GIFT_CONTEXT_WEIGHT;
+  const targetActiveMs = Number(companion.giftTargetMs) || GIFT_TARGET_MIN_MS;
+  const longCompanionship =
+    (Number(companion.giftActiveMs) || 0) >= targetActiveMs;
+  if (recent(companion.lastPetAt) ||
+      recent(companion.lastReturnAt) ||
+      longCompanionship) {
+    weights.sock *= GIFT_CONTEXT_WEIGHT;
+  }
+  return weights;
+}
+
+function chooseGiftKind(at = Date.now()) {
+  const weights = giftKindWeights(at);
+  const kinds = Object.keys(weights);
+  let roll = Math.random() * kinds.reduce((sum, kind) => sum + weights[kind], 0);
+  for (const kind of kinds) {
+    roll -= weights[kind];
+    if (roll < 0) return kind;
+  }
+  return kinds[kinds.length - 1];
+}
+
+function chooseGiftDropX(now) {
+  const pointerRecent = now - lastUserActivity < 90000;
+  const pointerUsable = lastMouse.x > W * 0.14 && lastMouse.x < W * 0.86;
+  if (pointerRecent && pointerUsable && Math.random() < 0.7) return clampX(lastMouse.x);
+  return clampX(W * 0.5 + (Math.random() * 0.16 - 0.08) * W);
+}
+
+function giftQualifies(now) {
+  if (!companion.onboardingDone || giftRun.active) return false;
+  if (bondLevel() < GIFT_MIN_BOND_LEVEL) return false;
+  if (stats.mood < GIFT_MIN_MOOD || stats.hunger < GIFT_MIN_HUNGER) return false;
+  if (curMode !== 'normal' && curMode !== 'fish') return false;
+  if (Date.now() < (Number(companion.giftCooldownUntil) || 0)) return false;
+  if (companion.giftDate === companion.today) return false;
+  const activeEnough = (Number(companion.giftActiveMs) || 0) >=
+    (Number(companion.giftTargetMs) || GIFT_TARGET_MIN_MS);
+  const interactedEnough = (Number(companion.giftInteractions) || 0) >= GIFT_INTERACTION_TARGET;
+  if (!activeEnough && !interactedEnough) return false;
+  if (catStateController.snapshot().state !== 'idle' || actionController.isBusy()) return false;
+  if (cat.pose !== 'sit' || hasMicroAction()) return false;
+  if (feedPhase || pendingFeed || wandPlay.active) return false;
+  if (petting || moving || petFx.active || manualSleep) return false;
+  if (cat.bubbleT > 0 || globalThis.__FISH_CAT_STATE_PAUSED__) return false;
+  return true;
+}
+
+function startGiftRun(now = performance.now(), options = {}) {
+  if (giftRun.active) return false;
+  if (!options.force && !giftQualifies(now)) return false;
+  const kind = Object.prototype.hasOwnProperty.call(CARRY_VISUALS, options.kind)
+    ? options.kind
+    : chooseGiftKind();
+  const side = cat.x <= W * 0.5 ? -1 : 1;
+  const dropX = chooseGiftDropX(now);
+  const enterDir = -side;
+  giftRun.active = true;
+  giftRun.phase = 'exit';
+  giftRun.kind = kind;
+  giftRun.side = side;
+  giftRun.exitX = side < 0 ? -80 : W + 80;
+  giftRun.dropX = dropX;
+  giftRun.catTargetX = clampX(dropX - enterDir * 18 * sizeScale);
+  giftRun.enterAt = 0;
+  giftRun.nextSparkAt = 0;
+  giftRun.carrying = false;
+  giftRun.forced = !!options.force;
+  giftDrop = null;
+  cat.carryUntil = 0;
+  cat.carryKind = '';
+  cat.target = null;
+  cancelMicroAction(now, false);
+  setPose('walk', 160);
+  cat.dir = side;
+  cat.happy = Math.max(cat.happy, 1200);
+  if (!options.force || options.consume) {
+    companion.giftDate = companion.today;
+    companion.lastGiftAt = Date.now();
+    companion.giftCooldownUntil = Date.now() +
+      GIFT_COOLDOWN_MIN_MS + Math.random() * (GIFT_COOLDOWN_MAX_MS - GIFT_COOLDOWN_MIN_MS);
+    companion.giftActiveMs = 0;
+    companion.giftInteractions = 0;
+    companion.giftTargetMs = randomGiftTargetMs();
+    saveNow();
+  }
+  return true;
+}
+
+function cancelGiftRun(now = performance.now()) {
+  if (!giftRun.active && !giftDrop) return false;
+  giftRun.active = false;
+  giftRun.phase = '';
+  giftRun.releaseAt = 0;
+  giftRun.carrying = false;
+  giftRun.kind = '';
+  giftDrop = null;
+  cat.carryUntil = 0;
+  cat.carryKind = '';
+  cat.target = null;
+  cat.x = clampX(cat.x);
+  setPose('sit', 180);
+  cat.walkTimer = (10000 + Math.random() * 12000) * freqMult;
+  saveNow();
+  return true;
+}
+
+function beginGiftDrop(now) {
+  giftRun.phase = 'hold';
+  giftRun.releaseAt = now + GIFT_RELEASE_HOLD_MS;
+  giftRun.carrying = true;
+  cat.carryUntil = Number.MAX_SAFE_INTEGER;
+  cat.target = null;
+  cat.x = giftRun.catTargetX;
+  setPose('sit', 220);
+  stats.mood = Math.min(100, stats.mood + 4);
+  addBond(0.25);
+  spawnParticle(giftRun.dropX, cat.y - 54 * sizeScale, '✨');
+  spawnParticle(cat.x - cat.dir * 22 * sizeScale, cat.y - 92 * sizeScale, '♥');
+  if (curMode !== 'quiet' && curMode !== 'away') say(pick(GIFT_ITEM_LINES[giftRun.kind] || ['送给你']), 3200);
+  saveNow();
+}
+
+function releaseGiftItem(now) {
+  giftRun.phase = 'drop';
+  giftRun.releaseAt = 0;
+  giftRun.carrying = false;
+  cat.carryUntil = 0;
+  cat.carryKind = '';
+  giftDrop = {
+    kind: giftRun.kind,
+    startAt: now,
+    until: now + 3900,
+    x: giftRun.dropX,
+    y: cat.y,
+    nextSparkAt: now + 220,
+  };
+}
+
+function finishGiftRun(now) {
+  giftRun.active = false;
+  giftRun.phase = '';
+  giftRun.releaseAt = 0;
+  giftRun.carrying = false;
+  giftRun.kind = '';
+  giftDrop = null;
+  cat.carryUntil = 0;
+  cat.carryKind = '';
+  cat.target = null;
+  setPose('sit', 240);
+  cat.walkTimer = (12000 + Math.random() * 10000) * freqMult;
+  saveNow();
+}
+
+function updateGiftRun(now, dt) {
+  if (!giftRun.active) return false;
+  if (giftRun.phase === 'exit') {
+    cat.dir = giftRun.side;
+    if (cat.pose !== 'walk') setPose('walk', 120);
+    cat.x += giftRun.side * GIFT_WALK_SPEED * dt;
+    if ((giftRun.side < 0 && cat.x <= giftRun.exitX) ||
+        (giftRun.side > 0 && cat.x >= giftRun.exitX)) {
+      cat.x = giftRun.exitX;
+      giftRun.phase = 'waiting';
+      giftRun.enterAt = now + 420;
+    }
+    return true;
+  }
+  if (giftRun.phase === 'waiting') {
+    if (now < giftRun.enterAt) return true;
+    giftRun.phase = 'enter';
+    giftRun.carrying = true;
+    cat.carryKind = giftRun.kind;
+    cat.carryUntil = Number.MAX_SAFE_INTEGER;
+    cat.dir = -giftRun.side;
+    setPose('walk', 120);
+    return true;
+  }
+  if (giftRun.phase === 'enter') {
+    const dx = giftRun.catTargetX - cat.x;
+    cat.dir = dx >= 0 ? 1 : -1;
+    if (Math.abs(dx) < 3) {
+      cat.x = giftRun.catTargetX;
+      beginGiftDrop(now);
+    } else {
+      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), GIFT_WALK_SPEED * dt);
+    }
+    if (now >= giftRun.nextSparkAt && cat.x > -20 && cat.x < W + 20) {
+      giftRun.nextSparkAt = now + 620;
+      spawnParticle(cat.x - cat.dir * 24 * sizeScale, cat.y - 64 * sizeScale,
+        Math.random() < 0.72 ? '✨' : '♥');
+    }
+    return true;
+  }
+  if (giftRun.phase === 'hold') {
+    if (now >= giftRun.releaseAt) releaseGiftItem(now);
+    return true;
+  }
+  if (giftRun.phase === 'drop') {
+    if (giftDrop && now >= giftDrop.nextSparkAt) {
+      giftDrop.nextSparkAt = now + 420;
+      spawnParticle(giftDrop.x + (Math.random() * 54 - 27) * sizeScale,
+        giftDrop.y - (34 + Math.random() * 42) * sizeScale,
+        Math.random() < 0.68 ? '✨' : '♥');
+    }
+    if (!giftDrop || now >= giftDrop.until) finishGiftRun(now);
+    return true;
+  }
+  return true;
+}
+
+function maybeStartGiftRun(now) {
+  if (now < giftNextCheckAt) return false;
+  giftNextCheckAt = now + 3500;
+  if (!giftQualifies(now)) return false;
+  return startGiftRun(now);
 }
 
 function releasePetFx(now = performance.now()) {
@@ -1680,6 +1960,7 @@ function startManualPet(zone, sourceKind) {
 
 function startPointerPet(zone, px, py) {
   const now = performance.now();
+  if (giftRun.active) cancelGiftRun(now);
   const result = actionController.beginPet(now, { zone, source: 'pointer' });
   applyActionResult(result, now);
   if (!result.accepted) {
@@ -1807,6 +2088,7 @@ function finishWandPlay(now) {
   cat.happy = 1800;
   cat.dir = (lastMouse.x >= cat.x) ? 1 : -1;
   noteFunInteraction(5.2, 0.55 + dailyMoment('Wand'));
+  markGiftContext('play');
   say(pick(['抓够了…舔舔爪子', '呼…这根归我了', '玩累了，靠你一会儿喵']), 2400);
   spawnParticle(cat.x - 22, cat.y - 104 * sizeScale, '♥');
   spawnParticle(cat.x + 24, cat.y - 118 * sizeScale, '✨');
@@ -1815,6 +2097,7 @@ function finishWandPlay(now) {
 
 function startWandPlay(now) {
   if (wandPlay.active) return;
+  if (giftRun.active) cancelGiftRun(now);
   if (feedPhase) { say('先让我把饭吃完嘛', 1500); return; }
   if (petFx.active) releasePetFx(now);
   resetCatActions(now, { reason: 'wand-started' });
@@ -1858,6 +2141,7 @@ const PET_FEEDBACK_BY_ZONE = {
 
 function playCatAction(kind) {
   const now = performance.now();
+  if (giftRun.active) cancelGiftRun(now);
   if ((PET_ACTION_KINDS.has(kind) ||
        kind === 'wand' || kind === 'highfive' || kind === 'stretch' || kind === 'spin') && feedPhase) {
     say('先让我把饭吃完嘛', 1500);
@@ -1875,7 +2159,7 @@ function playCatAction(kind) {
       ? (catMenuPetZone || 'head')
       : (kind === 'brush' ? 'back' : kind);
     const feedbackKind = PET_FEEDBACK_BY_ZONE[zone] || zone;
-    startManualPet(zone, feedbackKind);
+    if (startManualPet(zone, feedbackKind)) markGiftContext('pet');
     noteFunInteraction(3.2, 0.3);
     const p = catZoneAnchor(zone);
     spawnParticle(p.x - 10, p.y - 8, '♥');
@@ -2004,6 +2288,7 @@ function finishPointerPet(e, cancelled) {
     if (onboardingStep === 1) advanceOnboarding();
   } else if (movedCat > 0 && !cancelled) {
     companion.interactions++;
+    markGiftContext('pet');
     if (petPatience < PET_ANNOYED_AT) {
       addBond(0.045 + Math.min(0.08, movedCat * 0.006) + dailyMoment('Pet'));
       cat.happy = Math.max(cat.happy, 1000);
@@ -3240,6 +3525,39 @@ function drawCat(now) {
   ctx.restore();
 }
 
+function drawGiftDrop(now) {
+  if (!giftDrop) return;
+  const d = giftDrop;
+  const age = now - d.startAt;
+  const landAt = 520;
+  const p = Math.max(0, Math.min(1, age / landAt));
+  const eased = 1 - Math.pow(1 - p, 3);
+  const fade = now > d.until - 520 ? Math.max(0, (d.until - now) / 520) : 1;
+  const mouthX = cat.x + cat.dir * 27 * sizeScale;
+  const mouthY = cat.y - 62 * sizeScale;
+  const restingY = d.y - 20 * sizeScale + Math.sin(now / 260) * 1.2 * sizeScale;
+  const x = mouthX + (d.x - mouthX) * eased;
+  const y = mouthY + (restingY - mouthY) * eased - Math.sin(p * Math.PI) * 24 * sizeScale;
+  const visual = CARRY_VISUALS[d.kind];
+  const sc = S * sizeScale;
+  const size = visual ? visual.size * sc : 40 * sizeScale;
+  const endRotation = d.kind === 'sock' ? cat.dir * 0.28 : cat.dir * 1.18;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.translate(x, y);
+  ctx.rotate(endRotation * eased);
+  ctx.imageSmoothingEnabled = false;
+  if (visual && visual.image.complete && visual.image.naturalWidth > 0) {
+    ctx.drawImage(visual.image, -size / 2, -size / 2, size, size);
+  } else {
+    ctx.fillStyle = d.kind === 'fish' ? '#e8b96d' : d.kind === 'mouse' ? '#a8a29c' : '#9dafa6';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size * 0.34, size * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function now2() { return performance.now(); }
 
 function drawPetFeedback(now) {
@@ -3572,6 +3890,7 @@ function onModeChange(prev, next, now) {
   if (next === 'away' || (next === 'quiet' && microAction.id === 'groom')) {
     cancelMicroAction(now, false);
   }
+  if ((next === 'quiet' || next === 'away') && giftRun.active) cancelGiftRun(now);
   if (next === 'quiet') {
     quietSettled = false;
     cat.bubble = null;
@@ -3583,6 +3902,7 @@ function onModeChange(prev, next, now) {
     awaySince = now;
     pendingFeed = false;
   } else if (prev === 'away') {
+    markGiftContext('return', false);
     pendingGreetingAt = now + 2200;
     attentionNext = now + (90000 + Math.random() * 60000) * freqMult;
     if (cat.pose === 'sleep') wakeFromSleep();
@@ -3596,6 +3916,7 @@ function updateCompanion(dt, now) {
   if (!active) return;
   companion.totalActiveMs += dt;
   companion.todayActiveMs += dt;
+  if (!giftRun.active) companion.giftActiveMs += dt;
   const before = bondLevel();
   const rate = curMode === 'fish' ? 0.15 : 1;               // 纯摸鱼也算陪伴，但慢一些
   companion.bond = Math.min(450, companion.bond + dt / 3600000 * rate);
@@ -3613,6 +3934,7 @@ function finishMeal(now) {
   stats.mood = Math.min(100, stats.mood + 8);
   companion.interactions++;
   addBond(0.3 + dailyMoment('Feed'));
+  markGiftContext('feed');
   catStateApply('MEAL_FINISHED', {}, now);
   bowl = null;
   feedStandX = null;
@@ -3622,16 +3944,7 @@ function finishMeal(now) {
   cat.target = null;
   setPose('sit');
   cat.happy = 1200;
-  if (curMode !== 'quiet') {
-    // 稀有惊喜：饭后叼袜子（心情好+亲密度达标，8% 概率，一天最多一次）
-    if (stats.mood >= 60 && bondLevel() >= 2 && companion.surpriseDate !== companion.today && Math.random() < 0.08) {
-      companion.surpriseDate = companion.today;
-      say('（叼来一只袜子）送你的！别嫌弃', 3200);
-      spawnParticle(cat.x, cat.y - 130, '✧');
-    } else {
-      say(weightedLine(T.eatDone).line);
-    }
-  }
+  if (curMode !== 'quiet') say(weightedLine(T.eatDone).line);
   saveNow();
 }
 
@@ -3710,7 +4023,8 @@ function update(now) {
     busy: actionController.isBusy() ||
       !!feedPhase ||
       pendingFeed ||
-      wandPlay.active,
+      wandPlay.active ||
+      giftRun.active,
     mode: curMode,
     paused: !!globalThis.__FISH_CAT_STATE_PAUSED__,
   });
@@ -3720,6 +4034,15 @@ function update(now) {
   applyActionResult(actionResult, now);
   updateMicroAction(now);
   updateCompanion(dt, now);
+  if (updateGiftRun(now, dt)) {
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const p = hearts[i];
+      p.y += p.vy * dt / 16;
+      p.life -= dt / 1400;
+      if (p.life <= 0) hearts.splice(i, 1);
+    }
+    return;
+  }
   if (catCard && catCard.style.display === 'block' && now - lastSettingsUi > 800) {
     lastSettingsUi = now;
     syncCatCardUI();
@@ -3845,6 +4168,8 @@ function update(now) {
     }
   }
 
+  maybeStartGiftRun(now);
+
   if (curMode === 'fish' && cat.pose === 'sit' && !feedPhase && catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
     if (now >= fishNext) {
       fishNext = now + (120000 + Math.random() * 120000) * freqMult;
@@ -3877,6 +4202,7 @@ function draw() {
   const now = performance.now();
   drawBowl(now);
   drawCat(now);
+  drawGiftDrop(now);
   drawWandPlay(now);
   drawPetFeedback(now);
   drawBubble();
@@ -3915,13 +4241,27 @@ async function init() {
         if (s.companion.displayMigrated !== true) positionMigrationPending = true;
         const lastSeen = Number(companion.lastSeen || (s.t ? s.t * 1000 : Date.now()));
         companionGapMs = Math.max(0, Date.now() - lastSeen);
-        if (companionGapMs > 2 * 3600000) pendingGreetingAt = performance.now() + 2800;
+        if (companionGapMs > 2 * 3600000) {
+          pendingGreetingAt = performance.now() + 2800;
+          companion.lastReturnAt = Date.now();
+        }
       }
       companion.firstSeen = Number(companion.firstSeen) || Date.now();
       companion.bond = Math.max(0, Math.min(450, Number(companion.bond) || 0));
       companion.totalActiveMs = Math.max(0, Number(companion.totalActiveMs) || 0);
       companion.todayActiveMs = Math.max(0, Number(companion.todayActiveMs) || 0);
       companion.interactions = Math.max(0, Number(companion.interactions) || 0);
+      companion.giftActiveMs = Math.max(0, Number(companion.giftActiveMs) || 0);
+      companion.giftInteractions = Math.max(0, Number(companion.giftInteractions) || 0);
+      companion.giftTargetMs = Math.max(GIFT_TARGET_MIN_MS,
+        Math.min(GIFT_TARGET_MAX_MS, Number(companion.giftTargetMs) || randomGiftTargetMs()));
+      companion.giftCooldownUntil = Math.max(0, Number(companion.giftCooldownUntil) || 0);
+      companion.lastGiftAt = Math.max(0, Number(companion.lastGiftAt) || 0);
+      companion.lastFeedAt = Math.max(0, Number(companion.lastFeedAt) || 0);
+      companion.lastPlayAt = Math.max(0, Number(companion.lastPlayAt) || 0);
+      companion.lastPetAt = Math.max(0, Number(companion.lastPetAt) || 0);
+      companion.lastReturnAt = Math.max(0, Number(companion.lastReturnAt) || 0);
+      companion.giftDate = typeof companion.giftDate === 'string' ? companion.giftDate : '';
       companion.quietUntil = Number(companion.quietUntil) || 0;
       if (typeof companion.onboardingDone !== 'boolean') companion.onboardingDone = true;
       syncCompanionDate();
@@ -3951,6 +4291,27 @@ async function init() {
 
   setInterval(() => saveNow(), 5000);
 }
+globalThis.__FISH_CAT_GIFT__ = {
+  start(kind = '', consume = false) {
+    return startGiftRun(performance.now(), { force: true, kind, consume });
+  },
+  cancel() {
+    return cancelGiftRun(performance.now());
+  },
+  weights() {
+    return giftKindWeights(Date.now());
+  },
+  snapshot() {
+    return {
+      active: giftRun.active,
+      phase: giftRun.phase,
+      kind: giftRun.kind,
+      carrying: giftRun.carrying,
+      catX: cat.x,
+      drop: giftDrop ? { kind: giftDrop.kind, x: giftDrop.x, until: giftDrop.until } : null,
+    };
+  },
+};
 init();
 
 let lastDrawAt = 0;
