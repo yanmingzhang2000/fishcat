@@ -98,16 +98,40 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
 
 
 
-/* 任务栏 */
-#bar { position:fixed; bottom:0; left:0; right:0; height:54px; z-index:10;
-  background:rgba(16,20,36,.92); border-top:1px solid #39456e;
-  display:flex; align-items:center; padding:0 16px; gap:10px; }
-.btn { background:#2b3a6b; color:#e8edff; border:1px solid #56679f; border-radius:8px;
-  padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; }
-.btn:hover { background:#3a4d8a; }
-.skin { width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid #56679f; }
-.skin.on { border-color:#fff; }
-#clock { color:#dfe6ff; font-size:14px; margin-left:auto; }
+/* 试玩互动栏 */
+#bar { position:fixed; bottom:0; left:0; right:0; z-index:30; height:calc(68px + env(safe-area-inset-bottom));
+  display:none; align-items:center; justify-content:center; padding:0 18px env(safe-area-inset-bottom);
+  background:linear-gradient(180deg,rgba(23,31,56,.94),rgba(13,18,33,.98));
+  border-top:1px solid rgba(95,114,169,.58); box-shadow:0 -12px 36px rgba(3,8,20,.2); }
+.bar-actions { display:flex; align-items:center; justify-content:center; gap:8px; }
+.bar-pet-wrap { position:relative; }
+.bar-btn { min-width:92px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  padding:0 14px; border:1px solid #56679f; border-radius:11px; color:#e8edff; background:#2b3a6b;
+  font:inherit; font-size:13px; line-height:1; cursor:pointer; transition:background .16s ease,border-color .16s ease,transform .12s ease; }
+.bar-btn:hover, .bar-btn.is-open { background:#3a4d8a; border-color:#8297d5; }
+.bar-btn:active { transform:translateY(1px); }
+.bar-icon { font-size:16px; line-height:1; }
+.bar-btn-text { white-space:nowrap; }
+.bar-chevron { color:#b8c7ef; font-size:9px; opacity:.72; transition:transform .18s ease; }
+.bar-btn.is-open .bar-chevron { transform:rotate(180deg); }
+.bar-hint { position:absolute; right:18px; color:#7f8eaf; font-size:10px; white-space:nowrap; pointer-events:none; }
+#petmenu { position:absolute; left:0; bottom:calc(100% + 12px); z-index:2; width:286px; padding:12px;
+  display:none; color:var(--cat-text); background:var(--cat-bg); border:2px solid var(--cat-accent); border-radius:15px;
+  box-shadow:0 18px 44px rgba(0,0,0,.34), 0 2px 0 rgba(255,255,255,.7) inset; font-family:"Microsoft YaHei",sans-serif; }
+#petmenu.is-open { display:block; animation:petMenuIn .16s ease-out; }
+#petmenu::after { content:''; position:absolute; left:27px; bottom:-9px; width:14px; height:14px;
+  background:var(--cat-bg); border-right:2px solid var(--cat-accent); border-bottom:2px solid var(--cat-accent); transform:rotate(45deg); }
+#petmenu .pm-head { position:relative; z-index:1; display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:1px 3px 10px; }
+#petmenu .pm-head b { font-size:16px; letter-spacing:.4px; }
+#petmenu .pm-head span { color:var(--cat-text); font-size:10px; opacity:.55; }
+#petmenu .pm-grid { position:relative; z-index:1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#petmenu .pm-key { min-height:46px; padding:7px 8px; border:1px solid var(--cat-accent); border-radius:10px;
+  color:var(--cat-text); background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.42));
+  box-shadow:0 2px 0 rgba(0,0,0,.1), 0 1px 0 rgba(255,255,255,.9) inset; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+#petmenu .pm-key:hover { color:#fff; background:var(--cat-accent); transform:translateY(-1px); }
+#petmenu .pm-key:active { transform:translateY(1px); box-shadow:0 1px 0 rgba(0,0,0,.14) inset; }
+@keyframes petMenuIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+@media (max-width:1120px) { .bar-hint { display:none; } }
 
 /* 猫右键「撸一下」面板 */
 #catmenu { position:fixed; z-index:99; display:none; width:240px; padding:11px; color:var(--cat-text);
@@ -158,10 +182,6 @@ body { background: linear-gradient(135deg,#1b2a4a 0%, #2d4373 45%, #4a5d8f 100%)
   #relationList { max-height:136px; }
   #onboarding { top:auto; left:10px; right:10px; bottom:188px; width:auto; }
   #tip { font-size:10px; line-height:1.5; }
-  #bar { height:58px; padding:0 6px; gap:4px; overflow:hidden; justify-content:space-between; }
-  .btn { flex:0 0 42px; width:42px; padding:7px 0; font-size:0; line-height:1; text-align:center; }.btn::before { font-size:18px; }#feedBtn::before { content:'🍚'; }#danceBtn::before { content:'🎵'; }#sleepBtn::before { content:'💤'; }
-  .skin { flex:0 0 24px; width:24px; height:24px; }
-  #clock,#szS,#szM,#szL { display:none; }
 }
 /* ===== P0 landing optimization ===== */
 :root { --ink:#fff8e7; --muted:#b9c5e5; --panel:#151d35; --panel-line:#566897; --sun:#ffd76e; --orange:#ff9f43; }
@@ -354,11 +374,8 @@ body::before { content:''; position:fixed; inset:0; z-index:1; pointer-events:no
 @keyframes hudUnlock { 0%,100%{box-shadow:none} 38%{box-shadow:0 0 0 5px rgba(242,199,110,.1),0 0 18px rgba(242,199,110,.18)} }
 @keyframes hudUnlockText { 0%,100%{color:#f7dfaa} 45%{color:#fff2c9} }
 #onboarding { display:none !important; }
-#bar { display:none; height:52px; background:rgba(13,18,33,.88); border-top-color:rgba(89,108,159,.55); backdrop-filter:blur(14px); }
+#bar { background:rgba(13,18,33,.9); border-top-color:rgba(89,108,159,.55); backdrop-filter:blur(14px); }
 body.is-playing #bar { display:flex; }
-#bar .btn { min-height:36px; border-radius:10px; }
-#bar .skin { width:24px; height:24px; }
-#clock { font-variant-numeric:tabular-nums; }
 #playUi { display:none; position:fixed; top:18px; left:50%; transform:translateX(-50%); z-index:20; align-items:center; gap:8px;
   padding:7px 8px 7px 13px; border:1px solid #5b6fab; border-radius:999px; color:#eaf0ff; background:rgba(18,26,48,.88);
   box-shadow:0 10px 32px rgba(0,0,0,.25); backdrop-filter:blur(14px); font-size:12px; }
@@ -448,13 +465,21 @@ body.is-playing #playUi { display:flex; }
   #relationList { margin-left:14px; margin-right:14px; max-height:150px; }
   #tip { padding-left:14px; padding-right:14px; }
   #backBtn { width:calc(100% - 28px); margin-left:14px; margin-right:14px; }
-  #bar { display:none !important; }
+  #bar { height:calc(64px + env(safe-area-inset-bottom)); padding:0 8px env(safe-area-inset-bottom); }
+  .bar-actions { width:100%; gap:5px; }
+  .bar-pet-wrap { flex:1 1 0; min-width:0; }
+  .bar-btn { flex:1 1 0; min-width:0; min-height:46px; padding:0 4px; flex-direction:column; gap:2px; border-radius:12px; font-size:11px; }
+  .bar-pet-wrap .bar-btn { width:100%; }
+  .bar-btn .bar-icon { font-size:15px; }
+  .bar-btn .bar-chevron { display:none; }
+  .bar-hint { display:none; }
+  #petmenu { width:min(286px,calc(100vw - 16px)); }
   #playUi { top:10px; gap:5px; padding:5px 6px 5px 11px; max-width:calc(100vw - 112px); }
   .trial-desktop { display:none; }
   .trial-mobile { display:inline; }
   #playUi .trial-time { font-size:10px; }
   #playUi button, #playUi a { min-height:34px; padding:0 9px; font-size:10px; }
-  #toast { bottom:18px; }
+  #toast { bottom:calc(74px + env(safe-area-inset-bottom)); }
   #downloadInfo { width:100%; max-width:100%; border-radius:22px 22px 0 0; margin:auto 0 0; max-height:92dvh; }
   #downloadInfo .info-shell { padding:24px 18px max(20px, env(safe-area-inset-bottom)); }
   #downloadInfo h2 { font-size:23px; padding-right:42px; }
@@ -496,8 +521,13 @@ body.is-playing #playUi { display:flex; }
 #siteFooter .foot-copy { opacity:.7; }
 body.is-playing #topNav, body.is-playing #siteFooter,
 body.is-intro-playing #topNav, body.is-intro-playing #siteFooter { opacity:0; pointer-events:none; }
-.feat-dialog { width:min(620px,calc(100vw - 32px)); max-height:min(92dvh, calc(100dvh - 32px)); padding:0; border:1px solid #e6c58e; border-radius:20px; color:#3f2a13; background:#fff8e9; box-shadow:0 30px 90px rgba(0,0,0,.48); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.feat-dialog { width:min(620px,calc(100vw - 32px)); max-height:min(92dvh, calc(100dvh - 32px)); margin:auto; padding:0; border:1px solid #e6c58e; border-radius:20px; color:#3f2a13; background:#fff8e9; box-shadow:0 30px 90px rgba(0,0,0,.48); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
 .feat-dialog::backdrop { background:rgba(7,12,26,.72); backdrop-filter:blur(5px); }
+#skinPicker .info-shell, #faqDialog .info-shell { position:relative; padding:24px 26px max(24px, env(safe-area-inset-bottom)); }
+#skinPicker .info-close, #faqDialog .info-close { position:absolute; top:16px; right:16px; width:36px; height:36px; padding:0; border:1px solid rgba(92,58,18,.2); border-radius:50%; color:#5c3a12; background:rgba(255,255,255,.58); font:inherit; font-size:19px; line-height:1; cursor:pointer; }
+#skinPicker .info-close:hover, #faqDialog .info-close:hover { background:#fff; }
+#skinPicker .info-kicker, #faqDialog .info-kicker { color:#b76718; font-size:10.5px; font-weight:800; letter-spacing:1.1px; }
+#skinPicker .info-intro, #faqDialog .info-intro { margin-top:7px; color:#745937; font-size:13px; line-height:1.6; }
 .feat-dialog h2 { margin-top:7px; padding-right:35px; font-size:26px; line-height:1.25; letter-spacing:-.7px; }
 .skin-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:16px; }
 .skin-card { display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 10px 12px; border:2px solid #ead3aa; border-radius:14px; background:rgba(255,255,255,.52); font:inherit; cursor:pointer; text-align:center; transition:border-color .15s ease, transform .15s ease; }
@@ -520,6 +550,7 @@ body.is-intro-playing #topNav, body.is-intro-playing #siteFooter { opacity:0; po
 .faq-body { padding:0 0 12px; color:#5f4a2f; font-size:12px; line-height:1.72; }
 @media (max-width:640px) {
   .feat-dialog { width:100%; max-width:100%; border-radius:18px 18px 0 0; margin:auto 0 0; }
+  #skinPicker .info-shell, #faqDialog .info-shell { padding:22px 18px max(22px, env(safe-area-inset-bottom)); }
   .skin-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #siteFooter { display:none; }
   .nav-link { padding:8px 8px; font-size:11px; }
@@ -919,7 +950,7 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
       <span class="hud-cta-arrow" aria-hidden="true">›</span>
     </button>
     <details id="relationBook"><summary><span class="hud-row-icon relation" aria-hidden="true"></span><span class="hud-row-copy"><b>关系动作</b><small id="relationCount">已解锁 1/10</small></span><span class="hud-row-arrow" aria-hidden="true"></span></summary><div id="relationList"></div></details>
-    <details id="hudHelp"><summary><span class="hud-row-icon help" aria-hidden="true">?</span><span class="hud-row-copy"><b>怎么互动？</b><small>摸摸、拖拽和右键</small></span><span class="hud-row-arrow" aria-hidden="true"></span></summary><div id="tip"><div class="hud-help-row"><b>摸摸</b><span>按住轻轻晃动；拖远可以给我挪窝</span></div><div class="hud-help-row"><b>招呼</b><span>单击戳一下；右键打开四种互动</span></div><div class="hud-help-row"><b>陪伴</b><span>在页面里打字，我会凑过来看看</span></div></div></details>
+    <details id="hudHelp"><summary><span class="hud-row-icon help" aria-hidden="true">?</span><span class="hud-row-copy"><b>怎么互动？</b><small>摸摸、拖拽和右键</small></span><span class="hud-row-arrow" aria-hidden="true"></span></summary><div id="tip"><div class="hud-help-row"><b>摸摸</b><span>按住轻轻晃动；拖远可以给我挪窝</span></div><div class="hud-help-row"><b>招呼</b><span>单击戳一下；右键打开互动菜单</span></div><div class="hud-help-row"><b>陪伴</b><span>在页面里打字，我会凑过来看看</span></div></div></details>
     <button id="backBtn" type="button">躲起来</button>
   </div>
 </details>
@@ -1055,16 +1086,20 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
   </section>
 </main>
 <div id="bar">
-  <button class="btn" id="feedBtn" aria-label="投喂" title="投喂">🍚 投喂</button>
-  <button class="btn" id="danceBtn" aria-label="跳舞" title="跳舞">🎵 跳舞</button>
-  <button class="btn" id="sleepBtn" aria-label="睡觉" title="睡觉">💤 睡吧</button>
-  <span class="skin on" data-skin="orange" style="background:#f5a742" title="橘猫"></span>
-  <span class="skin" data-skin="grey" style="background:#b9bcc9" title="灰猫"></span>
-  <span class="skin" data-skin="calico" style="background:#f6f1e7" title="三花"></span><span class="skin" data-skin="black" style="background:#454550" title="黑猫"></span><span class="skin" data-skin="cow" style="background:#f7f7f4" title="奶牛猫"></span><span class="skin" data-skin="cyber" style="background:#ff9ecf" title="赛博咪咪限定"></span>
-  <button class="btn" id="szS">小</button>
-  <button class="btn" id="szM">标准</button>
-  <button class="btn" id="szL">大</button>
-  <div id="clock">--:--</div>
+  <div class="bar-actions" aria-label="和小猫互动">
+    <div class="bar-pet-wrap">
+      <button class="bar-btn" id="petBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="petmenu" title="摸摸小猫">
+        <span class="bar-icon" aria-hidden="true">🐾</span><span class="bar-btn-text">摸摸</span><span class="bar-chevron" aria-hidden="true">▾</span>
+      </button>
+      <div id="petmenu" role="menu" aria-label="摸摸动作"></div>
+    </div>
+    <button class="bar-btn" id="feedBtn" type="button" aria-label="投喂" title="投喂"><span class="bar-icon" aria-hidden="true">🍚</span><span class="bar-btn-text">投喂</span></button>
+    <button class="bar-btn" id="wandBtn" type="button" aria-label="玩逗猫棒" title="和小猫玩逗猫棒"><span class="bar-icon" aria-hidden="true">🎣</span><span class="bar-btn-text">逗猫棒</span></button>
+    <button class="bar-btn" id="danceBtn" type="button" aria-label="跳舞" title="跳舞"><span class="bar-icon" aria-hidden="true">🎵</span><span class="bar-btn-text">跳舞</span></button>
+    <button class="bar-btn" id="sleepBtn" type="button" aria-label="睡觉" title="睡觉"><span class="bar-icon" aria-hidden="true">💤</span><span class="bar-btn-text">睡觉</span></button>
+    <button class="bar-btn" id="dressBtn" type="button" aria-label="装扮小猫" title="换皮肤和尺寸"><span class="bar-icon" aria-hidden="true">🎨</span><span class="bar-btn-text">装扮</span></button>
+  </div>
+  <span class="bar-hint">右键小猫也能直接互动</span>
 </div>
 <div id="catmenu"><div class="mi" data-act="hide">躲起来</div></div>
 <footer id="siteFooter">
@@ -1241,8 +1276,9 @@ let overCatNow = false, petting = false, petTick = 0, petMoves = 0, moving = fal
 let petLastPoint = null, pointerSeen = false;
 let pointerKind = matchMedia('(pointer:fine)').matches ? 'mouse' : 'touch';
 const PIXEL_HAND = {
-  img:new Image(), mirror:new Image(), typing:new Image(), typingMirror:new Image(), ready:false, failed:false,
+  img:new Image(), mirror:new Image(), typing:new Image(), typingMirror:new Image(), grip:new Image(), ready:false, failed:false,
   scale:0.0648, anchorX:620, anchorY:690, mirrorAnchorX:916,
+  gripScale:0.08, gripAnchorX:655, gripAnchorY:260,
   strokeDir:0, strokeEnergy:0, strokeX:0, strokeY:0, impactAt:0,
   press:0, sway:0, tilt:0, lastAt:0
 };
@@ -1285,6 +1321,9 @@ function refreshPointerUI(px,py){
   const cursor = handVisible ? 'none' : 'default';
   if (cv.style.cursor !== cursor) cv.style.cursor = cursor;
 }
+function pixelHandImageReady(img){
+  return !!img && img.complete && img.naturalWidth > 0;
+}
 function refreshPixelHandReady(){
   PIXEL_HAND.ready = !PIXEL_HAND.failed && PIXEL_HAND.img.naturalWidth > 0 && PIXEL_HAND.mirror.naturalWidth > 0;
   if (PIXEL_HAND.ready && pointerSeen) refreshPointerUI(lastMouse.x,lastMouse.y);
@@ -1305,6 +1344,8 @@ PIXEL_HAND.typing.decoding = 'sync';
 PIXEL_HAND.typingMirror.decoding = 'sync';
 PIXEL_HAND.typing.src = 'assets/pixel-hand-typing.png?v=20261209-hand2';
 PIXEL_HAND.typingMirror.src = 'assets/pixel-hand-typing-mirror.png?v=20261209-hand2';
+PIXEL_HAND.grip.decoding = 'sync';
+PIXEL_HAND.grip.src = 'assets/pixel-hand-grip.png?v=20261213-handset2';
 
 function dateKey(d){
   var x = d || new Date();
@@ -1385,7 +1426,7 @@ function syncRelationBook(){
 const ONBOARDING_STEPS = [
   {title:'先点我一下',body:'左键点我，我会喵一声回应你。以后我就住在这个页面里陪你。'},
   {title:'按住摸一摸',body:'按住我左右移动是摸摸。拖远一点，就能把我搬到别处。'},
-  {title:'右键打开「撸一下」',body:'摸头、挠下巴、顺毛和捏爪爪都在这里。先试试最喜欢哪一个。'}
+  {title:'右键打开「撸一下」',body:'摸头、挠下巴、顺毛、捏爪爪和逗猫棒都在这里。先试试最喜欢哪一个。'}
 ];
 function syncOnboarding(){
   if (onboardingStep<0) return;
@@ -1735,7 +1776,6 @@ function applySkin(id, silent){
   rs.setProperty('--cat-accent', v.stripe);
   rs.setProperty('--cat-hover', v.body);
   rs.setProperty('--cat-text', v.eye);
-  document.querySelectorAll('.skin').forEach(function(el){ el.classList.toggle('on', el.dataset.skin===id); });
   document.querySelectorAll('.skin-card').forEach(function(el){ el.classList.toggle('on', el.dataset.skin===id); });
   document.getElementById('hudTitle').textContent = '🐱 ' + (SKIN_NAMES[id] || '猫咪');
   if (!silent){ say(pick(T.skinOk)); spawnParticle(cat.x, cat.y-110, '✨'); saveNow(); }
@@ -1957,11 +1997,14 @@ function finishPet(e,cancelled){
 addEventListener('pointerup', function(e){ finishPet(e,false); });
 addEventListener('pointercancel', function(e){ finishPet(e,true); });
 
-// 落地页只展示已经稳定、最值得体验的四个贴近互动。
-const CAT_MENU_ACTIONS = [
+// 落地页只展示已经稳定、最值得体验的互动。
+const PET_MENU_ACTIONS = [
   {id:'head',label:'摸头',tone:'warm'}, {id:'chin',label:'挠下巴',tone:'warm'},
   {id:'brush',label:'顺毛',tone:'warm'}, {id:'paw',label:'捏爪爪',tone:'warm'}
 ];
+const CAT_MENU_ACTIONS = PET_MENU_ACTIONS.concat([
+  {id:'wand',label:'逗猫棒',tone:'play'}
+]);
 const MENU_LINES = {
   head:['摸摸头…舒服','呼噜呼噜','再摸一下嘛'], chin:['下巴也要挠','这里最舒服','咕噜咕噜…'],
   brush:['毛顺了喵','今天也很蓬松','呼噜…好舒服'], paw:['爪爪不给捏！','轻轻按一下','喵！'],
@@ -1969,6 +2012,50 @@ const MENU_LINES = {
   stretch:['伸个大大的懒腰','骨头都舒展开了'], spin:['转一圈！','喵喵回旋','看我的！']
 };
 const catMenu = document.getElementById('catmenu');
+const petBtn = document.getElementById('petBtn');
+const petMenu = document.getElementById('petmenu');
+function renderPetMenu(){
+  petMenu.innerHTML = '<div class="pm-head"><b>摸摸小猫</b><span>选一个动作</span></div><div class="pm-grid" role="none">'+
+    PET_MENU_ACTIONS.map(function(action){
+      return '<button type="button" class="pm-key" role="menuitem" data-action="'+action.id+'">'+action.label+'</button>';
+    }).join('')+'</div>';
+}
+function setPetMenuOpen(open, focusFirst){
+  petMenu.classList.toggle('is-open', open);
+  petBtn.classList.toggle('is-open', open);
+  petBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open && focusFirst){
+    var first = petMenu.querySelector('[role="menuitem"]');
+    if (first) first.focus();
+  }
+}
+function closePetMenu(restoreFocus){
+  if (!petMenu.classList.contains('is-open')) return;
+  setPetMenuOpen(false, false);
+  if (restoreFocus) petBtn.focus();
+}
+renderPetMenu();
+petBtn.addEventListener('click', function(){
+  markInteracted();
+  catMenu.style.display='none';
+  var open = !petMenu.classList.contains('is-open');
+  setPetMenuOpen(open, open);
+});
+petMenu.addEventListener('click', function(e){
+  var key=e.target.closest('[data-action]');
+  if(!key) return;
+  closePetMenu(false);
+  playCatMenuAction(key.dataset.action);
+});
+addEventListener('pointerdown', function(e){
+  if(petMenu.classList.contains('is-open') && !petMenu.contains(e.target) && !petBtn.contains(e.target)) closePetMenu(false);
+}, true);
+addEventListener('keydown', function(e){
+  if(e.key==='Escape' && petMenu.classList.contains('is-open')){
+    e.preventDefault();
+    closePetMenu(true);
+  }
+});
 function renderCatMenu(){
   var keys = CAT_MENU_ACTIONS.map(function(action){
     return '<button type="button" class="cm-key '+action.tone+'" role="menuitem" data-action="'+action.id+'"><span>'+action.label+'</span></button>';
@@ -1983,7 +2070,13 @@ function placeCatMenu(x,y){
   var top=Math.max(12,Math.min(barTop-mh-8,y+10));
   catMenu.style.left=left+'px'; catMenu.style.top=top+'px';
 }
-function openCatMenu(x,y){ renderCatMenu(); catMenu.style.display='block'; placeCatMenu(x,y); if(onboardingStep===2) finishOnboarding(false); }
+function openCatMenu(x,y){
+  closePetMenu(false);
+  renderCatMenu();
+  catMenu.style.display='block';
+  placeCatMenu(x,y);
+  if(onboardingStep===2) finishOnboarding(false);
+}
 function finishWandPlay(now) {
   if (!wandPlay.active) return;
   wandPlay.active = false;
@@ -2050,8 +2143,10 @@ function reactFromMenu(kind){
   spawnParticle(cat.x+(Math.random()*50-25),cat.y-112,kind==='wand'?'★':(kind==='paw'?'!':'♥'));
 }
 function playCatMenuAction(action){
+  markInteracted();
   if(action==='hide'){ setCatHidden(true); return; }
   if(wandPlay.active){ say('先等我把这根抓住嘛',1000); return; }
+  if(action==='wand'){ startWandPlay(performance.now()); return; }
   if(action==='feed'){ feed(); return; }
   if(action==='dance'){ dance(); return; }
   if(action==='sleep'){ sleepCmd(); return; }
@@ -2083,23 +2178,15 @@ document.getElementById('backBtn').addEventListener('click', function(){
 
 // 按钮
 document.getElementById('feedBtn').addEventListener('click', feed);
+document.getElementById('wandBtn').addEventListener('click', function(){ playCatMenuAction('wand'); });
 document.getElementById('danceBtn').addEventListener('click', dance);
 document.getElementById('sleepBtn').addEventListener('click', sleepCmd);
-document.getElementById('quietBtn').addEventListener('click', toggleQuiet);
-document.getElementById('szS').addEventListener('click', function(){ setSize(0.75,'s'); });
-document.getElementById('szM').addEventListener('click', function(){ setSize(1,'m'); });
-document.getElementById('szL').addEventListener('click', function(){ setSize(1.5,'l'); });
-document.querySelectorAll('.skin').forEach(function(el){
-  el.addEventListener('click', function(){ applySkin(el.dataset.skin); });
+document.getElementById('dressBtn').addEventListener('click', function(){
+  markInteracted();
+  closePetMenu(false);
+  openFeatDialog(skinDialog);
 });
-
-// 时钟
-function tickClock(){
-  var d = new Date();
-  document.getElementById('clock').textContent =
-    String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-}
-setInterval(tickClock,1000); tickClock();
+document.getElementById('quietBtn').addEventListener('click', toggleQuiet);
 
 // 绘制
 function r(u,v,w,h,c){ ctx.fillStyle=c; ctx.fillRect(u,v,w,h); }
@@ -2630,6 +2717,29 @@ function drawWandHandFront(wf, now) {
   ctx.restore();
 }
 
+function drawWandPixelHand(wf, now) {
+  const u = wf.scale;
+  const dx = wf.tipX - wf.handX, dy = wf.tipY - wf.handY;
+  const ang = Math.atan2(dy, dx);
+  const bob = Math.sin(now / 126 + wf.side * 0.8) * 0.03 * wf.handMotion;
+  const mirrored = dx > 0;
+  const gripSc = PIXEL_HAND.gripScale * u;
+  // 素材原始杆朝左、手腕在右；右向握杆时水平翻转，再按局部杆角度旋转。
+  const gripAng = ang - (mirrored ? 0 : Math.PI);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(wf.handX, wf.handY);
+  ctx.rotate(gripAng + bob);
+  ctx.scale(mirrored ? -1 : 1, 1);
+  ctx.drawImage(
+    PIXEL_HAND.grip,
+    -PIXEL_HAND.gripAnchorX * gripSc,
+    -PIXEL_HAND.gripAnchorY * gripSc,
+    PIXEL_HAND.grip.width * gripSc,
+    PIXEL_HAND.grip.height * gripSc
+  );
+  ctx.restore();
+}
 function drawWandRod(wf, now) {
   const u = wf.scale;
   const dx = wf.rodEndX - wf.handX;
@@ -2717,10 +2827,12 @@ function drawWandPlay(now) {
   if (wf.propAlpha <= 0.005 || wf.phase === 'groom' || wf.phase === 'settle') return;
   ctx.save();
   ctx.globalAlpha = wpClamp01(wf.propAlpha);
-  drawWandHandBack(wf, now);
+  const gripReady = pixelHandImageReady(PIXEL_HAND.grip);
+  if (!gripReady) drawWandHandBack(wf, now);
   drawWandRod(wf, now);
+  if (gripReady) drawWandPixelHand(wf, now);
   drawWandString(wf, now);
-  drawWandHandFront(wf, now);
+  if (!gripReady) drawWandHandFront(wf, now);
   drawWandLure(wf, now);
   drawWandGripPaws(now, wf);
   if (wf.contactFresh) {
