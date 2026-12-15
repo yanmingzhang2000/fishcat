@@ -38,7 +38,7 @@
 - 未签名应用首次运行时可能触发 Windows SmartScreen。正确路径是「更多信息」→「仍要运行」；浏览器拦截时选择「保留」。
 - 本机 MSI 构建曾因 Windows Installer ICE 校验失败（`LGHT0217`、`0x643`）中止，因此本版只发布便携版和 NSIS。
 - NSIS/Tauri 构建日志中的 `__TAURI_BUNDLE_TYPE variable not found` 警告来自当前无 updater 的打包流程，暂不阻塞本版。
-- 标签推送后仍需实际下载线上两个资产，确认版本、大小与 SHA-256 和本记录一致。
+- `v0.2.9` 已从 GitHub Release 和 GitHub Pages 各下载两个资产，版本、大小与 SHA-256 均和本记录一致。
 - `v0.2.9` 的标题区拖动、窗口边界限制与位置记忆已通过自动化检查；真实卡片拖动与关机冷启动仍需实机反馈。
 
 ## 校验方式
@@ -79,9 +79,9 @@ Get-FileHash .\FishCat-portable.exe -Algorithm SHA256
 - [x] 确认两个文件的 FileVersion / ProductVersion 均为 `0.2.9`。
 - [x] 确认两个文件均为 `NotSigned`，落地页与 Release 文案明确提示 SmartScreen。
 - [x] 更新本文件、`website/index.html`、`README.md` 和 `ROADMAP.md`。
-- [ ] 检查最终差异，提交代码并创建、推送 `v0.2.9` 标签。
+- [x] 检查最终差异，提交代码并创建、推送 `v0.2.9` 标签。
 - [ ] 在完成一次真实关机冷启动后确认白屏遮罩不再出现。
-- [ ] 确认 GitHub Actions 成功，并从落地页和 GitHub Release 各下载一次，核对 SHA-256 一致。
+- [x] 确认 GitHub Actions 成功，并从落地页和 GitHub Release 各下载一次，核对 SHA-256 一致。
 - [ ] 观察首批用户反馈，正式推广前再评估可信代码签名。
 
 ## 文档职责
