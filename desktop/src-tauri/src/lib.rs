@@ -1,8 +1,8 @@
 use mouse_position::mouse_position::Mouse;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow,
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, Wry,
     menu::{Menu, MenuItem},
-    Wry,
     tray::TrayIconBuilder,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
@@ -129,10 +129,54 @@ struct TrayState {
     summon: MenuItem<Wry>,
 }
 
+struct StartupState {
+    frontend_ready: AtomicBool,
+}
+
 fn set_summon_hidden(app: &AppHandle, hidden: bool) {
     if let Some(state) = app.try_state::<TrayState>() {
-        let _ = state.summon.set_text(if hidden { "叫猫回来" } else { "躲起来" });
+        let _ = state
+            .summon
+            .set_text(if hidden { "叫猫回来" } else { "躲起来" });
     }
+}
+
+fn frontend_is_ready(app: &AppHandle) -> bool {
+    app.try_state::<StartupState>()
+        .is_some_and(|state| state.frontend_ready.load(Ordering::Acquire))
+}
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = fit_to_virtual_desktop(&window);
+        let _ = window.show();
+        set_summon_hidden(app, false);
+    }
+}
+
+#[tauri::command]
+fn frontend_ready(app: AppHandle, window: WebviewWindow) {
+    if let Some(state) = app.try_state::<StartupState>() {
+        state.frontend_ready.store(true, Ordering::Release);
+    }
+    let _ = fit_to_virtual_desktop(&window);
+    let _ = window.show();
+    set_summon_hidden(&app, false);
+}
+
+fn spawn_startup_watchdog(app: AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(10));
+        if frontend_is_ready(&app) {
+            return;
+        }
+
+        // 冷启动时 WebView2 偶尔会在内部页面就绪前返回错误页。窗口此时仍然隐藏，
+        // 只重载一次，避免一张错误页覆盖整个桌面。
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.reload();
+        }
+    });
 }
 
 fn save_path(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -374,10 +418,11 @@ fn spawn_foreground_poller(app: AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.set_focus();
-                set_summon_hidden(app, false);
+            if frontend_is_ready(app) {
+                show_main_window(app);
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.set_focus();
+                }
             }
         }))
         .plugin(tauri_plugin_opener::init())
@@ -396,16 +441,23 @@ pub fn run() {
             get_autostart,
             get_screen_layout,
             get_primary_monitor_layout,
-            fit_screens
+            fit_screens,
+            frontend_ready
         ])
         .setup(|app| {
+            app.manage(StartupState {
+                frontend_ready: AtomicBool::new(false),
+            });
+
             // ---- 托盘 ----
             let summon = MenuItem::with_id(app, "summon", "躲起来", true, None::<&str>)?;
             let card = MenuItem::with_id(app, "card", "小猫卡片…", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
 
             let menu = Menu::with_items(app, &[&summon, &card, &quit])?;
-            app.manage(TrayState { summon: summon.clone() });
+            app.manage(TrayState {
+                summon: summon.clone(),
+            });
 
             let _tray = TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
@@ -415,6 +467,12 @@ pub fn run() {
                     let id = event.id.as_ref().to_string();
                     match id.as_str() {
                         "summon" => {
+                            if !frontend_is_ready(app) {
+                                if let Some(w) = app.get_webview_window("main") {
+                                    let _ = w.reload();
+                                }
+                                return;
+                            }
                             if let Some(w) = app.get_webview_window("main") {
                                 match w.is_visible() {
                                     Ok(true) => {
@@ -424,7 +482,10 @@ pub fn run() {
                                     _ => {
                                         let _ = w.show();
                                         set_summon_hidden(app, false);
-                                        let _ = app.emit("tray-cmd", serde_json::json!({ "cmd": "summon" }));
+                                        let _ = app.emit(
+                                            "tray-cmd",
+                                            serde_json::json!({ "cmd": "summon" }),
+                                        );
                                     }
                                 }
                             }
@@ -447,9 +508,10 @@ pub fn run() {
             spawn_mouse_poller(app.handle().clone());
             spawn_input_listener(app.handle().clone());
             spawn_foreground_poller(app.handle().clone());
+            spawn_startup_watchdog(app.handle().clone());
             Ok(())
         })
-                .build(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| match event {
             // 系统重启/关机会销毁所有窗口并触发 ExitRequested：
@@ -465,4 +527,3 @@ pub fn run() {
             _ => {}
         });
 }
-

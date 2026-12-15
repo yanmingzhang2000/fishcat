@@ -52,11 +52,26 @@ html, body { background: transparent; overflow: hidden; width: 100%; height: 100
 }
 #catcard::-webkit-scrollbar { width: 6px; }
 #catcard::-webkit-scrollbar-thumb { background: var(--cat-accent); border-radius: 8px; }
-#catcard .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+#catcard .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#catcard .card-drag-handle {
+  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
+  margin: -4px 0; padding: 4px 6px 4px 2px; border-radius: 9px;
+  cursor: grab; user-select: none; touch-action: none;
+}
+#catcard .card-drag-handle:hover { background: color-mix(in srgb, var(--cat-accent) 9%, transparent); }
+#catcard .card-drag-handle.dragging,
+#catcard.is-dragging .card-drag-handle { cursor: grabbing; }
+#catcard.is-dragging { user-select: none; }
+#catcard .card-grip {
+  width: 9px; height: 25px; flex: 0 0 auto; opacity: .42;
+  background-image: radial-gradient(currentColor 1.2px, transparent 1.4px);
+  background-size: 5px 5px; background-position: center;
+}
+#catcard .card-heading { min-width: 0; }
 #catcard .card-kicker { display: block; color: var(--cat-accent); font-size: 9px; font-weight: 700; letter-spacing: 1.2px; margin-bottom: 1px; }
 #catcard h3 { color: var(--cat-text); font-size: 18px; line-height: 1.2; }
 #catcard .card-close {
-  width: 26px; height: 26px; padding: 0; color: var(--cat-text); background: rgba(255,255,255,.45);
+  width: 26px; height: 26px; flex: 0 0 auto; padding: 0; color: var(--cat-text); background: rgba(255,255,255,.45);
   border: 1px solid rgba(0,0,0,.12); border-radius: 8px; font-size: 18px; line-height: 22px; cursor: pointer;
 }
 #catcard .card-close:hover { color: #fff; background: var(--cat-accent); }
