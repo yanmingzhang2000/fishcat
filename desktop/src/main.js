@@ -59,6 +59,22 @@ for (const visual of Object.values(CARRY_VISUALS)) {
   visual.image.src = visual.path;
 }
 
+// 第四张正坐母版的位图动作帧。只替换默认橘猫，其他皮肤继续使用 Canvas 版本。
+const RASTER_CAT_A = {
+  sit: { image: new Image(), path: 'assets/fishcat-a/a-sit.png?v=20261215-eye-v2' },
+  blink: { image: new Image(), path: 'assets/fishcat-a/a-blink.png?v=20261215-eye-v2' },
+  petLeft: { image: new Image(), path: 'assets/fishcat-a/a-pet-left.png?v=20261215-eye-v2' },
+  petRight: { image: new Image(), path: 'assets/fishcat-a/a-pet-right.png?v=20261215-eye-v2' },
+  tailLeft: { image: new Image(), path: 'assets/fishcat-a/a-tail-left.png?v=20261215-eye-v2' },
+  tailRight: { image: new Image(), path: 'assets/fishcat-a/a-tail-right.png?v=20261215-eye-v2' },
+  sleep: { image: new Image(), path: 'assets/fishcat-a/a-sleep.png?v=20261215-eye-v2' },
+};
+const RASTER_CAT_ALPHA = new WeakMap();
+for (const frame of Object.values(RASTER_CAT_A)) {
+  frame.image.decoding = 'async';
+  frame.image.src = frame.path;
+}
+
 // 献宝是低频彩蛋：情境只提高对应物品权重，不锁死物品选择。
 const GIFT_WALK_SPEED = 0.19;
 const GIFT_MIN_BOND_LEVEL = 2;
@@ -759,6 +775,11 @@ function catLocalPoint(px, py) {
 }
 
 function catPetZone(px, py) {
+  if (typeof currentSkinId === 'string' && currentSkinId === 'orange' &&
+      typeof rasterCatPetZone === 'function') {
+    const rasterZone = rasterCatPetZone(px, py);
+    if (rasterZone !== null) return rasterZone;
+  }
   const p = catLocalPoint(px, py);
   // 头部：耳朵、额头、脸颊；只有脸的下半部算下巴。
   if (p.x >= 0.6 && p.x <= 9.6 && p.y >= -17.3 && p.y <= -6.5) {
@@ -791,6 +812,10 @@ function catLocalToScreen(lx, ly) {
 }
 
 function catZoneAnchor(zone) {
+  if (typeof rasterCatZoneAnchor === 'function') {
+    const rasterAnchor = rasterCatZoneAnchor(zone);
+    if (rasterAnchor) return rasterAnchor;
+  }
   const points = {
     head: [5, -13.5], chin: [6.6, -8.5], back: [-1.4, -5.4],
     belly: [2.2, -4.2], paw: [3.1, -1.2],
@@ -2701,6 +2726,133 @@ function getPetVisual(now, sitting) {
   return v;
 }
 
+// 位图骨架使用 1024px 画布，脚底锚点为 (512, 938)。20.4 个旧本地单位约等于整图宽。
+function rasterCatUnit() {
+  return (20.4 / 1024) * S * sizeScale;
+}
+
+function rasterCatImageReady(frame) {
+  return !!frame && frame.image.complete && frame.image.naturalWidth > 0;
+}
+
+function rasterCatIsBlocked(now) {
+  const transitioning = cat.poseFrom && cat.poseDuration &&
+    now < cat.poseStart + cat.poseDuration;
+  return currentSkinId !== 'orange' ||
+    transitioning ||
+    hasMicroAction() ||
+    feedPhase ||
+    wandPlay.active ||
+    giftRun.active ||
+    !!cat.carryKind ||
+    cat.rubUntil > now ||
+    cat.kneadUntil > now ||
+    cat.zoomiesUntil > now ||
+    cat.puffUntil > now ||
+    cat.dodgeT > 0 ||
+    cat.reactEnd > now ||
+    cat.spinEnd > now;
+}
+
+function getRasterCatFrame(now) {
+  if (rasterCatIsBlocked(now) || !rasterCatImageReady(RASTER_CAT_A.sit)) return null;
+  if (cat.pose === 'sleep') {
+    if (!rasterCatImageReady(RASTER_CAT_A.sleep)) return null;
+    return { kind: 'sleep', image: RASTER_CAT_A.sleep.image, overlay: null };
+  }
+  if (cat.pose !== 'sit' && cat.pose !== 'peek') return null;
+
+  const pettingPose = PET_VISUAL_POSES.has(cat.pose) && petPatience < PET_ANNOYED_AT;
+  const petVisual = getPetVisual(now, pettingPose);
+  if (petVisual.strength > 0.02) {
+    const petFrame = Math.floor(now / 480) % 2 === 0 ? RASTER_CAT_A.petLeft : RASTER_CAT_A.petRight;
+    if (rasterCatImageReady(petFrame)) {
+      return { kind: 'pet', image: petFrame.image, overlay: null };
+    }
+  }
+
+  const idleSlot = Math.floor(now / 2200) % 4;
+  const idleFrame = idleSlot === 1 ? RASTER_CAT_A.tailLeft
+    : idleSlot === 3 ? RASTER_CAT_A.tailRight
+      : RASTER_CAT_A.sit;
+  const base = rasterCatImageReady(idleFrame) ? idleFrame : RASTER_CAT_A.sit;
+  const overlay = cat.blink && rasterCatImageReady(RASTER_CAT_A.blink)
+    ? RASTER_CAT_A.blink.image
+    : null;
+  return { kind: 'sit', image: base.image, overlay };
+}
+
+function rasterCatImagePoint(px, py) {
+  const unit = Math.max(0.001, rasterCatUnit());
+  return {
+    x: 512 + cat.dir * (px - cat.x) / unit,
+    y: 938 + (py - cat.y) / unit,
+  };
+}
+
+function rasterCatAlphaAt(frame, x, y) {
+  if (!rasterCatImageReady(frame) || x < 0 || y < 0 || x >= 1024 || y >= 1024) return null;
+  let pixels = RASTER_CAT_ALPHA.get(frame.image);
+  if (typeof pixels === 'undefined') {
+    try {
+      const cache = document.createElement('canvas');
+      cache.width = 1024;
+      cache.height = 1024;
+      const cacheCtx = cache.getContext('2d', { willReadFrequently: true });
+      cacheCtx.drawImage(frame.image, 0, 0, 1024, 1024);
+      pixels = cacheCtx.getImageData(0, 0, 1024, 1024).data;
+    } catch (error) {
+      pixels = null;
+    }
+    RASTER_CAT_ALPHA.set(frame.image, pixels);
+  }
+  if (!pixels) return null;
+  return pixels[(Math.floor(y) * 1024 + Math.floor(x)) * 4 + 3];
+}
+
+function classifyRasterCatZone(kind, x, y) {
+  if (kind === 'sleep') {
+    if (y <= 805) {
+      if (y >= 610 && x >= 145 && x <= 525) return 'chin';
+      if (x <= 535) return 'head';
+    }
+    if (y >= 760 && x >= 175 && x <= 525) return 'paw';
+    if (y >= 600 && x >= 290 && x <= 640) return 'belly';
+    return 'back';
+  }
+  if (y <= 455) {
+    if (y >= 340 && x >= 330 && x <= 575) return 'chin';
+    return 'head';
+  }
+  if (y >= 820 && x >= 260 && x <= 555) return 'paw';
+  if (y >= 470 && x >= 350 && x <= 590) return 'belly';
+  return 'back';
+}
+
+function rasterCatPetZone(px, py) {
+  const frame = getRasterCatFrame(performance.now());
+  if (!frame) return null;
+  const imagePoint = rasterCatImagePoint(px, py);
+  const alpha = rasterCatAlphaAt({ image: frame.image }, imagePoint.x, imagePoint.y);
+  if (alpha === null) return null;
+  if (alpha <= 12) return '';
+  return classifyRasterCatZone(frame.kind, imagePoint.x, imagePoint.y);
+}
+
+function rasterCatZoneAnchor(zone) {
+  const frame = getRasterCatFrame(performance.now());
+  if (!frame) return null;
+  const points = frame.kind === 'sleep'
+    ? { head: [340, 650], chin: [330, 750], back: [720, 700], belly: [520, 820], paw: [310, 870] }
+    : { head: [430, 300], chin: [445, 410], back: [610, 700], belly: [455, 710], paw: [420, 860] };
+  const point = points[zone] || points.back;
+  const unit = Math.max(0.001, rasterCatUnit());
+  return {
+    x: cat.x + cat.dir * (point[0] - 512) * unit,
+    y: cat.y + (point[1] - 938) * unit,
+  };
+}
+
 
 // ===== 逗猫棒闭环 v9：原生扁平像素猫 + 单只手 =====
 const WP_PIVOT_X = 0.2;
@@ -3207,7 +3359,54 @@ function drawWandPlay(now) {
   ctx.restore();
 }
 
+function drawRasterCat(now) {
+  const frame = getRasterCatFrame(now);
+  if (!frame) return false;
+
+  const unit = Math.max(0.001, rasterCatUnit());
+  const typingBob = bondLevel() >= 4 && curMode === 'typing' &&
+    (cat.pose === 'sit' || cat.pose === 'peek')
+    ? Math.sin(now / 160) * 3.6 * sizeScale
+    : 0;
+  const baseY = cat.y + typingBob;
+  const shadowRadius = frame.kind === 'sleep' ? 50 * sizeScale : 34 * sizeScale;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.22)';
+  ctx.beginPath();
+  ctx.ellipse(cat.x, cat.y - 1 * sizeScale, shadowRadius, 6.5 * sizeScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(cat.x, baseY);
+  ctx.scale(cat.dir * unit, unit);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(frame.image, -512, -938, 1024, 1024);
+  if (frame.overlay) ctx.drawImage(frame.overlay, -512, -938, 1024, 1024);
+  ctx.restore();
+
+  if (frame.kind === 'sleep') {
+    const drift = (now / 900) % 1;
+    ctx.save();
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = '#8f7258';
+    ctx.font = `bold ${Math.max(11, 13 * sizeScale)}px "Microsoft YaHei"`;
+    ctx.textAlign = 'center';
+    ctx.fillText('z', cat.x + cat.dir * 28 * sizeScale, cat.y - (52 + drift * 18) * sizeScale);
+    ctx.fillText('Z', cat.x + cat.dir * 37 * sizeScale, cat.y - (72 + drift * 20) * sizeScale);
+    ctx.restore();
+  }
+  return true;
+}
+
 function drawCat(now) {
+  if (drawRasterCat(now)) return;
+  drawCanvasCat(now);
+}
+
+function drawCanvasCat(now) {
   const t = now / 1000;
   const sc = S * sizeScale;
   const pose = resolveCatPose(now);
