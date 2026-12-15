@@ -59,22 +59,6 @@ for (const visual of Object.values(CARRY_VISUALS)) {
   visual.image.src = visual.path;
 }
 
-// 第四张正坐母版的位图动作帧。只替换默认橘猫，其他皮肤继续使用 Canvas 版本。
-const RASTER_CAT_A = {
-  sit: { image: new Image(), path: 'assets/fishcat-a/a-sit.png?v=20261215-eye-v2' },
-  blink: { image: new Image(), path: 'assets/fishcat-a/a-blink.png?v=20261215-eye-v2' },
-  petLeft: { image: new Image(), path: 'assets/fishcat-a/a-pet-left.png?v=20261215-eye-v2' },
-  petRight: { image: new Image(), path: 'assets/fishcat-a/a-pet-right.png?v=20261215-eye-v2' },
-  tailLeft: { image: new Image(), path: 'assets/fishcat-a/a-tail-left.png?v=20261215-eye-v2' },
-  tailRight: { image: new Image(), path: 'assets/fishcat-a/a-tail-right.png?v=20261215-eye-v2' },
-  sleep: { image: new Image(), path: 'assets/fishcat-a/a-sleep.png?v=20261215-eye-v2' },
-};
-const RASTER_CAT_ALPHA = new WeakMap();
-for (const frame of Object.values(RASTER_CAT_A)) {
-  frame.image.decoding = 'async';
-  frame.image.src = frame.path;
-}
-
 // 献宝是低频彩蛋：情境只提高对应物品权重，不锁死物品选择。
 const GIFT_WALK_SPEED = 0.19;
 const GIFT_MIN_BOND_LEVEL = 2;
@@ -753,6 +737,7 @@ let lastSettingsUi = 0;
 addEventListener('resize', () => {
   resize();
   if (screenLayoutReady) syncScreenLayout(false);
+  if (catCard && catCard.style.display === 'block') positionCatCard();
 });
 
 const hearts = [];
@@ -774,11 +759,6 @@ function catLocalPoint(px, py) {
 }
 
 function catPetZone(px, py) {
-  if (typeof currentSkinId === 'string' && currentSkinId === 'orange' &&
-      typeof rasterCatPetZone === 'function') {
-    const rasterZone = rasterCatPetZone(px, py);
-    if (rasterZone !== null) return rasterZone;
-  }
   const p = catLocalPoint(px, py);
   // 头部：耳朵、额头、脸颊；只有脸的下半部算下巴。
   if (p.x >= 0.6 && p.x <= 9.6 && p.y >= -17.3 && p.y <= -6.5) {
@@ -811,10 +791,6 @@ function catLocalToScreen(lx, ly) {
 }
 
 function catZoneAnchor(zone) {
-  if (typeof rasterCatZoneAnchor === 'function') {
-    const rasterAnchor = rasterCatZoneAnchor(zone);
-    if (rasterAnchor) return rasterAnchor;
-  }
   const points = {
     head: [5, -13.5], chin: [6.6, -8.5], back: [-1.4, -5.4],
     belly: [2.2, -4.2], paw: [3.1, -1.2],
@@ -1227,13 +1203,23 @@ function toggleQuiet() {
   syncCatCardUI();
 }
 
+const CAT_CARD_POSITION_KEY = 'fishcat.card.position.v1';
 let catCard = null;
+let catCardManualPosition = false;
+let catCardSavedPosition = null;
+const catCardDrag = {
+  active: false, pointerId: null, handle: null,
+  startX: 0, startY: 0, startLeft: 0, startTop: 0, moved: false,
+};
 function buildCatCard() {
   catCard = document.createElement('div');
   catCard.id = 'catcard';
   catCard.innerHTML =
     '<div class="card-head">' +
-      '<div><span class="card-kicker">FISHCAT · 轻打卡</span><h3>小猫卡片</h3></div>' +
+      '<div class="card-drag-handle" title="按住这里拖动小猫卡片">' +
+        '<span class="card-grip" aria-hidden="true"></span>' +
+        '<div class="card-heading"><span class="card-kicker">FISHCAT · 轻打卡</span><h3>小猫卡片</h3></div>' +
+      '</div>' +
       '<button id="catCardClose" class="card-close" aria-label="收起卡片">×</button>' +
     '</div>' +
     '<div class="card-hello"><b>今天也见到你了</b><span>已陪伴 <strong id="spToday">0 分钟</strong></span></div>' +
@@ -1264,7 +1250,15 @@ function buildCatCard() {
     '</details>' +
     '<div class="card-footer"><button id="setClose" class="card-done">收好卡片</button><button id="quitBtn" class="card-quit">退出 FishCat</button></div>';
   document.body.appendChild(catCard);
+  restoreCatCardPosition();
   catCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+  const dragHandle = catCard.querySelector('.card-drag-handle');
+  dragHandle.addEventListener('pointerdown', beginCatCardDrag);
+  dragHandle.addEventListener('pointermove', moveCatCardDrag);
+  dragHandle.addEventListener('pointerup', endCatCardDrag);
+  dragHandle.addEventListener('pointercancel', endCatCardDrag);
+  dragHandle.addEventListener('lostpointercapture', endCatCardDrag);
+  dragHandle.addEventListener('contextmenu', (e) => e.preventDefault());
   catCard.querySelector('#catCardClose').addEventListener('click', closeCatCard);
   catCard.querySelector('#setClose').addEventListener('click', closeCatCard);
   catCard.querySelector('#quietBtn').addEventListener('click', toggleQuiet);
@@ -1357,16 +1351,105 @@ function syncCatCardUI() {
   catCard.querySelector('#quietBtn').textContent = manualQuiet ? '结束安静陪伴' : '安静 30 分钟';
   syncSizeUI();
 }
+function clampCatCardPosition(left, top) {
+  const width = catCard.offsetWidth || 312;
+  const height = catCard.offsetHeight || Math.min(480, H - 24);
+  const maxLeft = Math.max(12, W - width - 12);
+  const maxTop = Math.max(12, H - height - 12);
+  return {
+    left: Math.max(12, Math.min(maxLeft, left)),
+    top: Math.max(12, Math.min(maxTop, top)),
+  };
+}
+function setCatCardPosition(left, top) {
+  const pos = clampCatCardPosition(left, top);
+  catCard.style.left = pos.left + 'px';
+  catCard.style.top = pos.top + 'px';
+}
+function restoreCatCardPosition() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CAT_CARD_POSITION_KEY) || 'null');
+    if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+      catCardSavedPosition = { left: saved.left, top: saved.top };
+      catCardManualPosition = true;
+    }
+  } catch (e) { /* localStorage may be unavailable */ }
+}
+function saveCatCardPosition() {
+  if (!catCard) return;
+  const left = parseFloat(catCard.style.left);
+  const top = parseFloat(catCard.style.top);
+  if (!Number.isFinite(left) || !Number.isFinite(top)) return;
+  catCardSavedPosition = { left, top };
+  try {
+    localStorage.setItem(CAT_CARD_POSITION_KEY, JSON.stringify(catCardSavedPosition));
+  } catch (e) { /* localStorage may be unavailable */ }
+}
+function beginCatCardDrag(e) {
+  if (!catCard || catCardDrag.active || e.button !== 0 || !e.isPrimary) return;
+  const rect = catCard.getBoundingClientRect();
+  catCardDrag.active = true;
+  catCardDrag.pointerId = e.pointerId;
+  catCardDrag.handle = e.currentTarget;
+  catCardDrag.startX = e.clientX;
+  catCardDrag.startY = e.clientY;
+  catCardDrag.startLeft = rect.left;
+  catCardDrag.startTop = rect.top;
+  catCardDrag.moved = false;
+  e.currentTarget.setPointerCapture(e.pointerId);
+  e.currentTarget.classList.add('dragging');
+  catCard.classList.add('is-dragging');
+  e.preventDefault();
+  e.stopPropagation();
+}
+function moveCatCardDrag(e) {
+  if (!catCardDrag.active || e.pointerId !== catCardDrag.pointerId) return;
+  const dx = e.clientX - catCardDrag.startX;
+  const dy = e.clientY - catCardDrag.startY;
+  if (!catCardDrag.moved && Math.hypot(dx, dy) < 2) return;
+  catCardDrag.moved = true;
+  catCardManualPosition = true;
+  setCatCardPosition(catCardDrag.startLeft + dx, catCardDrag.startTop + dy);
+  e.preventDefault();
+  e.stopPropagation();
+}
+function endCatCardDrag(e) {
+  if (!catCardDrag.active || (e && e.pointerId !== catCardDrag.pointerId)) return;
+  const handle = catCardDrag.handle;
+  const pointerId = catCardDrag.pointerId;
+  const moved = catCardDrag.moved;
+  catCardDrag.active = false;
+  catCardDrag.pointerId = null;
+  catCardDrag.handle = null;
+  catCardDrag.moved = false;
+  if (handle) {
+    handle.classList.remove('dragging');
+    if (pointerId != null && handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+  }
+  if (catCard) catCard.classList.remove('is-dragging');
+  if (moved) saveCatCardPosition();
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}
 function positionCatCard() {
   if (!catCard || catCard.style.display !== 'block') return;
-  const width = catCard.offsetWidth || 304;
+  if (catCardManualPosition) {
+    const left = parseFloat(catCard.style.left);
+    const top = parseFloat(catCard.style.top);
+    const fallback = catCardSavedPosition || { left: 12, top: 12 };
+    setCatCardPosition(
+      Number.isFinite(left) ? left : fallback.left,
+      Number.isFinite(top) ? top : fallback.top
+    );
+    return;
+  }
+  const width = catCard.offsetWidth || 312;
   const height = catCard.offsetHeight || 480;
-  let left = cat.x < W / 2 ? cat.x + 92 * sizeScale : cat.x - width - 92 * sizeScale;
-  let top = cat.y - height - 24;
-  left = Math.max(12, Math.min(W - width - 12, left));
-  top = Math.max(12, Math.min(H - height - 12, top));
-  catCard.style.left = left + 'px';
-  catCard.style.top = top + 'px';
+  const left = cat.x < W / 2 ? cat.x + 92 * sizeScale : cat.x - width - 92 * sizeScale;
+  const top = cat.y - height - 24;
+  setCatCardPosition(left, top);
 }
 async function openCatCard() {
   closeCatMenu();
@@ -2618,133 +2701,6 @@ function getPetVisual(now, sitting) {
   return v;
 }
 
-// 位图骨架使用 1024px 画布，脚底锚点为 (512, 938)。20.4 个旧本地单位约等于整图宽。
-function rasterCatUnit() {
-  return (20.4 / 1024) * S * sizeScale;
-}
-
-function rasterCatImageReady(frame) {
-  return !!frame && frame.image.complete && frame.image.naturalWidth > 0;
-}
-
-function rasterCatIsBlocked(now) {
-  const transitioning = cat.poseFrom && cat.poseDuration &&
-    now < cat.poseStart + cat.poseDuration;
-  return currentSkinId !== 'orange' ||
-    transitioning ||
-    hasMicroAction() ||
-    feedPhase ||
-    wandPlay.active ||
-    giftRun.active ||
-    !!cat.carryKind ||
-    cat.rubUntil > now ||
-    cat.kneadUntil > now ||
-    cat.zoomiesUntil > now ||
-    cat.puffUntil > now ||
-    cat.dodgeT > 0 ||
-    cat.reactEnd > now ||
-    cat.spinEnd > now;
-}
-
-function getRasterCatFrame(now) {
-  if (rasterCatIsBlocked(now) || !rasterCatImageReady(RASTER_CAT_A.sit)) return null;
-  if (cat.pose === 'sleep') {
-    if (!rasterCatImageReady(RASTER_CAT_A.sleep)) return null;
-    return { kind: 'sleep', image: RASTER_CAT_A.sleep.image, overlay: null };
-  }
-  if (cat.pose !== 'sit' && cat.pose !== 'peek') return null;
-
-  const pettingPose = PET_VISUAL_POSES.has(cat.pose) && petPatience < PET_ANNOYED_AT;
-  const petVisual = getPetVisual(now, pettingPose);
-  if (petVisual.strength > 0.02) {
-    const petFrame = Math.floor(now / 480) % 2 === 0 ? RASTER_CAT_A.petLeft : RASTER_CAT_A.petRight;
-    if (rasterCatImageReady(petFrame)) {
-      return { kind: 'pet', image: petFrame.image, overlay: null };
-    }
-  }
-
-  const idleSlot = Math.floor(now / 2200) % 4;
-  const idleFrame = idleSlot === 1 ? RASTER_CAT_A.tailLeft
-    : idleSlot === 3 ? RASTER_CAT_A.tailRight
-      : RASTER_CAT_A.sit;
-  const base = rasterCatImageReady(idleFrame) ? idleFrame : RASTER_CAT_A.sit;
-  const overlay = cat.blink && rasterCatImageReady(RASTER_CAT_A.blink)
-    ? RASTER_CAT_A.blink.image
-    : null;
-  return { kind: 'sit', image: base.image, overlay };
-}
-
-function rasterCatImagePoint(px, py) {
-  const unit = Math.max(0.001, rasterCatUnit());
-  return {
-    x: 512 + cat.dir * (px - cat.x) / unit,
-    y: 938 + (py - cat.y) / unit,
-  };
-}
-
-function rasterCatAlphaAt(frame, x, y) {
-  if (!rasterCatImageReady(frame) || x < 0 || y < 0 || x >= 1024 || y >= 1024) return null;
-  let pixels = RASTER_CAT_ALPHA.get(frame.image);
-  if (typeof pixels === 'undefined') {
-    try {
-      const cache = document.createElement('canvas');
-      cache.width = 1024;
-      cache.height = 1024;
-      const cacheCtx = cache.getContext('2d', { willReadFrequently: true });
-      cacheCtx.drawImage(frame.image, 0, 0, 1024, 1024);
-      pixels = cacheCtx.getImageData(0, 0, 1024, 1024).data;
-    } catch (error) {
-      pixels = null;
-    }
-    RASTER_CAT_ALPHA.set(frame.image, pixels);
-  }
-  if (!pixels) return null;
-  return pixels[(Math.floor(y) * 1024 + Math.floor(x)) * 4 + 3];
-}
-
-function classifyRasterCatZone(kind, x, y) {
-  if (kind === 'sleep') {
-    if (y <= 805) {
-      if (y >= 610 && x >= 145 && x <= 525) return 'chin';
-      if (x <= 535) return 'head';
-    }
-    if (y >= 760 && x >= 175 && x <= 525) return 'paw';
-    if (y >= 600 && x >= 290 && x <= 640) return 'belly';
-    return 'back';
-  }
-  if (y <= 455) {
-    if (y >= 340 && x >= 330 && x <= 575) return 'chin';
-    return 'head';
-  }
-  if (y >= 820 && x >= 260 && x <= 555) return 'paw';
-  if (y >= 470 && x >= 350 && x <= 590) return 'belly';
-  return 'back';
-}
-
-function rasterCatPetZone(px, py) {
-  const frame = getRasterCatFrame(performance.now());
-  if (!frame) return null;
-  const imagePoint = rasterCatImagePoint(px, py);
-  const alpha = rasterCatAlphaAt({ image: frame.image }, imagePoint.x, imagePoint.y);
-  if (alpha === null) return null;
-  if (alpha <= 12) return '';
-  return classifyRasterCatZone(frame.kind, imagePoint.x, imagePoint.y);
-}
-
-function rasterCatZoneAnchor(zone) {
-  const frame = getRasterCatFrame(performance.now());
-  if (!frame) return null;
-  const points = frame.kind === 'sleep'
-    ? { head: [340, 650], chin: [330, 750], back: [720, 700], belly: [520, 820], paw: [310, 870] }
-    : { head: [430, 300], chin: [445, 410], back: [610, 700], belly: [455, 710], paw: [420, 860] };
-  const point = points[zone] || points.back;
-  const unit = Math.max(0.001, rasterCatUnit());
-  return {
-    x: cat.x + cat.dir * (point[0] - 512) * unit,
-    y: cat.y + (point[1] - 938) * unit,
-  };
-}
-
 
 // ===== 逗猫棒闭环 v9：原生扁平像素猫 + 单只手 =====
 const WP_PIVOT_X = 0.2;
@@ -3251,54 +3207,7 @@ function drawWandPlay(now) {
   ctx.restore();
 }
 
-function drawRasterCat(now) {
-  const frame = getRasterCatFrame(now);
-  if (!frame) return false;
-
-  const unit = Math.max(0.001, rasterCatUnit());
-  const typingBob = bondLevel() >= 4 && curMode === 'typing' &&
-    (cat.pose === 'sit' || cat.pose === 'peek')
-    ? Math.sin(now / 160) * 3.6 * sizeScale
-    : 0;
-  const baseY = cat.y + typingBob;
-  const shadowRadius = frame.kind === 'sleep' ? 50 * sizeScale : 34 * sizeScale;
-
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.22)';
-  ctx.beginPath();
-  ctx.ellipse(cat.x, cat.y - 1 * sizeScale, shadowRadius, 6.5 * sizeScale, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(cat.x, baseY);
-  ctx.scale(cat.dir * unit, unit);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(frame.image, -512, -938, 1024, 1024);
-  if (frame.overlay) ctx.drawImage(frame.overlay, -512, -938, 1024, 1024);
-  ctx.restore();
-
-  if (frame.kind === 'sleep') {
-    const drift = (now / 900) % 1;
-    ctx.save();
-    ctx.globalAlpha = 0.75;
-    ctx.fillStyle = '#8f7258';
-    ctx.font = `bold ${Math.max(11, 13 * sizeScale)}px "Microsoft YaHei"`;
-    ctx.textAlign = 'center';
-    ctx.fillText('z', cat.x + cat.dir * 28 * sizeScale, cat.y - (52 + drift * 18) * sizeScale);
-    ctx.fillText('Z', cat.x + cat.dir * 37 * sizeScale, cat.y - (72 + drift * 20) * sizeScale);
-    ctx.restore();
-  }
-  return true;
-}
-
 function drawCat(now) {
-  if (drawRasterCat(now)) return;
-  drawCanvasCat(now);
-}
-
-function drawCanvasCat(now) {
   const t = now / 1000;
   const sc = S * sizeScale;
   const pose = resolveCatPose(now);
@@ -4511,7 +4420,23 @@ globalThis.__FISH_CAT_GIFT__ = {
     };
   },
 };
-init();
+async function boot() {
+  try {
+    await init();
+  } catch (e) {
+    setDbg('INIT ERR: ' + e.message);
+    console.error('[FishCat] init failed', e);
+    return;
+  }
+  if (!invoke) return;
+  try {
+    await invoke('frontend_ready');
+  } catch (e) {
+    setDbg('READY ERR: ' + e.message);
+    console.error('[FishCat] frontend_ready failed', e);
+  }
+}
+boot();
 
 let lastDrawAt = 0;
 function loop(now) {
