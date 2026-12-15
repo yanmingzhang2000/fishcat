@@ -18,7 +18,7 @@
         "transparent": true,
         "alwaysOnTop": true,
         "skipTaskbar": true,
-        "dataDirectory": "webview2",
+        "dataDirectory": "webview2-v027",
         "resizable": false,
         "shadow": false
       }
