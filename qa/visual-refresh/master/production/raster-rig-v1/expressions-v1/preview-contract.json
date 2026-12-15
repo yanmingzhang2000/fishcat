@@ -1,0 +1,24 @@
+{
+  "full_body_frames": {
+    "open": "full/sit-open.png",
+    "half_55": "full/sit-half_55.png",
+    "closed": "full/sit-closed.png",
+    "half_25": "full/sit-half_25.png",
+    "content": "full/sit-content.png",
+    "sleep": "full/sit-sleep.png"
+  },
+  "motion_test_angles": [
+    -2.2,
+    0.0,
+    2.2
+  ],
+  "preview_gif": "validation/blink-256.gif",
+  "full_body_pixels_changed_outside_eye_masks": {
+    "half_55": 0,
+    "closed": 0,
+    "half_25": 0,
+    "content": 0,
+    "sleep": 0
+  },
+  "open_master_sha256": "9ee4651b2ba43a6c4fdd657a32e260752fde25a995cf34fc786b0b5ea4459e65"
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "character": "FishCat A",
+  "pose": "sit",
+  "status": "real raster layer proof v1",
+  "source": {
+    "master": "final/a-sit.png",
+    "sha256": "9ee4651b2ba43a6c4fdd657a32e260752fde25a995cf34fc786b0b5ea4459e65",
+    "canvas": [
+      1024,
+      1024
+    ]
+  },
+  "pivots": {
+    "head": [
+      436,
+      423
+    ],
+    "tail": [
+      648,
+      779
+    ],
+    "eye_left": [
+      391,
+      301
+    ],
+    "eye_right": [
+      520,
+      313
+    ]
+  },
+  "layers": {
+    "body": "layers/body-base.png",
+    "tail": "layers/tail.png",
+    "head": "layers/head.png",
+    "eye_left_reference": "layers/eye-left-reference.png",
+    "eye_right_reference": "layers/eye-right-reference.png"
+  },
+  "validation": {
+    "face_pixels_exact": true,
+    "opaque_pixels_exact": true,
+    "opaque_difference_pixels": 0,
+    "static_mean_abs_delta_all_canvas": 0.11546564,
+    "sizes": [
+      64,
+      96,
+      128,
+      256
+    ]
+  },
+  "policy": {
+    "identity_source": "approved fourth candidate only",
+    "vector_redraw_allowed": false,
+    "eyelids": "pending real-image expression source"
+  }
+}

@@ -1,0 +1,27 @@
+function eye(side) {
+  const left = side < 0;
+  const x = left ? 407 : 593;
+  const outer = left ? 351 : 649;
+  const inner = left ? 466 : 534;
+  const eyePath = left
+    ? 'M 353 347 C 378 325 416 319 464 333 C 458 357 436 378 405 382 C 381 384 362 370 353 347 Z'
+    : 'M 647 347 C 622 325 584 319 536 333 C 542 357 564 378 595 382 C 619 384 638 370 647 347 Z';
+  const upper = left
+    ? 'M 353 347 C 378 325 416 319 464 333'
+    : 'M 647 347 C 622 325 584 319 536 333';
+  const lower = left
+    ? 'M 357 361 C 381 384 414 390 451 374'
+    : 'M 643 361 C 619 384 586 390 549 374';
+  const gaze = left ? -2 : 2;
+  return `<g id="eye-${left ? 'left' : 'right'}">
+    <path d="${eyePath}" fill="url(#irisFill)" stroke="${C.ink}" stroke-width="3.3" stroke-linejoin="round"/>
+    <ellipse cx="${x + gaze}" cy="350" rx="12" ry="24" fill="#2b190f"/>
+    <ellipse cx="${x + gaze}" cy="350" rx="4.2" ry="20" fill="#160c08"/>
+    <ellipse cx="${x + gaze - 5.5}" cy="340" rx="4.8" ry="7.4" fill="#fffdf0" opacity=".94"/>
+    <circle cx="${x + gaze + 8}" cy="361" r="2.8" fill="#ffe29a" opacity=".75"/>
+    <path d="${upper}" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>
+    <path d="${lower}" fill="none" stroke="${C.inkSoft}" stroke-width="1.9" stroke-linecap="round" opacity=".72"/>
+    <path d="M ${outer + (left ? 1 : -1)} 336 Q ${outer + (left ? 17 : -17)} 325 ${outer + (left ? 36 : -36)} 326" fill="none" stroke="${C.orangeDeep}" stroke-width="3.1" stroke-linecap="round" opacity=".34"/>
+    <path d="M ${inner + (left ? -23 : 23)} 317 Q ${inner + (left ? -9 : 9)} 311 ${inner + (left ? 3 : -3)} 313" fill="none" stroke="${C.orangeShade}" stroke-width="2.2" stroke-linecap="round" opacity=".52"/>
+  </g>`;
+}

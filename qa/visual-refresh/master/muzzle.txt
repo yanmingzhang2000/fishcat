@@ -1,0 +1,14 @@
+      <g id="muzzle">
+        <path d="M 500 401 C 490 401 481 405 476 412 C 487 416 495 422 500 430 C 505 422 513 416 524 412 C 519 405 510 401 500 401 Z" fill="${C.pink}" stroke="${C.pinkDeep}" stroke-width="1.8"/>
+        <path d="M 500 430 C 500 440 491 442 485 436 C 478 451 464 458 453 451 M 500 430 C 500 440 509 442 515 436 C 522 451 536 458 547 451" fill="none" stroke="${C.ink}" stroke-width="2.3" stroke-linecap="round"/>
+        <ellipse cx="467" cy="443" rx="36" ry="24" fill="url(#creamFill)"/>
+        <ellipse cx="533" cy="443" rx="36" ry="24" fill="url(#creamFill)"/>
+        <path d="M 431 441 C 446 425 475 422 491 438" fill="none" stroke="${C.inkSoft}" stroke-width="1.8" stroke-linecap="round" opacity=".62"/>
+        <path d="M 569 441 C 554 425 525 422 509 438" fill="none" stroke="${C.inkSoft}" stroke-width="1.8" stroke-linecap="round" opacity=".62"/>
+        <path d="M 434 454 C 452 461 473 461 493 451 C 498 449 502 449 507 451 C 527 461 548 461 566 454" fill="none" stroke="${C.creamShade}" stroke-width="1.9" stroke-linecap="round" opacity=".78"/>
+        <path d="M 474 471 C 483 478 493 481 500 481 C 507 481 517 478 526 471 C 517 493 508 501 500 501 C 492 501 483 493 474 471 Z" fill="url(#creamFill)" opacity=".72"/>
+        <g fill="${C.orangeDeep}" opacity=".36">
+          <circle cx="438" cy="431" r="1.8"/><circle cx="451" cy="429" r="1.6"/><circle cx="464" cy="432" r="1.5"/>
+          <circle cx="536" cy="432" r="1.5"/><circle cx="549" cy="429" r="1.6"/><circle cx="562" cy="431" r="1.8"/>
+        </g>
+      </g>

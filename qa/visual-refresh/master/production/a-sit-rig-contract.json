@@ -1,0 +1,275 @@
+{
+  "schema_version": 1,
+  "character": "FishCat A",
+  "pose": "sit",
+  "status": "visual identity locked; animation layers pending production redraw",
+  "coordinate_space": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "origin": "top-left",
+    "units": "pixels"
+  },
+  "source": {
+    "master": "final/a-sit.png",
+    "alpha_bbox": [
+      253,
+      86,
+      771,
+      938
+    ],
+    "sha256": "9ee4651b2ba43a6c4fdd657a32e260752fde25a995cf34fc786b0b5ea4459e65"
+  },
+  "measurements": {
+    "alpha_width": 518,
+    "alpha_height": 852,
+    "safe_margin_min": 86,
+    "head_top": 87,
+    "chin_y": 422,
+    "head_with_ears_height": 335,
+    "paw_ground_y": 837,
+    "paw_supported_height": 750,
+    "head_to_paw_supported_height": 0.4467,
+    "eye_distance": 129.6,
+    "eye_vertical_offset": -12
+  },
+  "landmarks": {
+    "ear_left_tip": {
+      "x": 318,
+      "y": 87
+    },
+    "ear_left_pivot": {
+      "x": 353,
+      "y": 201
+    },
+    "ear_right_tip": {
+      "x": 608,
+      "y": 159
+    },
+    "ear_right_pivot": {
+      "x": 551,
+      "y": 225
+    },
+    "eye_left": {
+      "x": 391,
+      "y": 301
+    },
+    "eye_right": {
+      "x": 520,
+      "y": 313
+    },
+    "nose": {
+      "x": 445,
+      "y": 345
+    },
+    "muzzle": {
+      "x": 444,
+      "y": 376
+    },
+    "chin": {
+      "x": 444,
+      "y": 422
+    },
+    "neck_pivot": {
+      "x": 436,
+      "y": 423
+    },
+    "shoulder_left": {
+      "x": 389,
+      "y": 432
+    },
+    "shoulder_right": {
+      "x": 493,
+      "y": 432
+    },
+    "hip": {
+      "x": 464,
+      "y": 716
+    },
+    "paw_left_hind": {
+      "x": 293,
+      "y": 832
+    },
+    "paw_left_front": {
+      "x": 328,
+      "y": 838
+    },
+    "paw_right_front": {
+      "x": 417,
+      "y": 842
+    },
+    "paw_right_hind": {
+      "x": 524,
+      "y": 835
+    },
+    "tail_root": {
+      "x": 648,
+      "y": 779
+    }
+  },
+  "tail_spline": [
+    {
+      "x": 648,
+      "y": 779
+    },
+    {
+      "x": 695,
+      "y": 790
+    },
+    {
+      "x": 744,
+      "y": 804
+    },
+    {
+      "x": 760,
+      "y": 832
+    },
+    {
+      "x": 747,
+      "y": 862
+    },
+    {
+      "x": 716,
+      "y": 885
+    },
+    {
+      "x": 649,
+      "y": 902
+    },
+    {
+      "x": 554,
+      "y": 913
+    }
+  ],
+  "motion_groups": [
+    {
+      "id": "rig_root",
+      "z": 0,
+      "pivot": [
+        430,
+        824
+      ],
+      "purpose": "whole-character placement and breathing origin"
+    },
+    {
+      "id": "tail_back",
+      "z": 10,
+      "pivot": [
+        648,
+        779
+      ],
+      "purpose": "tail root and section hidden behind the torso"
+    },
+    {
+      "id": "hind_legs",
+      "z": 20,
+      "pivot": [
+        464,
+        716
+      ],
+      "purpose": "rear haunches and two hind paws"
+    },
+    {
+      "id": "torso",
+      "z": 30,
+      "pivot": [
+        436,
+        423
+      ],
+      "purpose": "adult sitting body and chest fur"
+    },
+    {
+      "id": "tail_front",
+      "z": 35,
+      "pivot": [
+        648,
+        779
+      ],
+      "purpose": "visible tail wrap and slow wag"
+    },
+    {
+      "id": "front_legs",
+      "z": 40,
+      "pivot": [
+        441,
+        612
+      ],
+      "purpose": "vertical forelegs and independent paw lifts"
+    },
+    {
+      "id": "ears",
+      "z": 50,
+      "pivot": [
+        353,
+        201,
+        551,
+        225
+      ],
+      "purpose": "two ear rotation groups with separate pivots"
+    },
+    {
+      "id": "head",
+      "z": 60,
+      "pivot": [
+        436,
+        423
+      ],
+      "purpose": "head tilt, nod and turn-back transitions"
+    },
+    {
+      "id": "muzzle",
+      "z": 70,
+      "pivot": [
+        444,
+        376
+      ],
+      "purpose": "short cat muzzle and whisker pads"
+    },
+    {
+      "id": "eyes",
+      "z": 80,
+      "pivot": [
+        391,
+        301,
+        520,
+        313
+      ],
+      "purpose": "iris and highlight motion with independent pivots"
+    },
+    {
+      "id": "eyelids",
+      "z": 90,
+      "pivot": [
+        444,
+        376
+      ],
+      "purpose": "open, blink, squint, content and sleep states"
+    }
+  ],
+  "motion_notes": {
+    "head_rotation_degrees": [
+      -6,
+      6
+    ],
+    "ear_rotation_degrees": [
+      -12,
+      12
+    ],
+    "tail_wag_hz": [
+      0.6,
+      1.6
+    ],
+    "tail_wag_px_at_96": [
+      2,
+      4
+    ],
+    "preserve": [
+      "eye distance",
+      "nose height",
+      "chin-to-neck gap",
+      "paw footprint",
+      "tail root"
+    ]
+  }
+}

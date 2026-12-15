@@ -1,0 +1,145 @@
+{
+  "schema_version": 2,
+  "character": "FishCat A",
+  "pose": "sit",
+  "status": "production raster motion rig proof",
+  "source": {
+    "master": "final/a-sit.png",
+    "sha256": "9ee4651b2ba43a6c4fdd657a32e260752fde25a995cf34fc786b0b5ea4459e65",
+    "canvas": [
+      1024,
+      1024
+    ]
+  },
+  "sleep_master": {
+    "path": "final/a-sleep.png",
+    "sha256": "aa74947c097ef09742fa5eab816b83a2b6dfd4257994be4c916ac64869c9ff30",
+    "canvas": [
+      1024,
+      1024
+    ],
+    "bbox": [
+      112,
+      450,
+      912,
+      938
+    ]
+  },
+  "expressions": {
+    "contract": "production/raster-rig-v1/expressions-v1/expression-contract.json",
+    "revision": "eye-v2",
+    "validation": {
+      "open_frame_pixel_exact": true,
+      "clean_changes_outside_eye_apertures": 0,
+      "changed_pixels_rgb": 10666,
+      "changed_pixels_alpha": 0,
+      "sizes": [
+        64,
+        96,
+        128,
+        256
+      ]
+    },
+    "frames_sha256": {
+      "head-open.png": "d9371b6d8244329a91f36cdc2db281a565470435b66654ebe5790f8f12cd3bce",
+      "head-half-55.png": "e28180f945859a79a619f67817ce443545c7a175d1adb3f7f015a175eeb91cf8",
+      "head-half-25.png": "8e9548862c6a7c895649d00f63975959cbd812367a6c78500b3ad73ebf7855fb",
+      "head-closed.png": "6f1e6e046f8b6fd5465b0d24f3ec1edc13f3311e8ac53dccac8e344967932cd7",
+      "head-content.png": "5e4a494effd1388b0a3a94719a1e1320d31014c174def88f1a0f7d896a765bfe",
+      "head-sleep.png": "ad0eef0f46d00fc3b430cc1b899a2ab09837886d2cf622c414a754f835da20f9"
+    }
+  },
+  "pivots": {
+    "head": [
+      436,
+      423
+    ],
+    "tail": [
+      648,
+      779
+    ],
+    "eye_left": [
+      391,
+      301
+    ],
+    "eye_right": [
+      520,
+      313
+    ]
+  },
+  "layers": {
+    "body": "layers/body-base.png",
+    "head": "layers/head.png",
+    "tail": "layers/tail.png",
+    "head_underlay_motion_only": "layers/head-underlay.png",
+    "tail_underlay_motion_only": "layers/tail-underlay.png"
+  },
+  "frames": {
+    "head-open": "frames/head-open.png",
+    "head-half-55": "frames/head-half-55.png",
+    "head-half-25": "frames/head-half-25.png",
+    "head-closed": "frames/head-closed.png",
+    "head-content": "frames/head-content.png",
+    "head-sleep": "frames/head-sleep.png"
+  },
+  "states": {
+    "idle": "states/idle.png",
+    "tail-left": "states/tail-left.png",
+    "tail-right": "states/tail-right.png",
+    "head-left": "states/head-left.png",
+    "head-right": "states/head-right.png",
+    "pet-left": "states/pet-left.png",
+    "pet-right": "states/pet-right.png",
+    "sleep-sit": "states/sleep-sit.png"
+  },
+  "underlap": {
+    "head_neck_px": 10,
+    "tail_root_policy": "fixed master alpha; no root transform"
+  },
+  "motion": {
+    "head_angle_deg": [
+      -2.0,
+      2.0
+    ],
+    "head_shift_px": 2.0,
+    "head_drop_px": [
+      1.5,
+      3.0
+    ],
+    "tail_tip_shift_x_px": [
+      -2.4,
+      2.4
+    ],
+    "tail_tip_shift_y_px": [
+      -0.6,
+      0.6
+    ],
+    "tail_tip_inner_erode_px": 12,
+    "pet_loop_ms": 960
+  },
+  "validation": {
+    "static_full_pixel_exact": true,
+    "head_layer_pixel_exact": true,
+    "deep_face_pixels_in_body": 0,
+    "tail_layer_pixels_on_cream_paw_zone": 0,
+    "tail_underlay_missing_pixels": 0,
+    "tail_silhouette_pixel_exact": true,
+    "tail_root_motion_delta_pixels": 0,
+    "tail_root_closeup_4x": "validation/tail-root-closeups-4x.png",
+    "sizes": [
+      64,
+      96,
+      128,
+      256
+    ],
+    "pet_loop_frames": 12
+  },
+  "policy": {
+    "identity_source": "approved fourth candidate only",
+    "facial_redraw": false,
+    "paw_in_tail_layer": false,
+    "sample_underlay": "original adjacent master pixels only",
+    "tail_motion": "fixed alpha silhouette with soft interior tip displacement",
+    "sleep_pose": "seated dozing only; side-lying pose remains separate work"
+  }
+}

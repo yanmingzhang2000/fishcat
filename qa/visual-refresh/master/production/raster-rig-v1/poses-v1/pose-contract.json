@@ -1,0 +1,35 @@
+{
+  "poses": {
+    "idle": "idle.png",
+    "pet-left": "pet-left.png",
+    "pet-right": "pet-right.png",
+    "sleep-sit": "sleep-sit.png"
+  },
+  "head_pivot": [
+    436,
+    423
+  ],
+  "tail_root": [
+    648,
+    779
+  ],
+  "pet_head_angle_deg": [
+    -2.4,
+    2.4
+  ],
+  "head_shift_px": [
+    2,
+    2
+  ],
+  "tail_angle_deg": [
+    -2.5,
+    2.5
+  ],
+  "face_source": "approved fourth master only",
+  "facial_redraw": false,
+  "small_sizes": [
+    64,
+    96,
+    128
+  ]
+}

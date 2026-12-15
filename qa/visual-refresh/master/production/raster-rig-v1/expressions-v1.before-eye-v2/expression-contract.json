@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "character": "FishCat A",
+  "status": "expression layers v1",
+  "source": "layers/head.png",
+  "identity_policy": "approved fourth master only; no redrawn face",
+  "timing": {
+    "blink_total_ms": [
+      100,
+      140
+    ],
+    "frames_ms": {
+      "half_55": 20,
+      "closed": 65,
+      "half_25": 20,
+      "open": 20
+    },
+    "normal_interval_ms": [
+      4000,
+      8000
+    ],
+    "pet_closed_hold_ms": 500
+  },
+  "layers": {
+    "head_clean": "layers/head-eye-clean.png",
+    "eye_left": "layers/eye-left-aperture.png",
+    "eye_right": "layers/eye-right-aperture.png",
+    "eye_left_mask": "layers/eye-left-mask.png",
+    "eye_right_mask": "layers/eye-right-mask.png",
+    "blink_lids": "layers/lids-blink-overlay.png"
+  },
+  "frames": {
+    "open": "frames/head-open.png",
+    "half_55": "frames/head-half-55.png",
+    "closed": "frames/head-closed.png",
+    "half_25": "frames/head-half-25.png",
+    "content": "frames/head-content.png",
+    "sleep": "frames/head-sleep.png"
+  },
+  "validation": {
+    "open_frame_pixel_exact": true,
+    "clean_changes_outside_eye_apertures": 0,
+    "changed_pixels_rgb": 10666,
+    "changed_pixels_alpha": 0,
+    "sizes": [
+      64,
+      96,
+      128,
+      256
+    ]
+  }
+}
