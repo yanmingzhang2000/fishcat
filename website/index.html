@@ -1404,7 +1404,10 @@ const RASTER_CAT_A = {
   groom: { image: new Image(), path: 'assets/fishcat-a/a-groom.png?v=20261216-gemini-v1' },
   scratch: { image: new Image(), path: 'assets/fishcat-a/a-scratch.png?v=20261216-gemini-v1' },
   annoyed: { image: new Image(), path: 'assets/fishcat-a/a-annoyed.png?v=20261216-gemini-v1' },
-  turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.png?v=20261216-gemini-v1' }
+  turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.png?v=20261216-gemini-v1' },
+  puff: { image: new Image(), path: 'assets/fishcat-a/a-puff.png?v=20261216-gemini-v2' },
+  yawn: { image: new Image(), path: 'assets/fishcat-a/a-yawn.png?v=20261216-gemini-v2' },
+  knead: { image: new Image(), path: 'assets/fishcat-a/a-knead.png?v=20261216-gemini-v2' }
 };
 const RASTER_CAT_ALPHA = new WeakMap();
 Object.values(RASTER_CAT_A).forEach(function(frame){
@@ -3086,6 +3089,9 @@ function getRasterCatFrame(now){
   }
   if (cat.pose === 'eat' || feedPhase === 2) return makeFrame('eat', RASTER_CAT_A.eat);
   if (cat.reactKind === 'surprised') return makeFrame('surprised', RASTER_CAT_A.surprised);
+  if (cat.puffUntil > now) return makeFrame('puff', RASTER_CAT_A.puff);
+  if (cat.reactKind === 'yawn' || cat.pose === 'yawn') return makeFrame('yawn', RASTER_CAT_A.yawn);
+  if (cat.kneadUntil > now) return makeFrame('knead', RASTER_CAT_A.knead);
   if (cat.pose === 'stretch') return makeFrame('stretch', RASTER_CAT_A.stretch);
   if (cat.pose === 'walk') {
     var walkFrame = Math.floor(now / 190) % 2 === 0
