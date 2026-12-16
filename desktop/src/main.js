@@ -80,6 +80,9 @@ const RASTER_CAT_A = {
   scratch: { image: new Image(), path: 'assets/fishcat-a/a-scratch.png?v=20261216-gemini-v1' },
   annoyed: { image: new Image(), path: 'assets/fishcat-a/a-annoyed.png?v=20261216-gemini-v1' },
   turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.png?v=20261216-gemini-v1' },
+  puff: { image: new Image(), path: 'assets/fishcat-a/a-puff.png?v=20261216-gemini-v2' },
+  yawn: { image: new Image(), path: 'assets/fishcat-a/a-yawn.png?v=20261216-gemini-v2' },
+  knead: { image: new Image(), path: 'assets/fishcat-a/a-knead.png?v=20261216-gemini-v2' },
 };
 const RASTER_CAT_ALPHA = new WeakMap();
 for (const frame of Object.values(RASTER_CAT_A)) {
@@ -2751,7 +2754,7 @@ function rasterCatIsBlocked(now) {
   const transitioning = cat.poseFrom && cat.poseDuration &&
     now < cat.poseStart + cat.poseDuration;
   const hasPetFeedback = petting || petFx.active;
-  const hasExactMicroFrame = microAction.id === 'groom' || microAction.id === 'wake-stretch';
+  const hasExactMicroFrame = microAction.id === 'groom' || microAction.id === 'wake-stretch' || microAction.id === 'yawn' || microAction.id === 'wake-yawn';
   const hasExactFeedFrame = feedPhase === 1 || feedPhase === 2;
   return currentSkinId !== 'orange' ||
     (transitioning && cat.pose !== 'turnback' && cat.pose !== 'annoyed') ||
@@ -2760,9 +2763,7 @@ function rasterCatIsBlocked(now) {
     giftRun.active ||
     !!cat.carryKind ||
     cat.rubUntil > now ||
-    cat.kneadUntil > now ||
     cat.zoomiesUntil > now ||
-    cat.puffUntil > now ||
     cat.dodgeT > 0 ||
     (cat.reactEnd > now && !hasPetFeedback) ||
     cat.spinEnd > now;
@@ -2783,6 +2784,9 @@ function getRasterCatFrame(now) {
   }
   if (cat.pose === 'eat' || feedPhase === 2) return makeFrame('eat', RASTER_CAT_A.eat);
   if (cat.reactKind === 'surprised') return makeFrame('surprised', RASTER_CAT_A.surprised);
+  if (cat.puffUntil > now) return makeFrame('puff', RASTER_CAT_A.puff);
+  if (microAction.id === 'yawn' || microAction.id === 'wake-yawn') return makeFrame('yawn', RASTER_CAT_A.yawn);
+  if (cat.kneadUntil > now) return makeFrame('knead', RASTER_CAT_A.knead);
   if (microAction.id === 'groom') return makeFrame('groom', RASTER_CAT_A.groom);
   if (cat.pose === 'stretch' || microAction.id === 'wake-stretch') {
     return makeFrame('stretch', RASTER_CAT_A.stretch);

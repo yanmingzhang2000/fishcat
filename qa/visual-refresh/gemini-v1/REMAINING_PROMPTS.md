@@ -6,18 +6,18 @@
 
 ## 先看结论
 
-- **替代当前线上基础视觉：不需要新图。** 现有 7 张旧图 + 已接受的 12 张 Gemini 新图，共 19 张，已经够用。
-- **网站基础视觉需求已满足；剩余增强原画只有 puff、yawn、knead。**
+- **替代当前线上基础视觉：不需要新图。** 现有 7 张旧图 + 已接受的 15 张 Gemini 新图，共 22 张，已经够用。
+- **网站基础视觉需求已满足；本批 3 张 puff、yawn、knead 已接入。**
 - `a-sleep.png` 已确认可用，**Sleep 不需要再次生成**。
 - 这一批先做下面 3 张，不建议一次补完所有特殊动作。
 
-## 当前核心缺口
+## 本批已接入
 
 | 目标文件名 | 动作 | 用途 | 优先级 |
 | --- | --- | --- | --- |
-| `a-puff.png` | 弓背炸毛、尾巴竖起、受惊防御 | `puff` | P0 |
-| `a-yawn.png` | 坐姿张嘴打哈欠、闭眼 | `wake-yawn` | P0 |
-| `a-knead.png` | 双前爪踩奶 | `knead` | P0 |
+| `a-puff.png` | 弓背炸毛、尾巴竖起、受惊防御 | `puff` | 已接入 |
+| `a-yawn.png` | 坐姿张嘴打哈欠、闭眼 | `wake-yawn` | 已接入 |
+| `a-knead.png` | 双前爪踩奶 | `knead` | 已接入 |
 
 如果后续要求所有特殊动作都有独立原画，才需要再补约 4–7 张；这不在当前批次内。
 
@@ -182,7 +182,7 @@ a-tail-right.png
 a-sleep.png
 ```
 
-### Gemini 已接受 12 张
+### Gemini 已接受 15 张
 
 ```text
 walk A
@@ -197,6 +197,9 @@ groom
 scratch
 annoyed
 turn-back
+puff
+yawn
+knead
 ```
 
 其中 `a-sleep.png` 已确认可用，Sleep 不重复生成。
