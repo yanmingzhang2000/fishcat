@@ -455,7 +455,7 @@ let petStartedAt = 0, petLastPoint = null;
 let petPatience = 0, petReaction = '', lastPetTickAt = 0, petDecayAt = 0, petDecayStepAt = 0, petThresholdAnnounced = 0;
 const PET_ANNOYED_AT = 6;
 const PET_TURNBACK_AT = 9;
-const PET_CROUCH_AT = 10;
+const PET_CROUCH_AT = 999; // temp: wait for exact crouch bitmap
 const PET_REACTION_POSES = new Set(['annoyed', 'turnback', 'crouch']);
 const petFx = {
   active: false, demo: false, zone: '', previousZone: '',
@@ -1914,7 +1914,7 @@ function cancelGiftRun(now = performance.now()) {
   cat.target = null;
   cat.x = clampX(cat.x);
   setPose('sit', 180);
-  cat.walkTimer = (10000 + Math.random() * 12000) * freqMult;
+  cat.walkTimer = (6000 + Math.random() * 5000) * freqMult;
   saveNow();
   return true;
 }
@@ -2762,7 +2762,6 @@ function rasterCatIsBlocked(now) {
     cat.rubUntil > now ||
     cat.zoomiesUntil > now ||
     cat.dodgeT > 0 ||
-    (cat.reactEnd > now && !hasPetFeedback) ||
     cat.spinEnd > now;
 }
 
@@ -3399,6 +3398,98 @@ function drawWandPlay(now) {
   ctx.restore();
 }
 
+function rasterCatMotion(now, kind) {
+  const t = now / 1000;
+  const breath = Math.sin(t * 1.35);
+  const sway = Math.sin(t * 0.45);
+  const lean = Math.sin(t * 0.73);
+  const micro = Math.sin(t * 1.18);
+
+  if (kind === 'sit') {
+    return {
+      dx: sway * 2.8 + micro * 0.7,
+      dy: breath * 3.2 + micro * 0.8,
+      rot: lean * 0.014 + Math.sin(t * 0.55) * 0.006,
+    };
+  }
+  if (kind === 'walk') {
+    const phase = now / 165;
+    return {
+      dx: Math.sin(phase) * 4.4,
+      dy: -Math.abs(Math.sin(phase * 2)) * 8.0,
+      rot: Math.sin(phase * 2) * 0.03,
+    };
+  }
+  if (kind === 'eat') {
+    const phase = t * 3.2;
+    return {
+      dx: Math.sin(phase) * 1.6,
+      dy: Math.sin(phase * 2) * 3.4,
+      rot: Math.sin(phase) * 0.03,
+    };
+  }
+  if (kind === 'dance') {
+    const beat = t * 4.5;
+    return {
+      dx: Math.sin(beat) * 5.0,
+      dy: -Math.abs(Math.sin(beat)) * 13.0,
+      rot: Math.sin(beat) * 0.07,
+    };
+  }
+  if (kind === 'sleep') {
+    return { dx: Math.sin(t * 0.35) * 0.8, dy: breath * 2.4, rot: Math.sin(t * 0.5) * 0.005 };
+  }
+  if (kind === 'peek') {
+    return {
+      dx: Math.sin(t * 0.65) * 3.2,
+      dy: breath * 2.2 + Math.sin(t * 1.1) * 0.6,
+      rot: Math.sin(t * 0.55) * 0.02,
+    };
+  }
+  if (kind === 'knead') {
+    const phase = t * 3.6;
+    return {
+      dx: Math.sin(phase) * 2.0,
+      dy: Math.sin(phase * 2) * 3.2,
+      rot: Math.sin(phase) * 0.016,
+    };
+  }
+  if (kind === 'groom') {
+    const phase = t * 3.4;
+    return {
+      dx: Math.sin(phase) * 2.4,
+      dy: Math.sin(phase * 2) * 3.4,
+      rot: Math.sin(phase) * 0.028,
+    };
+  }
+  if (kind === 'puff') {
+    return {
+      dx: Math.sin(t * 12) * 1.0,
+      dy: Math.sin(t * 16) * 1.5,
+      rot: Math.sin(t * 14) * 0.012,
+    };
+  }
+  if (kind === 'surprised') {
+    return {
+      dx: Math.sin(t * 10) * 1.5,
+      dy: Math.sin(t * 14) * 2.0,
+      rot: Math.sin(t * 12) * 0.016,
+    };
+  }
+  if (kind === 'pet') {
+    return {
+      dx: Math.sin(t * 1.7) * 1.8,
+      dy: breath * 2.4,
+      rot: Math.sin(t * 1.1) * 0.02,
+    };
+  }
+  return {
+    dx: sway * 1.8 + micro * 0.5,
+    dy: breath * 2.4,
+    rot: lean * 0.01,
+  };
+}
+
 function drawRasterCat(now) {
   const frame = getRasterCatFrame(now);
   if (!frame) return false;
@@ -3419,9 +3510,12 @@ function drawRasterCat(now) {
   ctx.fill();
   ctx.restore();
 
+  const motion = rasterCatMotion(now, frame.kind);
   ctx.save();
   ctx.translate(rootX, rootY);
+  ctx.rotate(motion.rot);
   ctx.scale(cat.dir * unit, unit);
+  ctx.translate(motion.dx * cat.dir / unit, motion.dy / unit);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(frame.image, -512, -938, 1024, 1024);
@@ -4041,7 +4135,8 @@ function selectPetHandVariant(zone, now, touching, energy) {
 }
 function drawPixelHand(now) {
   const demo = petFx.active && petFx.demo;
-  if (wandPlay.active || !PIXEL_HAND.ready || (!demo && (!overCatNow || uiPinned))) {
+  const rasterFrame = currentSkinId === 'orange' ? getRasterCatFrame(now) : null;
+  if ((!rasterFrame && currentSkinId === 'orange') || rasterFrame || wandPlay.active || !PIXEL_HAND.ready || (!demo && (!overCatNow || uiPinned))) {
     PIXEL_HAND.press = 0;
     PIXEL_HAND.sway = 0;
     PIXEL_HAND.tilt = 0;
