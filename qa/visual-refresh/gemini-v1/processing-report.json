@@ -1,0 +1,260 @@
+{
+  "background_tolerance": 48,
+  "safe_margin": 86,
+  "anchor_bottom": 938,
+  "assets": [
+    {
+      "name": "a-walk-a",
+      "source": "source\\a-walk-a-source.png",
+      "output": "processed\\a-walk-a.png",
+      "source_bbox": [
+        78,
+        187,
+        952,
+        837
+      ],
+      "processed_bbox": [
+        86,
+        304,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-walk-b",
+      "source": "source\\a-walk-b-source.png",
+      "output": "processed\\a-walk-b.png",
+      "source_bbox": [
+        78,
+        187,
+        951,
+        837
+      ],
+      "processed_bbox": [
+        86,
+        304,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-peek",
+      "source": "source\\a-peek-source.png",
+      "output": "processed\\a-peek.png",
+      "source_bbox": [
+        206,
+        428,
+        904,
+        954
+      ],
+      "processed_bbox": [
+        86,
+        296,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-eat",
+      "source": "source\\a-eat-source.png",
+      "output": "processed\\a-eat.png",
+      "source_bbox": [
+        78,
+        187,
+        931,
+        838
+      ],
+      "processed_bbox": [
+        86,
+        288,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-dance",
+      "source": "source\\a-dance-source.png",
+      "output": "processed\\a-dance.png",
+      "source_bbox": [
+        230,
+        86,
+        795,
+        938
+      ],
+      "processed_bbox": [
+        229,
+        86,
+        794,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-surprised",
+      "source": "source\\a-surprised-source.png",
+      "output": "processed\\a-surprised.png",
+      "source_bbox": [
+        132,
+        151,
+        888,
+        874
+      ],
+      "processed_bbox": [
+        86,
+        123,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-stretch",
+      "source": "source\\a-stretch-source.png",
+      "output": "processed\\a-stretch.png",
+      "source_bbox": [
+        113,
+        113,
+        931,
+        911
+      ],
+      "processed_bbox": [
+        86,
+        107,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-wand-play",
+      "source": "source\\a-wand-play-source.png",
+      "output": "processed\\a-wand-play.png",
+      "source_bbox": [
+        77,
+        158,
+        946,
+        868
+      ],
+      "processed_bbox": [
+        86,
+        242,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-groom",
+      "source": "source\\a-groom-source.png",
+      "output": "processed\\a-groom.png",
+      "source_bbox": [
+        253,
+        86,
+        771,
+        938
+      ],
+      "processed_bbox": [
+        253,
+        86,
+        771,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-scratch",
+      "source": "source\\a-scratch-source.png",
+      "output": "processed\\a-scratch.png",
+      "source_bbox": [
+        245,
+        86,
+        771,
+        938
+      ],
+      "processed_bbox": [
+        249,
+        86,
+        775,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-annoyed",
+      "source": "source\\a-annoyed-source.png",
+      "output": "processed\\a-annoyed.png",
+      "source_bbox": [
+        122,
+        345,
+        920,
+        815
+      ],
+      "processed_bbox": [
+        86,
+        436,
+        938,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "a-turn-back",
+      "source": "source\\a-turn-back-source.png",
+      "output": "processed\\a-turn-back.png",
+      "source_bbox": [
+        263,
+        111,
+        761,
+        940
+      ],
+      "processed_bbox": [
+        256,
+        86,
+        768,
+        938
+      ],
+      "output_size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "contact_sheet": "processed-contact-sheet.png"
+}

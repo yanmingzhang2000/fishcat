@@ -68,6 +68,18 @@ const RASTER_CAT_A = {
   tailLeft: { image: new Image(), path: 'assets/fishcat-a/a-tail-left.png?v=20261215-eye-v2' },
   tailRight: { image: new Image(), path: 'assets/fishcat-a/a-tail-right.png?v=20261215-eye-v2' },
   sleep: { image: new Image(), path: 'assets/fishcat-a/a-sleep.png?v=20261215-eye-v2' },
+  walkA: { image: new Image(), path: 'assets/fishcat-a/a-walk-a.png?v=20261216-gemini-v1' },
+  walkB: { image: new Image(), path: 'assets/fishcat-a/a-walk-b.png?v=20261216-gemini-v1' },
+  peek: { image: new Image(), path: 'assets/fishcat-a/a-peek.png?v=20261216-gemini-v1' },
+  eat: { image: new Image(), path: 'assets/fishcat-a/a-eat.png?v=20261216-gemini-v1' },
+  dance: { image: new Image(), path: 'assets/fishcat-a/a-dance.png?v=20261216-gemini-v1' },
+  surprised: { image: new Image(), path: 'assets/fishcat-a/a-surprised.png?v=20261216-gemini-v1' },
+  stretch: { image: new Image(), path: 'assets/fishcat-a/a-stretch.png?v=20261216-gemini-v1' },
+  wandPlay: { image: new Image(), path: 'assets/fishcat-a/a-wand-play.png?v=20261216-gemini-v1' },
+  groom: { image: new Image(), path: 'assets/fishcat-a/a-groom.png?v=20261216-gemini-v1' },
+  scratch: { image: new Image(), path: 'assets/fishcat-a/a-scratch.png?v=20261216-gemini-v1' },
+  annoyed: { image: new Image(), path: 'assets/fishcat-a/a-annoyed.png?v=20261216-gemini-v1' },
+  turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.png?v=20261216-gemini-v1' },
 };
 const RASTER_CAT_ALPHA = new WeakMap();
 for (const frame of Object.values(RASTER_CAT_A)) {
@@ -2738,11 +2750,13 @@ function rasterCatImageReady(frame) {
 function rasterCatIsBlocked(now) {
   const transitioning = cat.poseFrom && cat.poseDuration &&
     now < cat.poseStart + cat.poseDuration;
+  const hasPetFeedback = petting || petFx.active;
+  const hasExactMicroFrame = microAction.id === 'groom' || microAction.id === 'wake-stretch';
+  const hasExactFeedFrame = feedPhase === 1 || feedPhase === 2;
   return currentSkinId !== 'orange' ||
-    transitioning ||
-    hasMicroAction() ||
-    feedPhase ||
-    wandPlay.active ||
+    (transitioning && cat.pose !== 'turnback' && cat.pose !== 'annoyed') ||
+    (hasMicroAction() && !hasExactMicroFrame) ||
+    (!!feedPhase && !hasExactFeedFrame) ||
     giftRun.active ||
     !!cat.carryKind ||
     cat.rubUntil > now ||
@@ -2750,26 +2764,49 @@ function rasterCatIsBlocked(now) {
     cat.zoomiesUntil > now ||
     cat.puffUntil > now ||
     cat.dodgeT > 0 ||
-    cat.reactEnd > now ||
+    (cat.reactEnd > now && !hasPetFeedback) ||
     cat.spinEnd > now;
 }
 
 function getRasterCatFrame(now) {
   if (rasterCatIsBlocked(now) || !rasterCatImageReady(RASTER_CAT_A.sit)) return null;
-  if (cat.pose === 'sleep') {
-    if (!rasterCatImageReady(RASTER_CAT_A.sleep)) return null;
-    return { kind: 'sleep', image: RASTER_CAT_A.sleep.image, overlay: null };
+  const makeFrame = (kind, rasterFrame, rootDx = 0, rootDy = 0) => {
+    if (!rasterCatImageReady(rasterFrame)) return null;
+    return { kind, image: rasterFrame.image, overlay: null, rootDx, rootDy };
+  };
+
+  if (cat.pose === 'sleep') return makeFrame('sleep', RASTER_CAT_A.sleep);
+  if (cat.pose === 'turnback') return makeFrame('turnBack', RASTER_CAT_A.turnBack);
+  if (wandPlay.active) {
+    const wf = getWandPlayFrame(now);
+    return makeFrame('wandPlay', RASTER_CAT_A.wandPlay, wf.rootDx, wf.rootDy);
   }
-  if (cat.pose !== 'sit' && cat.pose !== 'peek') return null;
+  if (cat.pose === 'eat' || feedPhase === 2) return makeFrame('eat', RASTER_CAT_A.eat);
+  if (cat.reactKind === 'surprised') return makeFrame('surprised', RASTER_CAT_A.surprised);
+  if (microAction.id === 'groom') return makeFrame('groom', RASTER_CAT_A.groom);
+  if (cat.pose === 'stretch' || microAction.id === 'wake-stretch') {
+    return makeFrame('stretch', RASTER_CAT_A.stretch);
+  }
+  if (cat.pose === 'walk') {
+    const walkFrame = Math.floor(now / 190) % 2 === 0
+      ? RASTER_CAT_A.walkA
+      : RASTER_CAT_A.walkB;
+    return makeFrame('walk', walkFrame);
+  }
+  if (cat.pose === 'peek') return makeFrame('peek', RASTER_CAT_A.peek);
+  if (cat.pose === 'dance') return makeFrame('dance', RASTER_CAT_A.dance);
 
   const pettingPose = PET_VISUAL_POSES.has(cat.pose) && petPatience < PET_ANNOYED_AT;
   const petVisual = getPetVisual(now, pettingPose);
   if (petVisual.strength > 0.02) {
-    const petFrame = Math.floor(now / 480) % 2 === 0 ? RASTER_CAT_A.petLeft : RASTER_CAT_A.petRight;
-    if (rasterCatImageReady(petFrame)) {
-      return { kind: 'pet', image: petFrame.image, overlay: null };
-    }
+    const petFrame = Math.floor(now / 480) % 2 === 0
+      ? RASTER_CAT_A.petLeft
+      : RASTER_CAT_A.petRight;
+    return makeFrame('pet', petFrame);
   }
+  if (cat.pose === 'annoyed') return makeFrame('annoyed', RASTER_CAT_A.annoyed);
+  if (cat.reactKind === 'scratch') return makeFrame('scratch', RASTER_CAT_A.scratch);
+  if (cat.pose !== 'sit' && cat.pose !== 'peek') return null;
 
   const idleSlot = Math.floor(now / 2200) % 4;
   const idleFrame = idleSlot === 1 ? RASTER_CAT_A.tailLeft
@@ -2779,14 +2816,16 @@ function getRasterCatFrame(now) {
   const overlay = cat.blink && rasterCatImageReady(RASTER_CAT_A.blink)
     ? RASTER_CAT_A.blink.image
     : null;
-  return { kind: 'sit', image: base.image, overlay };
+  return { kind: 'sit', image: base.image, overlay, rootDx: 0, rootDy: 0 };
 }
 
-function rasterCatImagePoint(px, py) {
+function rasterCatImagePoint(px, py, frame = null) {
   const unit = Math.max(0.001, rasterCatUnit());
+  const rootDx = frame ? frame.rootDx || 0 : 0;
+  const rootDy = frame ? frame.rootDy || 0 : 0;
   return {
-    x: 512 + cat.dir * (px - cat.x) / unit,
-    y: 938 + (py - cat.y) / unit,
+    x: 512 + cat.dir * (px - cat.x - rootDx) / unit,
+    y: 938 + (py - cat.y - rootDy) / unit,
   };
 }
 
@@ -2832,8 +2871,8 @@ function classifyRasterCatZone(kind, x, y) {
 function rasterCatPetZone(px, py) {
   const frame = getRasterCatFrame(performance.now());
   if (!frame) return null;
-  const imagePoint = rasterCatImagePoint(px, py);
-  const alpha = rasterCatAlphaAt({ image: frame.image }, imagePoint.x, imagePoint.y);
+  const imagePoint = rasterCatImagePoint(px, py, frame);
+  const alpha = rasterCatAlphaAt(frame, imagePoint.x, imagePoint.y);
   if (alpha === null) return null;
   if (alpha <= 12) return '';
   return classifyRasterCatZone(frame.kind, imagePoint.x, imagePoint.y);
@@ -2848,12 +2887,10 @@ function rasterCatZoneAnchor(zone) {
   const point = points[zone] || points.back;
   const unit = Math.max(0.001, rasterCatUnit());
   return {
-    x: cat.x + cat.dir * (point[0] - 512) * unit,
-    y: cat.y + (point[1] - 938) * unit,
+    x: cat.x + frame.rootDx + cat.dir * (point[0] - 512) * unit,
+    y: cat.y + frame.rootDy + (point[1] - 938) * unit,
   };
 }
-
-
 // ===== 逗猫棒闭环 v9：原生扁平像素猫 + 单只手 =====
 const WP_PIVOT_X = 0.2;
 const WP_PIVOT_Y = -4.8;
@@ -3338,13 +3375,15 @@ function drawWandPlay(now) {
   if (!wandPlay.active) return;
   const wf = getWandPlayFrame(now);
   if (wf.propAlpha <= 0.005 || wf.phase === 'groom' || wf.phase === 'settle') return;
+  const rasterFrame = currentSkinId === 'orange' ? getRasterCatFrame(now) : null;
+  const hasRasterWand = !!rasterFrame && rasterFrame.kind === 'wandPlay';
   ctx.save();
   ctx.globalAlpha = wpClamp01(wf.propAlpha);
   drawWandRod(wf, now);
   drawWandPixelHand(wf, now);
   drawWandString(wf, now);
   drawWandLure(wf, now);
-  drawWandGripPaws(now, wf);
+  if (!hasRasterWand) drawWandGripPaws(now, wf);
   if (wf.contactFresh) {
     const p = wpSeg(wf.t, 3.67, 3.97);
     ctx.globalAlpha *= 0.72 * (1 - p);
@@ -3368,18 +3407,19 @@ function drawRasterCat(now) {
     (cat.pose === 'sit' || cat.pose === 'peek')
     ? Math.sin(now / 160) * 3.6 * sizeScale
     : 0;
-  const baseY = cat.y + typingBob;
+  const rootX = cat.x + frame.rootDx;
+  const rootY = cat.y + frame.rootDy + typingBob;
   const shadowRadius = frame.kind === 'sleep' ? 50 * sizeScale : 34 * sizeScale;
 
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.22)';
   ctx.beginPath();
-  ctx.ellipse(cat.x, cat.y - 1 * sizeScale, shadowRadius, 6.5 * sizeScale, 0, 0, Math.PI * 2);
+  ctx.ellipse(rootX, cat.y + frame.rootDy - 1 * sizeScale, shadowRadius, 6.5 * sizeScale, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   ctx.save();
-  ctx.translate(cat.x, baseY);
+  ctx.translate(rootX, rootY);
   ctx.scale(cat.dir * unit, unit);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -3394,8 +3434,10 @@ function drawRasterCat(now) {
     ctx.fillStyle = '#8f7258';
     ctx.font = `bold ${Math.max(11, 13 * sizeScale)}px "Microsoft YaHei"`;
     ctx.textAlign = 'center';
-    ctx.fillText('z', cat.x + cat.dir * 28 * sizeScale, cat.y - (52 + drift * 18) * sizeScale);
-    ctx.fillText('Z', cat.x + cat.dir * 37 * sizeScale, cat.y - (72 + drift * 20) * sizeScale);
+    ctx.fillText('z', rootX + cat.dir * 28 * sizeScale,
+      rootY - (52 + drift * 18) * sizeScale);
+    ctx.fillText('Z', rootX + cat.dir * 37 * sizeScale,
+      rootY - (72 + drift * 20) * sizeScale);
     ctx.restore();
   }
   return true;
@@ -4168,7 +4210,10 @@ function drawStats() {
 }
 
 function drawBowl(now) {
-  if (!bowl) return;
+  const rasterEat = currentSkinId === 'orange' && feedPhase === 2
+    ? getRasterCatFrame(now)
+    : null;
+  if (!bowl || (rasterEat && rasterEat.kind === 'eat')) return;
   const by = bowl.y || (H - GROUND_PAD + 18);
   const bites = Math.max(0, 4 - Math.floor((now - bowl.t0) / 800));
   ctx.fillStyle = '#4a90d9';
