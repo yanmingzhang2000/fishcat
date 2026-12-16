@@ -2751,13 +2751,10 @@ function rasterCatImageReady(frame) {
 }
 
 function rasterCatIsBlocked(now) {
-  const transitioning = cat.poseFrom && cat.poseDuration &&
-    now < cat.poseStart + cat.poseDuration;
   const hasPetFeedback = petting || petFx.active;
   const hasExactMicroFrame = microAction.id === 'groom' || microAction.id === 'wake-stretch' || microAction.id === 'yawn' || microAction.id === 'wake-yawn';
   const hasExactFeedFrame = feedPhase === 1 || feedPhase === 2;
   return currentSkinId !== 'orange' ||
-    (transitioning && cat.pose !== 'turnback' && cat.pose !== 'annoyed') ||
     (hasMicroAction() && !hasExactMicroFrame) ||
     (!!feedPhase && !hasExactFeedFrame) ||
     giftRun.active ||
