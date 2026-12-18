@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>FishCat A — Walk key pose v5</title>
+  <desc>Right-facing walking FishCat with a continuous torso-to-neck silhouette, a three-quarter profile head, articulated limbs, integrated paws, and a raised tapered tail.</desc>
+  <defs>
+    <linearGradient id="fur" x1="235" y1="190" x2="760" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd27e"/>
+      <stop offset=".45" stop-color="#f7b354"/>
+      <stop offset=".8" stop-color="#efa143"/>
+      <stop offset="1" stop-color="#dc7928"/>
+    </linearGradient>
+    <linearGradient id="furFar" x1="180" y1="380" x2="650" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d98734"/>
+      <stop offset="1" stop-color="#b85a20"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="690" y1="330" x2="740" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset=".62" stop-color="#f7e7cd"/>
+      <stop offset="1" stop-color="#e7c79d"/>
+    </linearGradient>
+    <linearGradient id="innerEar" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#f4b8a2"/>
+      <stop offset="1" stop-color="#d98272"/>
+    </linearGradient>
+    <linearGradient id="iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#80501f"/>
+      <stop offset=".5" stop-color="#c8872f"/>
+      <stop offset=".82" stop-color="#8d541f"/>
+      <stop offset="1" stop-color="#40230f"/>
+    </linearGradient>
+    <radialGradient id="bodyShade" cx=".32" cy=".2" r=".82">
+      <stop offset="0" stop-color="#ffe6ad" stop-opacity=".42"/>
+      <stop offset=".58" stop-color="#f6b65f" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#c65e1d" stop-opacity=".2"/>
+    </radialGradient>
+    <clipPath id="bodyClip"><path d="M 245 450 C 255 412 291 386 340 375 C 390 364 438 374 482 388 C 530 404 576 407 617 389 C 642 378 665 350 687 330 C 704 344 718 354 738 361 C 735 397 725 431 728 466 C 732 506 734 550 720 585 C 702 629 666 647 620 654 C 566 662 512 661 463 652 C 418 644 381 635 348 616 C 312 595 284 564 267 529 C 249 493 235 472 245 450 Z"/></clipPath>
+    <clipPath id="headClip"><path d="M 684 330 C 655 314 642 286 648 254 C 654 216 680 185 715 170 C 743 158 775 165 798 184 C 819 201 834 224 842 244 C 863 248 883 259 897 276 C 911 292 919 312 920 332 C 941 337 955 351 954 371 C 953 390 938 406 918 416 C 895 428 869 427 848 417 C 826 407 807 393 788 380 C 767 366 743 356 718 351 C 703 348 690 341 684 330 Z"/></clipPath>
+    <clipPath id="nearHindClip"><path d="M 260 438 C 298 420 350 422 390 450 C 427 476 445 520 440 558 C 436 590 426 619 407 642 C 389 664 375 690 380 720 C 385 750 410 773 448 785 C 465 790 473 804 466 817 C 454 832 418 832 391 820 C 350 804 328 773 318 734 C 307 691 309 649 325 611 C 340 575 352 546 350 515 C 347 483 327 459 292 450 Z"/></clipPath>
+    <clipPath id="nearForeClip"><path d="M 680 470 C 710 459 736 477 750 506 C 764 536 764 565 751 591 C 738 618 727 641 733 668 C 740 696 760 713 787 721 C 804 726 814 738 808 751 C 800 765 777 769 753 762 C 716 752 688 728 675 693 C 661 655 666 618 680 586 C 694 553 700 526 692 500 Z"/></clipPath>
+    <clipPath id="tailClip"><path d="M 329 512 C 295 520 257 513 228 495 C 193 474 173 441 168 402 C 163 362 172 322 192 290 C 204 270 219 255 237 247 C 248 243 258 245 261 253 C 265 263 257 274 245 287 C 222 312 207 344 206 376 C 205 408 218 438 241 459 C 267 482 299 489 331 484 Z"/></clipPath>
+  </defs>
+
+  <!-- Tail from inside the pelvis. -->
+  <g id="rig-tail" data-joint-root="329,500" data-joint-mid="205,402" data-joint-tip="250,252">
+    <path d="M 329 512 C 295 520 257 513 228 495 C 193 474 173 441 168 402 C 163 362 172 322 192 290 C 204 270 219 255 237 247 C 248 243 258 245 261 253 C 265 263 257 274 245 287 C 222 312 207 344 206 376 C 205 408 218 438 241 459 C 267 482 299 489 331 484 Z" fill="url(#fur)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <g clip-path="url(#tailClip)">
+      <path d="M 178 349 C 200 344 221 351 240 367 M 180 401 C 204 398 229 407 248 423 M 197 457 C 224 454 251 464 276 484" fill="none" stroke="#c65f1c" stroke-width="18" stroke-linecap="round" opacity=".72"/>
+      <path d="M 191 282 C 210 275 231 276 251 285" fill="none" stroke="#ffd48d" stroke-width="15" stroke-linecap="round" opacity=".34"/>
+    </g>
+  </g>
+
+  <!-- Far side: darker, partly occluded, and posed opposite the near legs. -->
+  <g id="rig-hind-far" data-joint-hip="300,475" data-joint-knee="235,604" data-joint-hock="215,722" data-joint-paw="247,803">
+    <path d="M 306 466 C 280 491 265 534 255 576 C 245 620 222 664 210 707 C 202 741 211 775 236 798 C 252 812 276 819 297 817 C 312 816 321 807 319 796 C 317 785 304 780 288 778 C 264 774 251 756 253 731 C 257 698 275 663 287 628 C 302 585 316 546 327 505 Z" fill="url(#furFar)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M 238 783 C 250 790 270 794 297 796 C 309 797 316 804 313 812 C 310 821 294 825 277 821 C 256 817 242 805 236 792 Z" fill="#e7c9a2" stroke="#8f4a20" stroke-width="3"/>
+    <path d="M 257 801 C 262 808 264 815 264 820 M 280 801 C 283 808 285 814 284 821" fill="none" stroke="#bd8d65" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <g id="rig-fore-far" data-joint-shoulder="623,474" data-joint-elbow="650,576" data-joint-wrist="646,733" data-joint-paw="706,807">
+    <path d="M 629 456 C 657 452 680 474 686 509 C 690 536 683 566 678 600 C 672 640 672 681 680 716 C 689 753 708 776 735 788 C 750 795 755 807 748 815 C 738 825 716 822 698 813 C 666 797 644 767 636 726 C 626 674 625 626 633 582 C 639 544 635 507 612 480 Z" fill="url(#furFar)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M 671 779 C 686 786 708 795 733 799 C 749 802 756 810 749 817 C 740 825 715 823 697 815 C 680 807 669 794 666 784 Z" fill="#e8c9a2" stroke="#8f4a20" stroke-width="3"/>
+    <path d="M 693 800 C 697 806 699 812 699 817 M 714 802 C 716 808 717 813 716 818" fill="none" stroke="#bd8d65" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- One continuous torso, shoulder, neck and chest silhouette. -->
+  <g id="rig-torso-neck" data-joint-hip="300,495" data-joint-chest="706,500" data-joint-neck="690,350" data-joint-withers="618,388">
+    <path d="M 245 450 C 255 412 291 386 340 375 C 390 364 438 374 482 388 C 530 404 576 407 617 389 C 642 378 665 350 687 330 C 704 344 718 354 738 361 C 735 397 725 431 728 466 C 732 506 734 550 720 585 C 702 629 666 647 620 654 C 566 662 512 661 463 652 C 418 644 381 635 348 616 C 312 595 284 564 267 529 C 249 493 235 472 245 450 Z" fill="url(#fur)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <g clip-path="url(#bodyClip)">
+      <path d="M 235 432 C 285 402 345 391 405 397 C 471 404 525 419 579 410 C 627 402 668 382 705 348 L 747 369 C 728 411 713 448 711 488 C 709 531 718 571 704 609 C 686 655 643 674 593 681 C 529 690 465 683 417 667 C 365 649 331 625 307 594 C 280 558 260 519 245 481 Z" fill="url(#bodyShade)"/>
+      <path d="M 305 447 C 337 426 374 419 410 426 C 451 434 478 451 500 472" fill="none" stroke="#ffdb91" stroke-width="18" stroke-linecap="round" opacity=".34"/>
+      <path d="M 287 519 C 320 505 351 507 380 523 M 302 553 C 333 539 364 542 391 558 M 326 587 C 354 576 380 579 403 593" fill="none" stroke="#c76621" stroke-width="16" stroke-linecap="round" opacity=".72"/>
+      <path d="M 459 411 C 463 433 470 451 483 466 M 507 417 C 509 440 517 460 529 476 M 559 415 C 560 438 567 456 579 471" fill="none" stroke="#c86621" stroke-width="14" stroke-linecap="round" opacity=".76"/>
+      <path d="M 625 400 C 616 429 607 454 592 476 M 661 389 C 651 417 642 441 625 463" fill="none" stroke="#c86621" stroke-width="12" stroke-linecap="round" opacity=".62"/>
+      <path d="M 696 554 C 682 575 661 589 636 596" fill="none" stroke="#d8a975" stroke-width="5" stroke-linecap="round" opacity=".28"/>
+    </g>
+    <path d="M 685 348 C 696 375 700 402 696 429 C 691 464 676 498 666 535 C 657 568 656 600 663 624 C 650 622 639 616 633 606 C 629 583 636 555 646 527 C 657 493 665 459 661 429 C 658 397 665 369 685 348 Z" fill="url(#cream)"/>
+    <path d="M 667 382 C 675 410 679 438 674 465 C 669 491 657 515 650 540" fill="none" stroke="#fff9ec" stroke-width="9" stroke-linecap="round" opacity=".65"/>
+  </g>
+
+  <!-- Near hind leg: thigh mass flows into the hock and paw. -->
+  <g id="rig-hind-near" data-joint-hip="302,466" data-joint-knee="410,619" data-joint-hock="355,724" data-joint-paw="447,806">
+    <path d="M 260 438 C 298 420 350 422 390 450 C 427 476 445 520 440 558 C 436 590 426 619 407 642 C 389 664 375 690 380 720 C 385 750 410 773 448 785 C 465 790 473 804 466 817 C 454 832 418 832 391 820 C 350 804 328 773 318 734 C 307 691 309 649 325 611 C 340 575 352 546 350 515 C 347 483 327 459 292 450 Z" fill="url(#fur)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <g clip-path="url(#nearHindClip)">
+      <path d="M 278 461 C 315 442 355 449 384 477 C 411 504 421 539 411 573 C 402 604 381 626 361 650 C 340 674 331 701 335 731" fill="none" stroke="#d58331" stroke-width="22" stroke-linecap="round" opacity=".35"/>
+      <path d="M 334 495 C 359 482 383 488 398 506 M 322 533 C 350 521 372 527 389 544 M 319 572 C 343 564 364 570 378 585" fill="none" stroke="#c45f1d" stroke-width="13" stroke-linecap="round" opacity=".72"/>
+      <path d="M 347 661 C 351 687 358 709 369 729 M 388 640 C 379 672 373 700 373 726" fill="none" stroke="#cf7429" stroke-width="8" stroke-linecap="round" opacity=".5"/>
+    </g>
+    <path d="M 400 790 C 420 797 445 799 461 806 C 469 810 472 817 468 823 C 458 833 426 833 401 824 C 387 819 377 809 371 798 C 381 794 391 792 400 790 Z" fill="url(#cream)" stroke="#8e491f" stroke-width="3"/>
+    <path d="M 397 803 C 403 811 406 818 406 825 M 421 804 C 425 812 427 818 426 826 M 445 806 C 449 813 450 819 449 826" fill="none" stroke="#b9855c" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Near foreleg lifts forward for the walk key pose. -->
+  <g id="rig-fore-near" data-joint-shoulder="683,480" data-joint-elbow="724,568" data-joint-wrist="731,674" data-joint-paw="800,741">
+    <path d="M 680 470 C 710 459 736 477 750 506 C 764 536 764 565 751 591 C 738 618 727 641 733 668 C 740 696 760 713 787 721 C 804 726 814 738 808 751 C 800 765 777 769 753 762 C 716 752 688 728 675 693 C 661 655 666 618 680 586 C 694 553 700 526 692 500 Z" fill="url(#fur)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <g clip-path="url(#nearForeClip)">
+      <path d="M 700 485 C 721 486 737 502 742 528 C 747 554 742 579 729 603 C 716 627 711 650 716 675" fill="none" stroke="#e29542" stroke-width="21" stroke-linecap="round" opacity=".32"/>
+      <path d="M 700 515 C 714 511 727 516 736 528 M 693 548 C 707 545 719 551 728 562 M 685 585 C 698 582 709 588 717 598" fill="none" stroke="#c55f1c" stroke-width="9" stroke-linecap="round" opacity=".67"/>
+    </g>
+    <path d="M 752 729 C 768 725 787 731 802 741 C 811 747 814 756 808 763 C 799 773 777 773 758 765 C 745 760 738 751 739 743 C 742 737 746 733 752 729 Z" fill="url(#cream)" stroke="#8e491f" stroke-width="3"/>
+    <path d="M 766 746 C 771 753 773 759 772 765 M 784 745 C 789 751 792 757 792 763" fill="none" stroke="#ba855a" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Head: true right-facing three-quarter profile. Far eye is narrower and partly recessed. -->
+  <g id="rig-head" data-joint-skull="735,274" data-joint-muzzle="925,369" data-joint-jaw="864,418">
+    <path id="ear-far" d="M 790 186 C 809 163 827 144 844 136 C 854 157 858 181 853 210 C 833 210 813 213 795 220 Z" fill="url(#furFar)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M 816 198 C 825 180 833 166 841 154 C 846 170 848 185 845 202 C 836 200 826 199 816 198 Z" fill="url(#innerEar)" opacity=".9"/>
+
+    <path id="ear-near" d="M 669 222 C 672 189 680 154 696 128 C 721 146 741 169 751 196 C 728 202 704 212 685 227 Z" fill="url(#fur)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M 688 201 C 691 180 696 159 704 143 C 717 158 728 173 735 189 C 718 192 702 198 688 201 Z" fill="url(#innerEar)"/>
+    <path d="M 699 158 C 708 171 715 184 719 197" fill="none" stroke="#ffe5bf" stroke-width="5" stroke-linecap="round" opacity=".78"/>
+
+    <path id="head-silhouette" d="M 684 330 C 655 314 642 286 648 254 C 654 216 680 185 715 170 C 743 158 775 165 798 184 C 819 201 834 224 842 244 C 863 248 883 259 897 276 C 911 292 919 312 920 332 C 941 337 955 351 954 371 C 953 390 938 406 918 416 C 895 428 869 427 848 417 C 826 407 807 393 788 380 C 767 366 743 356 718 351 C 703 348 690 341 684 330 Z" fill="url(#fur)" stroke="#4a2d1c" stroke-width="7" stroke-linejoin="round"/>
+
+    <g clip-path="url(#headClip)">
+      <path d="M 662 268 C 685 244 713 230 744 226 M 673 314 C 699 291 727 279 756 279" fill="none" stroke="#cf6c22" stroke-width="13" stroke-linecap="round" opacity=".54"/>
+      <path d="M 718 177 C 719 199 725 219 736 235 M 749 169 C 751 192 757 211 768 227 M 781 175 C 785 197 792 215 803 229" fill="none" stroke="#c75f1d" stroke-width="12" stroke-linecap="round" opacity=".82"/>
+      <path d="M 678 327 C 699 321 719 325 736 337 M 688 346 C 707 341 724 345 738 354" fill="none" stroke="#c65f1d" stroke-width="8" stroke-linecap="round" opacity=".55"/>
+      <path d="M 700 237 C 728 217 758 207 788 207 C 765 217 747 232 732 253 Z" fill="#ffda91" opacity=".4"/>
+      <path d="M 831 252 C 851 250 871 257 888 271 C 870 271 851 275 835 281 Z" fill="#dc7625" opacity=".5"/>
+    </g>
+
+    <!-- Cream muzzle is anchored into the cheek, not pasted onto the face. -->
+    <path d="M 829 335 C 850 319 879 317 902 329 C 920 339 932 352 935 367 C 939 385 924 400 901 407 C 878 414 854 407 839 393 C 826 381 822 364 824 348 C 825 343 826 339 829 335 Z" fill="url(#cream)"/>
+    <path d="M 835 349 C 856 353 879 353 901 347" fill="none" stroke="#dfbf95" stroke-width="4" stroke-linecap="round" opacity=".67"/>
+
+    <g id="eyes">
+      <path d="M 719 298 C 736 277 768 272 797 287 C 787 315 750 326 719 298 Z" fill="url(#iris)" stroke="#3f281a" stroke-width="5.5" stroke-linejoin="round"/>
+      <ellipse cx="763" cy="298" rx="7.4" ry="13.8" fill="#28180e"/>
+      <ellipse cx="758" cy="292" rx="2.8" ry="4.7" fill="#fff9e8"/>
+      <path d="M 716 297 C 735 274 770 269 799 286" fill="none" stroke="#3d2719" stroke-width="7" stroke-linecap="round"/>
+
+      <path d="M 827 297 C 838 286 855 285 867 294 C 860 310 842 316 827 297 Z" fill="url(#iris)" stroke="#3f281a" stroke-width="4.5" stroke-linejoin="round"/>
+      <ellipse cx="849" cy="298" rx="5.4" ry="10.8" fill="#28180e"/>
+      <ellipse cx="846" cy="294" rx="2.2" ry="3.7" fill="#fff9e8"/>
+      <path d="M 825 296 C 838 284 855 283 868 293" fill="none" stroke="#3d2719" stroke-width="6" stroke-linecap="round"/>
+    </g>
+
+    <path d="M 927 354 C 937 349 946 354 946 363 C 945 372 936 377 928 372 Z" fill="#dc806f" stroke="#955044" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 934 370 C 929 380 921 387 911 390 M 911 390 C 901 395 891 392 884 386 M 911 390 C 915 399 923 405 933 407" fill="none" stroke="#6b4733" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 883 382 C 872 379 862 380 854 385" fill="none" stroke="#d1aa80" stroke-width="3" stroke-linecap="round" opacity=".68"/>
+
+    <g id="whiskers" stroke="#5b4436" stroke-linecap="round" opacity=".62">
+      <path d="M 918 361 C 951 347 978 333 1004 315" stroke-width="2.2"/>
+      <path d="M 923 371 C 956 367 985 365 1011 360" stroke-width="2.1"/>
+      <path d="M 917 383 C 947 393 970 407 987 425" stroke-width="2.2"/>
+      <path d="M 870 371 C 846 368 825 361 808 351" stroke-width="1.8"/>
+      <path d="M 872 383 C 849 388 830 397 816 406" stroke-width="1.8"/>
+    </g>
+
+    <path d="M 779 265 C 792 258 806 259 818 267" fill="none" stroke="#d58b40" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+    <path d="M 843 323 C 855 320 865 323 874 330" fill="none" stroke="#cb772f" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+  </g>
+</svg>

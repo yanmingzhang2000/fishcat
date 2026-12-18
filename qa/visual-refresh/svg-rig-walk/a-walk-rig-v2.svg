@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>FishCat A — Walk key pose v2</title>
+  <desc>Layered SVG character rig sample. The cat walks to the right with a three-quarter face, continuous neck and torso, articulated forelegs and hind legs, and a tapered tail.</desc>
+  <metadata><![CDATA[{"character":"fishcat-a","pose":"walk","facing":"right","canvas":"1024x1024","anchors":{"head":[798,300],"neck":[752,416],"chest":[739,511],"withers":[625,393],"hip":[330,487],"tailRoot":[327,526],"feet":[345,803,473,798,774,795]}}]]></metadata>
+  <defs>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5ae56"/>
+      <stop offset=".55" stop-color="#ed9339"/>
+      <stop offset="1" stop-color="#df7b27"/>
+    </linearGradient>
+    <linearGradient id="furFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dc832f"/>
+      <stop offset="1" stop-color="#c96a24"/>
+    </linearGradient>
+    <linearGradient id="furLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7bd"/>
+      <stop offset="1" stop-color="#f6c982"/>
+    </linearGradient>
+    <linearGradient id="earInner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6b6a0"/>
+      <stop offset="1" stop-color="#df806e"/>
+    </linearGradient>
+    <radialGradient id="iris" cx=".43" cy=".36" r=".7">
+      <stop offset="0" stop-color="#8d5d24"/>
+      <stop offset=".5" stop-color="#5e3517"/>
+      <stop offset="1" stop-color="#23160f"/>
+    </radialGradient>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="530" cy="823" rx="315" ry="27" fill="#6d4328" opacity=".11" filter="url(#softShadow)"/>
+
+  <!-- Rig: tail. Root sits behind the pelvis and is fully covered by the torso. -->
+  <g id="rig-tail" data-joint-root="327,526" data-joint-tip="192,303">
+    <path id="tail-silhouette" d="M 346 492 C 305 454 285 405 263 357 C 242 313 214 289 194 297 C 174 306 174 330 196 351 C 228 382 261 441 292 504 C 308 537 333 557 356 548 C 376 540 373 516 346 492 Z" fill="url(#furFar)" stroke="#663b25" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M 203 316 C 217 334 230 358 239 380 C 251 412 273 448 298 478" stroke="#f4b258" stroke-width="15" stroke-linecap="round" opacity=".8"/>
+    <path d="M 205 344 C 232 374 252 416 270 459" stroke="#c86524" stroke-width="18" stroke-linecap="round" opacity=".85"/>
+    <path d="M 264 400 C 280 426 294 455 315 481" stroke="#f1a146" stroke-width="14" stroke-linecap="round" opacity=".75"/>
+    <path id="tail-tip" d="M 198 297 C 181 304 176 319 184 334 C 193 326 203 321 213 319 C 211 310 205 302 198 297 Z" fill="#f7ddb0" opacity=".92"/>
+  </g>
+
+  <!-- Rig: far-side limbs are quieter and slightly darker. -->
+  <g id="rig-hind-far" data-joint-hip="421,545" data-joint-knee="470,643" data-joint-hock="448,733" data-joint-paw="478,792">
+    <path d="M 399 532 C 441 531 474 563 482 608 L 492 654 C 496 678 484 699 466 713 L 472 744 C 477 769 478 783 464 793 C 447 805 424 796 419 777 L 409 734 L 391 772 C 382 793 358 799 343 785 C 326 769 334 743 351 724 C 369 703 381 673 381 642 C 370 603 376 562 399 532 Z" fill="url(#furFar)" stroke="#70432b" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M 411 642 C 437 657 454 681 462 713" stroke="#b95e22" stroke-width="17" stroke-linecap="round" opacity=".7"/>
+    <path d="M 428 751 C 440 758 456 761 471 758" stroke="#f0a149" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <g id="rig-fore-far" data-joint-shoulder="642,451" data-joint-elbow="652,548" data-joint-wrist="620,645" data-joint-paw="596,696">
+    <path d="M 622 445 C 655 438 686 457 697 490 C 707 516 702 545 683 565 L 668 599 C 659 620 650 640 632 655 C 614 670 587 666 576 648 C 563 627 574 605 590 588 L 608 563 C 612 536 612 503 622 445 Z" fill="url(#furFar)" stroke="#70432b" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M 654 501 C 650 533 646 565 632 596" stroke="#b95e22" stroke-width="14" stroke-linecap="round" opacity=".72"/>
+    <path d="M 588 620 C 604 625 623 625 639 617" stroke="#f2ad5b" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <!-- Torso is one continuous silhouette: rump, back, withers, chest, belly and pelvis. -->
+  <g id="rig-torso" data-joint-withers="625,397" data-joint-chest="744,497" data-joint-hip="333,500" data-joint-pelvis="350,570">
+    <path id="torso-silhouette" d="M 288 480 C 313 430 369 401 437 394 C 506 387 578 389 636 397 C 685 403 727 419 758 451 C 783 477 798 520 787 558 C 777 592 746 613 702 622 C 648 633 576 620 516 607 C 468 597 431 600 400 619 C 370 638 345 662 314 654 C 283 647 259 619 264 586 C 267 564 281 546 300 532 C 279 519 276 501 288 480 Z" fill="url(#fur)" stroke="#653b25" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M 304 530 C 351 516 400 514 448 519 C 516 527 590 535 650 520 C 694 509 721 482 741 451 C 756 478 766 510 762 542 C 756 582 720 603 672 612 C 618 622 551 612 493 599 C 446 589 406 597 374 623 C 346 646 312 657 286 642 C 267 632 261 611 269 593 C 278 572 288 550 304 530 Z" fill="#db7929" opacity=".36"/>
+    <path d="M 288 502 C 332 492 378 491 421 498" stroke="#f7ba68" stroke-width="17" stroke-linecap="round" opacity=".42"/>
+    <path d="M 464 416 C 501 425 536 443 565 464" stroke="#c96823" stroke-width="18" stroke-linecap="round" opacity=".7"/>
+    <path d="M 530 405 C 564 415 596 430 622 451" stroke="#f6b05a" stroke-width="14" stroke-linecap="round" opacity=".76"/>
+    <path d="M 364 432 C 398 428 436 428 469 432" stroke="#c96823" stroke-width="15" stroke-linecap="round" opacity=".72"/>
+  </g>
+
+  <!-- Rig: near hind leg. Thick thigh remains partially covered by pelvis for a continuous joint. -->
+  <g id="rig-hind-near" data-joint-hip="346,544" data-joint-knee="315,641" data-joint-hock="335,726" data-joint-paw="348,790">
+    <path id="hind-near-silhouette" d="M 315 530 C 355 525 393 547 404 586 C 414 623 394 656 367 674 L 355 705 C 350 731 353 752 366 769 C 383 790 372 812 348 812 L 302 812 C 284 811 276 799 284 785 L 302 758 L 290 733 C 278 708 278 680 289 655 C 297 637 308 621 307 599 C 305 575 301 549 315 530 Z" fill="url(#fur)" stroke="#653b25" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M 327 592 C 348 606 359 628 354 652" stroke="#c86a25" stroke-width="15" stroke-linecap="round" opacity=".66"/>
+    <path d="M 288 758 C 306 767 326 770 345 765" stroke="#f4b460" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 303 804 C 317 796 336 796 352 804" stroke="#fff0d3" stroke-width="13" stroke-linecap="round"/>
+  </g>
+
+  <!-- Rig: near front leg. Shoulder blends into chest, then elbow, wrist and paw form one chain. -->
+  <g id="rig-fore-near" data-joint-shoulder="670,457" data-joint-elbow="704,556" data-joint-wrist="731,681" data-joint-paw="772,791">
+    <path id="fore-near-silhouette" d="M 648 449 C 681 438 716 452 733 481 C 747 505 747 532 738 557 L 733 604 C 731 631 741 655 757 677 L 775 707 C 790 731 797 758 791 780 C 787 797 772 806 754 804 L 735 801 C 719 799 709 787 711 773 C 716 749 711 728 696 707 L 669 668 C 652 646 646 618 650 591 L 659 548 C 666 515 661 480 648 449 Z" fill="url(#fur)" stroke="#653b25" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M 695 512 C 682 543 680 573 691 601" stroke="#c86a25" stroke-width="14" stroke-linecap="round" opacity=".66"/>
+    <path d="M 719 716 C 733 733 746 754 750 773" stroke="#f2ac58" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 726 797 C 742 788 763 789 782 798" stroke="#fff0d4" stroke-width="14" stroke-linecap="round"/>
+  </g>
+
+  <!-- Chest ruff and neck connect head to torso without a visible cut line. -->
+  <g id="rig-neck" data-joint-base="750,448" data-joint-head="787,354">
+    <path id="neck-chest" d="M 754 355 C 786 358 813 379 823 408 C 835 442 827 480 818 514 C 810 548 797 578 771 602 C 750 621 718 629 695 615 C 678 604 682 584 697 570 C 719 550 732 527 737 499 C 743 459 738 400 754 355 Z" fill="url(#fur)" stroke="#653b25" stroke-width="10" stroke-linejoin="round"/>
+    <path id="chest-cream" d="M 768 423 C 786 436 796 456 794 479 C 793 510 781 540 761 564 C 755 548 756 525 760 505 C 764 478 766 449 768 423 Z" fill="url(#furLight)"/>
+    <path d="M 776 440 C 785 468 782 501 770 531" stroke="#e9b66c" stroke-width="8" stroke-linecap="round" opacity=".55"/>
+  </g>
+
+  <!-- Head: three-quarter, right-facing. Back ear sits behind the near ear. -->
+  <g id="rig-head" data-joint-skull="787,307" data-joint-muzzle="859,367" data-joint-jaw="825,419">
+    <path id="ear-far" d="M 682 279 C 661 242 659 202 673 180 C 692 187 719 218 740 251 L 716 295 Z" fill="url(#furFar)" stroke="#663b25" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M 682 254 C 675 229 678 210 686 198 C 699 216 713 238 728 259 L 711 280 Z" fill="url(#earInner)" opacity=".9"/>
+
+    <path id="head-silhouette" d="M 690 272 C 706 235 740 212 779 207 C 820 201 860 220 882 253 C 904 282 909 322 898 351 C 889 376 869 397 846 412 C 826 425 802 431 780 423 C 758 414 737 395 721 370 C 701 339 681 305 690 272 Z" fill="url(#fur)" stroke="#653b25" stroke-width="10" stroke-linejoin="round"/>
+
+    <path id="ear-near" d="M 789 231 C 801 187 819 151 842 145 C 849 167 863 211 872 255 L 839 249 Z" fill="url(#fur)" stroke="#653b25" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M 815 221 C 821 193 832 170 842 162 C 846 184 854 213 860 237 L 839 235 Z" fill="url(#earInner)"/>
+    <path d="M 685 286 C 712 271 744 267 774 274 C 751 259 723 253 698 259 Z" fill="#f8bf75" opacity=".6"/>
+
+    <path id="muzzle" d="M 831 342 C 850 336 872 340 887 352 C 901 363 900 382 888 393 C 876 404 854 406 838 398 C 824 391 817 375 819 360 C 821 352 825 346 831 342 Z" fill="#ffe9c6"/>
+    <path d="M 825 394 C 842 401 864 404 884 395" stroke="#eac18d" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+
+    <path id="eye-far" d="M 736 318 C 747 306 765 305 777 316 C 769 331 749 335 736 318 Z" fill="#fff4df" stroke="#5b3423" stroke-width="4"/>
+    <ellipse cx="758" cy="319" rx="8" ry="12" fill="url(#iris)"/>
+    <ellipse cx="756" cy="315" rx="2.5" ry="4" fill="#fff8e9"/>
+    <path d="M 733 316 C 746 306 767 306 779 317" stroke="#4b2b1e" stroke-width="7" stroke-linecap="round"/>
+
+    <path id="eye-near" d="M 802 310 C 816 297 838 298 851 313 C 840 332 814 334 802 310 Z" fill="#fff4df" stroke="#5b3423" stroke-width="4"/>
+    <ellipse cx="826" cy="315" rx="9" ry="13" fill="url(#iris)"/>
+    <ellipse cx="823" cy="310" rx="2.8" ry="4.5" fill="#fff8e9"/>
+    <path d="M 799 308 C 815 296 839 297 853 312" stroke="#4b2b1e" stroke-width="7" stroke-linecap="round"/>
+
+    <path d="M 874 351 C 880 348 886 348 891 352 C 889 359 884 363 877 361 Z" fill="#d87769" stroke="#8e4d3e" stroke-width="2.5"/>
+    <path d="M 878 362 C 876 370 872 375 865 378" stroke="#694230" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 864 378 C 853 383 844 383 835 376" stroke="#694230" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 864 378 C 867 386 871 390 878 392" stroke="#694230" stroke-width="4" stroke-linecap="round"/>
+
+    <g id="tabby-face" fill="none" stroke-linecap="round">
+      <path d="M 767 239 C 765 255 765 267 770 278" stroke="#cb6423" stroke-width="12"/>
+      <path d="M 793 234 C 790 251 791 267 797 278" stroke="#cb6423" stroke-width="13"/>
+      <path d="M 817 238 C 814 253 813 263 816 272" stroke="#cb6423" stroke-width="10"/>
+      <path d="M 699 292 C 714 289 727 292 737 299" stroke="#c96122" stroke-width="10"/>
+      <path d="M 694 315 C 711 312 725 316 737 324" stroke="#c96122" stroke-width="9"/>
+      <path d="M 704 337 C 718 336 729 340 738 347" stroke="#c96122" stroke-width="8"/>
+    </g>
+
+    <g id="whiskers" stroke="#665243" stroke-width="2.3" stroke-linecap="round" opacity=".75">
+      <path d="M 849 368 C 877 366 903 359 930 349"/>
+      <path d="M 850 376 C 880 379 907 381 934 380"/>
+      <path d="M 846 384 C 871 394 895 406 914 421"/>
+    </g>
+  </g>
+
+  <!-- A few restrained fur-tip accents keep the silhouette organic without cut-out patches. -->
+  <g fill="#f7b65f" opacity=".75">
+    <path d="M 671 396 L 687 384 L 686 402 Z"/>
+    <path d="M 420 614 L 435 604 L 429 624 Z"/>
+    <path d="M 704 585 L 720 573 L 718 593 Z"/>
+  </g>
+</svg>
