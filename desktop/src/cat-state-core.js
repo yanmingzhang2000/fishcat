@@ -63,8 +63,8 @@
   });
 
   const DEFAULTS = Object.freeze({
-    decisionIntervalMs: 2800,
-    decisionJitterMs: 2200,
+    decisionIntervalMs: 6000,
+    decisionJitterMs: 5200,
     busyRetryMs: 700,
     minStateMs: 1800,
     minSleepMs: 2500,
@@ -74,14 +74,14 @@
     irritatedStress: 62,
     randomJitter: 0.045,
     cooldowns: Object.freeze({
-      grooming: 52000,
-      seeking_food: 65000,
-      wandering: 15000,
-      observing: 24000,
-      seeking_affection: 30000,
-      playing: 72000,
-      irritated: 28000,
-      alert: 22000,
+      grooming: 240000,
+      seeking_food: 300000,
+      wandering: 360000,
+      observing: 360000,
+      seeking_affection: 420000,
+      playing: 600000,
+      irritated: 420000,
+      alert: 360000,
     }),
     rates: Object.freeze({
       energyAwakePerMs: 100 / 36000000,
@@ -431,9 +431,12 @@
       }
 
       if (this.state === STATES.sleeping) {
-        if (!this.manualSleep &&
-            this.needs.energy >= this.config.sleepWakeEnergy &&
-            now - this.stateSince >= this.config.minSleepMs) {
+        // 有 napMs 定时的小睡：只看睡醒时限；无时限的低能量睡眠：看精力恢复
+        const energyRested = !this.manualSleep && this.stateDeadline <= 0 &&
+          this.needs.energy >= this.config.sleepWakeEnergy &&
+          now - this.stateSince >= this.config.minSleepMs;
+        const napOver = this.stateDeadline > 0 && now >= this.stateDeadline;
+        if (energyRested || napOver) {
           this._enter(STATES.waking, now, 'rested');
         }
       } else if (this.state === STATES.idle) {
@@ -443,7 +446,7 @@
           const ranked = this._scoreCandidates(now, ctx);
           this.scores = ranked;
           const choice = ranked[0];
-          if (choice && choice.state !== STATES.idle && choice.score > 0.3) {
+          if (choice && choice.state !== STATES.idle && choice.score > 0.38) {
             this.currentScore = choice.score;
             this._enter(choice.state, now, choice.reason, { score: choice.score, ranked: ranked.slice(0, 4) });
           } else {
@@ -592,11 +595,18 @@
           return this._result(true);
         }
         case 'SLEEP_STARTED': {
-          this.manualSleep = payload.manual !== false;
+          // _enter 会把 manualSleep 重置为 false，必须在 _enter 之后再设置
+          const manual = payload.manual !== false;
           if (this.state !== STATES.sleeping) {
-            this._enter(STATES.sleeping, now, this.manualSleep ? 'manual-sleep' : 'low-energy', {}, false);
-          } else {
-            this.manualSleep = payload.manual !== false;
+            this._enter(STATES.sleeping, now, manual ? 'manual-sleep' : 'low-energy', {}, false);
+          }
+          this.manualSleep = manual;
+          const napMs = Number(payload.napMs) || 0;
+          if (napMs > 0) {
+            this.stateDeadline = now + Math.max(napMs, this.config.minSleepMs);
+          } else if (manual) {
+            // 手动哄睡：25~45 分钟后自然醒（随时可点醒）
+            this.stateDeadline = now + (25 + this._rng() * 20) * 60000;
           }
           return this._result(true);
         }
