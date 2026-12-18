@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Fishcat 动作过渡 Demo</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; background:#141419; color:#eee; margin:0; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:#999; font-size:13px; margin-bottom:16px; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; }
+  .panel { background:#1d1d24; border-radius:14px; padding:14px 16px; }
+  .panel h2 { font-size:15px; margin:0 0 10px; font-weight:600; }
+  .panel h2 .tag { font-size:11px; padding:2px 8px; border-radius:8px; margin-left:8px; vertical-align:2px; }
+  .tag.old { background:#5a2a2a; color:#f0b0b0; }
+  .tag.new { background:#2a4a33; color:#a8e6bd; }
+  canvas { display:block; background:#23232c; border-radius:10px; }
+  .label { margin:14px 0 6px; font-size:15px; height:22px; }
+  .label b { color:#ffd479; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { background:#2c2c38; color:#eee; border:1px solid #3d3d4a; border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  button:hover { background:#3a3a48; }
+  .opts { margin-top:12px; font-size:13px; color:#bbb; }
+  .opts label { margin-right:16px; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>Fishcat 动作过渡对比 Demo</h1>
+<div class="sub">左右两个猫跑的是同一套动作时间轴，只有切换方式不同。打开"慢放"可以看清过渡的每一帧。</div>
+<div class="row">
+  <div class="panel"><h2>旧版<span class="tag old">硬切</span></h2><canvas id="cOld" width="520" height="380"></canvas></div>
+  <div class="panel"><h2>新版<span class="tag new">动态过渡</span></h2><canvas id="cNew" width="520" height="380"></canvas></div>
+</div>
+<div class="label">当前动作：<b id="actionLabel">坐着</b></div>
+<div class="btns">
+  <button data-act="sit">坐下</button>
+  <button data-act="walkmove">走过去</button>
+  <button data-act="tail">摆尾</button>
+  <button data-act="groom">舔毛</button>
+  <button data-act="turn">回头张望</button>
+</div>
+<div class="opts">
+  <label><input type="checkbox" id="slowmo"> 慢放 (0.25x)</label>
+  <label><input type="checkbox" id="holdTransition" checked> 过渡期间慢放</label>
+</div>
+<script>
+(function(){
+  var BASE = 'website/assets/fishcat-a/';
+  function load(name){ var im = new Image(); im.src = BASE + name; return im; }
+  var STATIC = {
+    sit: load('a-sit.png'),
+    walkA: load('a-walk-a.png')
+  };
+  var SEQ = { walk: [], tail: [], turn: [], groom: [] };
+  var i, im;
+  for (i = 0; i < 28; i++) SEQ.walk.push(load('a-walk-seq-' + String(i).padStart(2,'0') + '.webp'));
+  for (i = 0; i < 16; i++) SEQ.tail.push(load('tail-seq/tail-seq-' + String(i).padStart(2,'0') + '.webp'));
+  for (i = 0; i < 16; i++) SEQ.turn.push(load('turn-seq/turn-seq-' + String(i).padStart(2,'0') + '.webp'));
+  for (i = 0; i < 32; i++) SEQ.groom.push(load('groom-seq/groom-seq-' + String(i).padStart(2,'0') + '.webp'));
+
+  var FADE_MS = 380;
+  function easeInOut(t){ return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
+  function easeOutBack(t){ var c1 = 1.70158, c3 = c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); }
+
+  var W = 520, H = 380, GROUND = 340, UNIT = 0.30;
+  var BODY_W = 766 * UNIT;             // 猫身长大约 230px
+  var SPEED = BODY_W * 1.0;            // 每秒约 1 个身位（和游戏一致）
+
+  function Cat(canvas, smooth){
+    this.ctx = canvas.getContext('2d');
+    this.smooth = smooth;
+    this.kind = 'sit';
+    this.kindStart = 0;
+    this.dir = 1;
+    this.x = W/2;
+    this.fade = null; this.fadeStart = 0;
+    this.lastFrame = null; this.lastKey = ''; this.lastDrawAt = -9999;
+  }
+  Cat.prototype.frame = function(now){
+    if (this.kind === 'walk') return { kind:'walk', group:'walk-seq', image: SEQ.walk[Math.floor(now/42) % SEQ.walk.length] };
+    if (this.kind === 'tail') return { kind:'sit', group:'tail-seq', image: SEQ.tail[Math.floor(now/83) % SEQ.tail.length] };
+    if (this.kind === 'turn') return { kind:'turnBack', group:'turn-seq', image: SEQ.turn[Math.floor(now/83) % SEQ.turn.length] };
+    if (this.kind === 'groom') return { kind:'groom', group:'groom-seq', image: SEQ.groom[Math.floor(now/83) % SEQ.groom.length] };
+    return { kind:'sit', group:'static', image: STATIC.sit };
+  };
+  Cat.prototype.setKind = function(kind, now){
+    this.kind = kind; this.kindStart = now;
+  };
+  Cat.prototype.draw = function(now){
+    var ctx = this.ctx;
+    ctx.clearRect(0, 0, W, H);
+    // 背景：地面线 + 刻度，方便看出位移
+    ctx.strokeStyle = '#33333f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, GROUND+4); ctx.lineTo(W, GROUND+4); ctx.stroke();
+    ctx.strokeStyle = '#2b2b36'; ctx.lineWidth = 1;
+    for (var gx = 25; gx < W; gx += 50) { ctx.beginPath(); ctx.moveTo(gx, GROUND+4); ctx.lineTo(gx, GROUND+12); ctx.stroke(); }
+
+    var frame = this.frame(now);
+
+    // —— 过渡检测（与游戏内逻辑一致）——
+    var key = frame.kind + '|' + frame.group;
+    if (this.smooth && key !== this.lastKey) {
+      if (this.lastKey && this.lastFrame && now - this.lastDrawAt < 200) {
+        this.fade = { image: this.lastFrame.image, kind: this.lastFrame.kind, group: this.lastFrame.group };
+        this.fadeStart = now;
+      }
+      this.lastKey = key;
+    }
+    this.lastFrame = frame;
+    this.lastDrawAt = now;
+
+    var fadeK = 1, sx = 1, sy = 1, lean = 0, transitioning = false;
+    if (this.smooth && this.fade) {
+      var rawT = Math.min(1, (now - this.fadeStart) / FADE_MS);
+      transitioning = rawT < 1;
+      fadeK = easeInOut(rawT);
+      if (rawT >= 1) {
+        this.fade = null;
+      } else {
+        var back = easeOutBack(rawT);
+        sy = 1 - 0.09 * (1 - back);
+        sx = 1 + 0.07 * (1 - back);
+        if (frame.kind === 'walk') lean = 0.06 * (1 - rawT);
+        var walkish = this.fade.kind === 'walk' || frame.kind === 'walk';
+        var slide = walkish ? this.dir * 40 * (1 - fadeK) : 0;
+        var sink = walkish ? 0 : 18 * (1 - fadeK);
+        ctx.save();
+        ctx.translate(this.x + slide, GROUND + sink);
+        ctx.scale(this.dir * UNIT, UNIT);
+        ctx.drawImage(this.fade.image, -512, -938, 1024, 1024);
+        ctx.restore();
+      }
+    }
+
+    // 影子
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.30)';
+    ctx.beginPath();
+    ctx.ellipse(this.x, GROUND + 2, 62, 9, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = fadeK;
+    ctx.translate(this.x, GROUND);
+    ctx.rotate(lean * this.dir);
+    ctx.scale(this.dir * UNIT * sx, UNIT * sy);
+    ctx.drawImage(frame.image, -512, -938, 1024, 1024);
+    ctx.restore();
+    return transitioning;
+  };
+
+  var catOld = new Cat(document.getElementById('cOld'), false);
+  var catNew = new Cat(document.getElementById('cNew'), true);
+
+  // —— 剧本时间轴 ——
+  // move: true = 位移走
+  var SCENARIO = [
+    { name:'坐着', dur:1500, act:'sit' },
+    { name:'坐下', dur:1000, act:'sit' },
+    { name:'走路（真实位移）', act:'walk', move:true },
+    { name:'坐下', dur:1000, act:'sit' },
+    { name:'摆尾', dur:2200, act:'tail' },
+    { name:'坐下', dur:800, act:'sit' },
+    { name:'舔毛', dur:3200, act:'groom' },
+    { name:'坐下', dur:800, act:'sit' },
+    { name:'回头张望', dur:2600, act:'turn' }
+  ];
+  var stepIdx = 0, stepStart = 0, holdUntil = 0;
+  var actionLabel = document.getElementById('actionLabel');
+  var simNow = 0, lastRaf = null;
+
+  function startStep(idx, now){
+    stepIdx = idx % SCENARIO.length;
+    var step = SCENARIO[stepIdx];
+    stepStart = now;
+    if (step.act === 'walk' && step.move) {
+      catOld.dir = catOld.x < W/2 ? 1 : -1;
+    }
+    catOld.setKind(step.act, now);
+    catNew.setKind(step.act, now);
+    catNew.dir = catOld.dir;
+    actionLabel.textContent = step.name;
+  }
+
+  var lastReal = performance.now();
+  function loop(real){
+    requestAnimationFrame(loop);
+    var realDt = Math.min(64, real - lastReal); lastReal = real;
+    var newTrans = catNew.draw(simNow);
+    var slowFactor = 1;
+    var slowmo = document.getElementById('slowmo').checked;
+    var holdTrans = document.getElementById('holdTransition').checked;
+    if (slowmo || (holdTrans && newTrans)) slowFactor = 0.25;
+    var dt = realDt * slowFactor;
+    simNow += dt;
+
+    var step = SCENARIO[stepIdx];
+    // 位移走：推进位置，到边换向
+    if (step.act === 'walk' && step.move) {
+      var dx = SPEED * dt / 1000 * catOld.dir;
+      catOld.x += dx; catNew.x += dx;
+      var edge = catOld.dir > 0 ? W - 120 : 120;
+      if ((catOld.dir > 0 && catOld.x >= edge) || (catOld.dir < 0 && catOld.x <= edge)) {
+        startStep(stepIdx + 1, simNow);
+      }
+    } else if (step.dur && simNow - stepStart >= step.dur && simNow >= holdUntil) {
+      startStep(stepIdx + 1, simNow);
+    }
+  }
+  requestAnimationFrame(loop);
+
+  // —— 按钮：手动触发动作，短暂打断剧本 ——
+  var btns = document.querySelectorAll('.btns button');
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var act = b.dataset.act;
+      var now = simNow;
+      if (act === 'walkmove') {
+        catOld.dir = catOld.x < W/2 ? 1 : -1;
+        stepIdx = SCENARIO.findIndex(function(s){ return s.act === 'walk' && s.move; });
+        stepStart = now; holdUntil = now + 3000;
+        catOld.setKind('walk', now); catNew.setKind('walk', now);
+        catNew.dir = catOld.dir;
+        actionLabel.textContent = '走路（真实位移）';
+      } else {
+        var map = { sit:'坐着', tail:'摆尾', groom:'舔毛', turn:'回头张望' };
+        stepIdx = SCENARIO.findIndex(function(s){ return s.act === act && s.name === map[act]; });
+        if (stepIdx < 0) stepIdx = 0;
+        stepStart = now; holdUntil = now + 2600;
+        catOld.setKind(act, now); catNew.setKind(act, now);
+        actionLabel.textContent = map[act];
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

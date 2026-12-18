@@ -36,3 +36,9 @@ vs_buildtools.exe
 
 # Local image/UI handwork scratch
 _handwork/
+
+# Local browser debug profiles (may contain cookies/sessions; never publish)
+qa/visual-refresh/_inspect/chrome-rig/
+qa/visual-refresh/_inspect/chrome-v3/
+qa/visual-refresh/_inspect/chrome-v4/
+qa/visual-refresh/_inspect/chrome-v5/
