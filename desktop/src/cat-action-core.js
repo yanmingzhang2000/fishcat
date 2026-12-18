@@ -144,7 +144,11 @@
       this._emit('action-ended', { at: now, action: previous });
       this._emit('action-started', { at: now, action: copyAction(next) });
       if (id === ACTION_IDS.sleep) {
-        this._emit('sleep-entered', { at: now, manual: !!(next.meta && next.meta.manual) });
+        this._emit('sleep-entered', {
+          at: now,
+          manual: !!(next.meta && next.meta.manual),
+          napMs: (next.meta && next.meta.napMs) || 0,
+        });
       }
       if (id === ACTION_IDS.petReaction) {
         this._emit('pet-reaction-started', {
@@ -447,7 +451,7 @@
       this.manualSleep = options.manual !== false;
       if (!this._startAction(ACTION_IDS.sleep, now, {
         force: !!options.force,
-        meta: { manual: this.manualSleep, auto: options.manual === false },
+        meta: { manual: this.manualSleep, auto: options.manual === false, napMs: Number(options.napMs) || 0 },
       })) {
         return this._result(false, 'blocked-by-higher-priority', { blocker: this.current.id });
       }

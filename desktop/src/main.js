@@ -35,7 +35,7 @@ const cat = {
   pose: 'sit', poseT: 0, poseFrom: null, poseStart: 0, poseDuration: 0, target: null,
   blink: false, blinkT: 1500,
   bubble: null, bubbleT: 0,
-  happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0, walkSpeed: 0.045,
+  happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0, walkSpeed: 0.09,
   stretchEnd: 0, peekUntil: 0,
   // v0.3.0 表现层动作标志（不接管状态机）
   rubUntil: 0, rubSide: 1, nextRubHeart: 0,
@@ -89,6 +89,80 @@ for (const frame of Object.values(RASTER_CAT_A)) {
   frame.image.decoding = 'async';
   frame.image.src = frame.path;
 }
+// 走路序列帧：从走路视频抽取的 28 张连续帧，24fps 无缝循环。
+const RASTER_WALK_SEQ = Array.from({ length: 28 }, (_, i) => ({
+  image: new Image(),
+  path: `assets/fishcat-a/a-walk-seq-${String(i).padStart(2, '0')}.webp?v=20261218-action-seq`,
+}));
+for (const frame of RASTER_WALK_SEQ) {
+  frame.image.decoding = 'async';
+  frame.image.src = frame.path;
+}
+
+// 动作序列帧：转头张望 / 坐姿摆尾 / 舔毛。低频动作按需加载，加载前回退静态帧。
+function createRasterSeq(name, count) {
+  return Array.from({ length: count }, (_, i) => ({
+    image: new Image(),
+    path: `assets/fishcat-a/${name}-seq/${name}-seq-${String(i).padStart(2, '0')}.webp?v=20261218-action-seq`,
+    loaded: false,
+  }));
+}
+function preloadRasterSeq(seq) {
+  for (const frame of seq) {
+    if (frame.loaded) continue;
+    frame.loaded = true;
+    frame.image.decoding = 'async';
+    frame.image.src = frame.path;
+  }
+}
+function rasterSeqFrame(seq, now, interval) {
+  return seq[Math.floor(now / interval) % seq.length];
+}
+const RASTER_TURN_SEQ = createRasterSeq('turn', 16);
+const RASTER_TAIL_SEQ = createRasterSeq('tail', 16);
+const RASTER_GROOM_SEQ = createRasterSeq('groom', 32);
+// 坐姿 ⇄ 走路转场：w2s 素材正放（走→坐），倒放当 s2w（坐→走，尾巴自然翘起）。
+const RASTER_W2S_SEQ = createRasterSeq('w2s', 57);
+// 转场时间轴：剪掉两端冗余行走帧，起身/落座段加速，整体更利落
+const POSE_TRANS_MIN_MOVE = 110;  // 短距离位移不播转身转场，走普通交叉淡化
+function buildPoseTransTimeline(kind) {
+  const frames = [];
+  let t = 0;
+  if (kind === 's2w') {
+    for (let fi = 56; fi >= 8; fi--) {
+      frames.push({ fi, at: t });
+      t += fi > 36 ? 26 : 42;   // 起身段提速
+    }
+  } else {
+    for (let fi = 26; fi <= 56; fi++) {
+      frames.push({ fi, at: t });
+      t += fi >= 44 ? 30 : 42;  // 只保留转身+落座，不再有原地行走帧
+    }
+  }
+  return { frames, total: t };
+}
+const POSE_TRANS = {
+  s2w: buildPoseTransTimeline('s2w'),
+  w2s: buildPoseTransTimeline('w2s'),
+};
+let poseTransition = null; // { kind, start, tl }
+function poseTransitionFrame(now) {
+  if (!poseTransition) return null;
+  const e = now - poseTransition.start;
+  if (e >= poseTransition.tl.total) return null;
+  let cur = poseTransition.tl.frames[0];
+  for (const f of poseTransition.tl.frames) {
+    if (f.at <= e) cur = f; else break;
+  }
+  return cur;
+}
+function poseTransitionMoveK(now) {
+  if (!poseTransition || poseTransition.kind !== 's2w') return 1;
+  const cur = poseTransitionFrame(now);
+  if (!cur) return 1;
+  // 进入行走帧（fi<=36）就开始位移，6 帧内加速到全速；起身段（fi>36）不动
+  return Math.max(0, Math.min(1, (36 - cur.fi) / 6));
+}
 
 // 献宝是低频彩蛋：情境只提高对应物品权重，不锁死物品选择。
 const GIFT_WALK_SPEED = 0.19;
@@ -129,8 +203,8 @@ let giftNextCheckAt = 0;
 // 唤醒链使用 wake-yawn -> wake-stretch 两个连续片段。
 const microAction = { id: '', startAt: 0, duration: 0, meta: null };
 let nextIdleActionAt = 0;
-const IDLE_GROOM_MIN_MS = 14000;
-const IDLE_GROOM_SPREAD_MS = 12000;
+const IDLE_GROOM_MIN_MS = 120000;
+const IDLE_GROOM_SPREAD_MS = 120000;
 const WAKE_YAWN_MS = 1250;
 const WAKE_STRETCH_MS = 1350;
 const GROOM_MS = 2600;
@@ -437,8 +511,8 @@ let quietSettled = false;
 let attentionNext = 0;
 let fishNext = 0;
 let freqMult = 1;              // 互动频率倍率：2=安静 1=正常 0.5=戏精
-let currentSkinId = 'orange';
-const skinsCache = {};         // id -> skin value
+// 此版本仅橘猫：皮肤系统已下线，固定橙色位图猫
+const currentSkinId = 'orange';
 let screenLayout = { x: 0, y: 0, width: W, height: H, scale: window.devicePixelRatio || 1 };
 let primaryMonitor = null;
 let screenLayoutReady = false;
@@ -602,7 +676,7 @@ function handleActionEvents(events, fallbackNow = performance.now()) {
         const shouldWalk = event.walk && !pendingFeed && !feedPhase &&
           curMode !== 'quiet' && curMode !== 'away';
         if (shouldWalk) {
-          const distance = 48 + Math.random() * 82;
+          const distance = 140 + Math.random() * 140;
           const direction = Math.random() < 0.5 ? -1 : 1;
           walkTo(clampX(cat.x + direction * distance));
         }
@@ -623,7 +697,7 @@ function handleActionEvents(events, fallbackNow = performance.now()) {
         cat.target = null;
         cat.dodgeT = 0;
         setPose('sleep', 220);
-        catStateApply('SLEEP_STARTED', { manual: event.manual !== false }, at);
+        catStateApply('SLEEP_STARTED', { manual: event.manual !== false, napMs: event.napMs || 0 }, at);
         break;
       default:
         break;
@@ -664,12 +738,12 @@ function runCatStateIntent(event, now) {
       return beginGroom(now, true);
     case 'seeking_food': {
       const direction = cat.x < W * 0.5 ? 1 : -1;
-      walkTo(clampX(cat.x + direction * (80 + Math.random() * 90)));
+      walkTo(clampX(cat.x + direction * (140 + Math.random() * 120)));
       return true;
     }
     case 'wandering': {
       const direction = Math.random() < 0.5 ? -1 : 1;
-      walkTo(clampX(cat.x + direction * (130 + Math.random() * 220)));
+      walkTo(clampX(cat.x + direction * (220 + Math.random() * 240)));
       return true;
     }
     case 'observing':
@@ -719,7 +793,7 @@ function handleCatStateEvents(events, fallbackNow = performance.now()) {
         'wandering', 'observing', 'seeking_food', 'seeking_affection', 'playing',
       ].includes(event.from)) {
         cat.target = null;
-        if (event.from === 'playing') cat.walkSpeed = 0.045;
+        if (event.from === 'playing') cat.walkSpeed = 0.09;
       }
       if (event.from === 'alert' && cat.pose === 'puff') {
         cat.puffUntil = 0;
@@ -743,7 +817,9 @@ function handleCatStateEvents(events, fallbackNow = performance.now()) {
 
 function finishStateMotion(now) {
   if (!catStateIntent) return;
-  if (catStateIntent.state === 'playing') cat.walkSpeed = 0.045;
+  // 走路类意图必须真正走到目标位才算完成（到达处理会 setPose('sit') 并清 target）
+  if (cat.pose === 'walk' && cat.target != null) return;
+  if (catStateIntent.state === 'playing') cat.walkSpeed = 0.09;
   const state = catStateIntent.state;
   const events = {
     wandering: 'WALK_FINISHED',
@@ -977,7 +1053,6 @@ const T = {
   },
   full: ['吃不下啦…肚子圆圆的'],
   ignored: ['哼！不理你'],
-  skinOk: ['新皮肤，喵！', '换装完毕！', '今天也是好看的猫'],
   sizeLines: { s: '变小了喵', m: '恢复标准', l: '变大啦！' },
 };
 
@@ -1020,21 +1095,6 @@ function syncThemeVars() {
   rs.setProperty('--cat-accent', C.stripe);
   rs.setProperty('--cat-hover', C.body);
   rs.setProperty('--cat-text', C.eye);
-}
-
-function applySkin(id, silent) {
-  const v = skinsCache[id];
-  if (!v || !v.colors) return;
-  const c = v.colors;
-  if (c.body) C.body = c.body;
-  if (c.stripe) C.stripe = c.stripe;
-  if (c.light) C.light = c.light;
-  if (c.pink) C.pink = c.pink;
-  if (c.eye) C.eye = c.eye;
-  if (c.white) C.white = c.white;
-  currentSkinId = id;
-  syncThemeVars();
-  if (!silent) { say(pick(T.skinOk)); spawnParticle(cat.x, cat.y - 110, '✨'); saveNow(); }
 }
 
 // ============ 首次使用轻引导 ============
@@ -1276,7 +1336,6 @@ function buildCatCard() {
         '<span class="opt" data-v="0.75">小</span>' +
         '<span class="opt" data-v="1">标准</span>' +
         '<span class="opt" data-v="1.5">大</span></div></div>' +
-      '<div class="sp-row"><span>皮肤</span><select id="skinSelect" class="skin-select" aria-label="选择皮肤"></select></div>' +
       '<button id="fitBtn" class="sp-action">重新适配屏幕</button>' +
     '</div>' +
     '<details class="sp-book" id="unlockBook"><summary><span>关系动作</span><b id="spUnlock">--</b></summary><div id="unlockList" class="sp-book-list"></div></details>' +
@@ -1308,9 +1367,6 @@ function buildCatCard() {
       syncSizeUI();
     });
   });
-  catCard.querySelector('#skinSelect').addEventListener('change', (ev) => {
-    applySkin(ev.target.value);
-  });
   catCard.querySelector('#fitBtn').addEventListener('click', fitScreensAndReturnHome);
   catCard.querySelectorAll('#freqSeg .opt').forEach((el) => {
     el.addEventListener('click', () => {
@@ -1325,20 +1381,6 @@ function buildCatCard() {
   catCard.querySelector('#quitBtn').addEventListener('click', () => {
     if (invoke && confirm('要让小猫回家吗？')) invoke('quit_app').catch(() => {});
   });
-}
-function populateSkinOptions() {
-  if (!catCard) return;
-  const select = catCard.querySelector('#skinSelect');
-  if (!select) return;
-  select.innerHTML = '';
-  Object.values(skinsCache).forEach((skin) => {
-    if (!skin || !skin.id) return;
-    const option = document.createElement('option');
-    option.value = skin.id;
-    option.textContent = skin.name || skin.id;
-    select.appendChild(option);
-  });
-  select.value = currentSkinId;
 }
 function syncFreqUI() {
   if (!catCard) return;
@@ -1494,7 +1536,6 @@ function positionCatCard() {
 async function openCatCard() {
   closeCatMenu();
   if (!catCard) buildCatCard();
-  populateSkinOptions();
   syncFreqUI();
   syncCatCardUI();
   catCard.style.display = 'block';
@@ -1521,11 +1562,31 @@ function setPose(p, duration) {
     return;
   }
   const now = performance.now();
+  const prev = cat.pose;
   cat.poseFrom = resolveCatPose(now);
   cat.poseStart = now;
   cat.poseDuration = Math.max(0, duration == null ? 220 : duration);
   cat.pose = next;
   cat.poseT = 0;
+  // 坐 ⇄ 走转场：距离够远才播转身序列，近距离小碎步用普通交叉淡化
+  if (poseTransition && !(
+    (poseTransition.kind === 's2w' && next === 'walk') ||
+    (poseTransition.kind === 'w2s' && next === 'sit'))) {
+    poseTransition = null;
+  }
+  if (next === 'walk') cat.walkStartX = cat.x;
+  if (!poseTransition) {
+    if (prev === 'sit' && next === 'walk') {
+      const far = cat.target != null && Math.abs(cat.target - cat.x) >= POSE_TRANS_MIN_MOVE;
+      if (cat.target != null) cat.dir = cat.target >= cat.x ? 1 : -1;
+      if (far) poseTransition = { kind: 's2w', start: now, tl: POSE_TRANS.s2w };
+    } else if (prev === 'walk' && next === 'sit') {
+      const from = cat.walkStartX != null ? cat.walkStartX : cat.x;
+      if (Math.abs(cat.x - from) >= POSE_TRANS_MIN_MOVE) {
+        poseTransition = { kind: 'w2s', start: now, tl: POSE_TRANS.w2s };
+      }
+    }
+  }
 }
 function walkTo(x) {
   cat.target = clampX(x);
@@ -1536,7 +1597,7 @@ function saveNow() {
   companion.lastSeen = Date.now();
   if (invoke) invoke('save_stats', {
     hunger: stats.hunger, mood: stats.mood,
-    cx: cat.x / W, cy: cat.y / H, sz: sizeScale, sk: currentSkinId, fq: freqMult,
+    cx: cat.x / W, cy: cat.y / H, sz: sizeScale, fq: freqMult,
     companion: { ...companion },
   }).catch(() => {});
 }
@@ -2750,19 +2811,27 @@ function rasterCatImageReady(frame) {
   return !!frame && frame.image.complete && frame.image.naturalWidth > 0;
 }
 
-function rasterCatIsBlocked(now) {
-  const hasPetFeedback = petting || petFx.active;
-  const hasExactMicroFrame = microAction.id === 'groom' || microAction.id === 'wake-stretch' || microAction.id === 'yawn' || microAction.id === 'wake-yawn';
-  const hasExactFeedFrame = feedPhase === 1 || feedPhase === 2;
-  return currentSkinId !== 'orange' ||
-    (hasMicroAction() && !hasExactMicroFrame) ||
-    (!!feedPhase && !hasExactFeedFrame) ||
-    giftRun.active ||
-    !!cat.carryKind ||
-    cat.rubUntil > now ||
-    cat.zoomiesUntil > now ||
-    cat.dodgeT > 0 ||
-    cat.spinEnd > now;
+function rasterCatIsBlocked() {
+  // 此版本仅橘猫位图，像素猫已下线
+  return false;
+}
+
+// ===== 动作切换交叉淡化：位图动作之间用短淡入衔接，避免硬切跳变 =====
+const RASTER_FADE_MS = 380;
+let rasterFade = null;
+let rasterFadeStart = 0;
+let rasterLastKey = '';
+let rasterLastFrame = null;
+let rasterLastDrawAt = 0;
+
+function rasterImageGroup(frame) {
+  const img = frame.image;
+  if (RASTER_WALK_SEQ.some((f) => f.image === img)) return 'walk-seq';
+  if (RASTER_TAIL_SEQ.some((f) => f.image === img)) return 'tail-seq';
+  if (RASTER_TURN_SEQ.some((f) => f.image === img)) return 'turn-seq';
+  if (RASTER_GROOM_SEQ.some((f) => f.image === img)) return 'groom-seq';
+  if (RASTER_W2S_SEQ.some((f) => f.image === img)) return 'w2s-seq';
+  return 'static';
 }
 
 function getRasterCatFrame(now) {
@@ -2772,8 +2841,31 @@ function getRasterCatFrame(now) {
     return { kind, image: rasterFrame.image, overlay: null, rootDx, rootDy };
   };
 
+  // 坐 ⇄ 走转场序列：w2s 正放 / 倒放，播完落入常规姿态渲染
+  if (poseTransition) {
+    const expect = poseTransition.kind === 's2w' ? 'walk' : 'sit';
+    preloadRasterSeq(RASTER_W2S_SEQ);
+    if (!rasterCatImageReady(RASTER_W2S_SEQ[0]) || cat.pose !== expect) {
+      poseTransition = null;
+    } else {
+      const cur = poseTransitionFrame(now);
+      if (!cur) {
+        poseTransition = null;
+      } else {
+        const f = RASTER_W2S_SEQ[cur.fi];
+        if (rasterCatImageReady(f)) return makeFrame('walk', f);
+      }
+    }
+  }
+
   if (cat.pose === 'sleep') return makeFrame('sleep', RASTER_CAT_A.sleep);
-  if (cat.pose === 'turnback') return makeFrame('turnBack', RASTER_CAT_A.turnBack);
+  if (cat.pose === 'turnback') {
+    preloadRasterSeq(RASTER_TURN_SEQ);
+    if (rasterCatImageReady(RASTER_TURN_SEQ[0])) {
+      return makeFrame('turnBack', rasterSeqFrame(RASTER_TURN_SEQ, now, 83));
+    }
+    return makeFrame('turnBack', RASTER_CAT_A.turnBack);
+  }
   if (wandPlay.active) {
     const wf = getWandPlayFrame(now);
     return makeFrame('wandPlay', RASTER_CAT_A.wandPlay, wf.rootDx, wf.rootDy);
@@ -2783,11 +2875,23 @@ function getRasterCatFrame(now) {
   if (cat.puffUntil > now) return makeFrame('puff', RASTER_CAT_A.puff);
   if (microAction.id === 'yawn' || microAction.id === 'wake-yawn') return makeFrame('yawn', RASTER_CAT_A.yawn);
   if (cat.kneadUntil > now) return makeFrame('knead', RASTER_CAT_A.knead);
-  if (microAction.id === 'groom') return makeFrame('groom', RASTER_CAT_A.groom);
+  if (microAction.id === 'groom') {
+    preloadRasterSeq(RASTER_GROOM_SEQ);
+    if (rasterCatImageReady(RASTER_GROOM_SEQ[0])) {
+      return makeFrame('groom', rasterSeqFrame(RASTER_GROOM_SEQ, now, 83));
+    }
+    return makeFrame('groom', RASTER_CAT_A.groom);
+  }
   if (cat.pose === 'stretch' || microAction.id === 'wake-stretch') {
     return makeFrame('stretch', RASTER_CAT_A.stretch);
   }
   if (cat.pose === 'walk') {
+    preloadRasterSeq(RASTER_W2S_SEQ);
+    if (rasterCatImageReady(RASTER_WALK_SEQ[0])) {
+      // 跑酷冲刺时加快步频（42ms → 26ms），配合高速位移
+      const gaitMs = cat.zoomiesUntil > now ? 26 : 42;
+      return makeFrame('walk', RASTER_WALK_SEQ[Math.floor(now / gaitMs) % RASTER_WALK_SEQ.length]);
+    }
     const walkFrame = Math.floor(now / 190) % 2 === 0
       ? RASTER_CAT_A.walkA
       : RASTER_CAT_A.walkB;
@@ -2808,7 +2912,14 @@ function getRasterCatFrame(now) {
   if (cat.reactKind === 'scratch') return makeFrame('scratch', RASTER_CAT_A.scratch);
   if (cat.pose !== 'sit' && cat.pose !== 'peek') return null;
 
-  const idleSlot = Math.floor(now / 2200) % 4;
+  const idleSlot = Math.floor(now / 12000) % 4;
+  if (idleSlot === 1 || idleSlot === 3) {
+    preloadRasterSeq(RASTER_TAIL_SEQ);
+    preloadRasterSeq(RASTER_W2S_SEQ);
+    if (rasterCatImageReady(RASTER_TAIL_SEQ[0])) {
+      return makeFrame('sit', rasterSeqFrame(RASTER_TAIL_SEQ, now, 83));
+    }
+  }
   const idleFrame = idleSlot === 1 ? RASTER_CAT_A.tailLeft
     : idleSlot === 3 ? RASTER_CAT_A.tailRight
       : RASTER_CAT_A.sit;
@@ -2831,22 +2942,25 @@ function rasterCatImagePoint(px, py, frame = null) {
 
 function rasterCatAlphaAt(frame, x, y) {
   if (!rasterCatImageReady(frame) || x < 0 || y < 0 || x >= 1024 || y >= 1024) return null;
-  let pixels = RASTER_CAT_ALPHA.get(frame.image);
-  if (typeof pixels === 'undefined') {
+  let grid = RASTER_CAT_ALPHA.get(frame.image);
+  if (typeof grid === 'undefined') {
     try {
+      // 256x256 降采样 alpha 网格：命中检测足够精确，且大量序列帧不会撑爆内存。
       const cache = document.createElement('canvas');
-      cache.width = 1024;
-      cache.height = 1024;
+      cache.width = 256;
+      cache.height = 256;
       const cacheCtx = cache.getContext('2d', { willReadFrequently: true });
-      cacheCtx.drawImage(frame.image, 0, 0, 1024, 1024);
-      pixels = cacheCtx.getImageData(0, 0, 1024, 1024).data;
+      cacheCtx.drawImage(frame.image, 0, 0, 256, 256);
+      const data = cacheCtx.getImageData(0, 0, 256, 256).data;
+      grid = new Uint8Array(256 * 256);
+      for (let i = 0; i < 256 * 256; i++) grid[i] = data[i * 4 + 3];
     } catch (error) {
-      pixels = null;
+      grid = null;
     }
-    RASTER_CAT_ALPHA.set(frame.image, pixels);
+    RASTER_CAT_ALPHA.set(frame.image, grid);
   }
-  if (!pixels) return null;
-  return pixels[(Math.floor(y) * 1024 + Math.floor(x)) * 4 + 3];
+  if (!grid) return null;
+  return grid[Math.floor(y / 4) * 256 + Math.floor(x / 4)];
 }
 
 function classifyRasterCatZone(kind, x, y) {
@@ -3413,12 +3527,8 @@ function rasterCatMotion(now, kind) {
     };
   }
   if (kind === 'walk') {
-    const phase = now / 165;
-    return {
-      dx: Math.sin(phase) * 4.4,
-      dy: -Math.abs(Math.sin(phase * 2)) * 8.0,
-      rot: Math.sin(phase * 2) * 0.03,
-    };
+    // 走路序列帧自带完整的身体起伏，这里不再叠加合成晃动，避免双重抖动。
+    return { dx: 0, dy: 0, rot: 0 };
   }
   if (kind === 'eat') {
     const phase = t * 3.2;
@@ -3494,6 +3604,22 @@ function drawRasterCat(now) {
   const frame = getRasterCatFrame(now);
   if (!frame) return false;
 
+  const groupKey = frame.kind + '|' + rasterImageGroup(frame);
+  if (groupKey !== rasterLastKey) {
+    if (rasterLastKey && rasterLastFrame && now - rasterLastDrawAt < 120) {
+      rasterFade = {
+        image: rasterLastFrame.image,
+        kind: rasterLastFrame.kind,
+        rootDx: rasterLastFrame.rootDx,
+        rootDy: rasterLastFrame.rootDy,
+      };
+      rasterFadeStart = now;
+    }
+    rasterLastKey = groupKey;
+  }
+  rasterLastFrame = frame;
+  rasterLastDrawAt = now;
+
   const unit = Math.max(0.001, rasterCatUnit());
   const typingBob = bondLevel() >= 4 && curMode === 'typing' &&
     (cat.pose === 'sit' || cat.pose === 'peek')
@@ -3510,11 +3636,49 @@ function drawRasterCat(now) {
   ctx.fill();
   ctx.restore();
 
+  const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const easeOutBack = (t) => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+
+  let fadeK = 1;
+  let settleSx = 1, settleSy = 1, settleLean = 0;
+  if (rasterFade) {
+    const rawT = Math.min(1, (now - rasterFadeStart) / RASTER_FADE_MS);
+    fadeK = easeInOut(rawT);
+    if (rawT >= 1) {
+      rasterFade = null;
+    } else {
+      // 新动作落位：轻微压扁再弹回（带一点点回弹），走路起步身体先倾一下
+      const back = easeOutBack(rawT);
+      settleSy = 1 - 0.09 * (1 - back);
+      settleSx = 1 + 0.07 * (1 - back);
+      if (frame.kind === 'walk') settleLean = 0.06 * (1 - rawT);
+
+      // 旧动作退出：牵涉走路时顺着方向惯性滑出，其他动作原地下沉
+      const prevMotion = rasterCatMotion(now, rasterFade.kind);
+      const walkish = rasterFade.kind === 'walk' || frame.kind === 'walk';
+      const slide = walkish ? cat.dir * 16 * sizeScale * (1 - fadeK) : 0;
+      const sink = walkish ? 0 : 7 * sizeScale * (1 - fadeK);
+      ctx.save();
+      ctx.translate(cat.x + rasterFade.rootDx + slide, cat.y + rasterFade.rootDy + sink + typingBob);
+      ctx.rotate(prevMotion.rot);
+      ctx.scale(cat.dir * unit, unit);
+      ctx.translate(prevMotion.dx * cat.dir / unit, prevMotion.dy / unit);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(rasterFade.image, -512, -938, 1024, 1024);
+      ctx.restore();
+    }
+  }
+
   const motion = rasterCatMotion(now, frame.kind);
   ctx.save();
+  ctx.globalAlpha = fadeK;
   ctx.translate(rootX, rootY);
-  ctx.rotate(motion.rot);
-  ctx.scale(cat.dir * unit, unit);
+  ctx.rotate(motion.rot + settleLean * cat.dir);
+  ctx.scale(cat.dir * unit * settleSx, unit * settleSy);
   ctx.translate(motion.dx * cat.dir / unit, motion.dy / unit);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -3540,7 +3704,7 @@ function drawRasterCat(now) {
 
 function drawCat(now) {
   if (drawRasterCat(now)) return;
-  drawCanvasCat(now);
+  // 此版本仅橘猫位图：像素猫已下线，素材未就绪时短暂空白
 }
 
 function drawCanvasCat(now) {
@@ -4545,14 +4709,19 @@ function update(now) {
         spawnParticle(cat.x - cat.dir * 46, cat.y - 44, '～');
         walkTo(clampX(cat.x + cat.dir * (170 + Math.random() * 170)));
       } else {
-        if (cat.zoomiesUntil > 0) cat.walkSpeed = 0.045;
+        if (cat.zoomiesUntil > 0) cat.walkSpeed = 0.09;
         setPose('sit'); cat.target = null;
       }
     }
     else {
       cat.dir = dx > 0 ? 1 : -1;
-      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), (cat.walkSpeed || 0.045) * dt);
+      const moveK = poseTransitionMoveK(now);
+      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), (cat.walkSpeed || 0.09) * dt * moveK);
     }
+  }
+  // 兜底：走路姿态却没有任何目标（无献宝/转场）→ 立即坐下，绝不允许原地冻结走路
+  if (cat.pose === 'walk' && cat.target === null && !giftRun.active && !poseTransition) {
+    setPose('sit', 200);
   }
   finishStateMotion(now);
 
@@ -4586,15 +4755,31 @@ function update(now) {
     walkTo(cat.x < W / 2 ? 70 : W - 70);
   }
 
+  // 随机小睡：空闲坐姿累计 6~15 分钟后打个小盹（3~8 分钟），点它就会醒
+  if ((curMode === 'normal' || curMode === 'fish' || curMode === 'rest') &&
+      cat.pose === 'sit' && !feedPhase &&
+      catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
+    if (cat.napTimer == null) cat.napTimer = (1500000 + Math.random() * 1200000) * freqMult;
+    cat.napTimer -= dt;
+    if (cat.napTimer <= 0) {
+      cat.napTimer = (1500000 + Math.random() * 1200000) * freqMult;
+      const napResult = actionController.beginSleep(now, {
+        manual: false,
+        force: true,
+        napMs: 300000 + Math.random() * 300000,
+      });
+      applyActionResult(napResult, now);
+    }
+  }
   if ((curMode === 'normal' || curMode === 'fish') && cat.pose === 'sit' && !feedPhase && catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
     cat.walkTimer -= dt;
     if (cat.walkTimer <= 0) {
-      cat.walkTimer = (10000 + Math.random() * 12000) * freqMult;
+      cat.walkTimer = (180000 + Math.random() * 120000) * freqMult;
       // 稀有彩蛋：突然发疯跑酷，冲向屏幕另一端
       if (stats.mood >= 50 && Math.random() < 0.05) {
         startZoomies(now);
       } else {
-        const followCursor = bondLevel() >= 3 && Math.random() < 0.38;
+        const followCursor = bondLevel() >= 3 && Math.random() < 0.22;
         walkTo(followCursor ? lastMouse.x + (Math.random() * 80 - 40) : cat.x + (Math.random() * 300 - 150));
       }
     }
@@ -4602,7 +4787,7 @@ function update(now) {
 
   if (curMode === 'rest' && cat.pose === 'sit' && !feedPhase && catStateController.snapshot().state === 'idle' && !hasMicroAction()) {
     if (now >= attentionNext) {
-      attentionNext = now + (90000 + Math.random() * 60000) * freqMult;
+      attentionNext = now + (240000 + Math.random() * 180000) * freqMult;
       cat.happy = 800;
       if (bondLevel() >= 6 && stats.mood >= 40 && Math.random() < 0.4) {
         setPose('dance');
@@ -4683,7 +4868,6 @@ async function init() {
       else positionMigrationPending = true;
       if (typeof s.sz === 'number') sizeScale = s.sz;
       if (typeof s.fq === 'number' && s.fq > 0) freqMult = s.fq;
-      if (typeof s.sk === 'string') currentSkinId = s.sk;
       if (s.companion && typeof s.companion === 'object') {
         Object.assign(companion, s.companion);
         if (s.companion.displayMigrated !== true) positionMigrationPending = true;
@@ -4728,13 +4912,7 @@ async function init() {
   }
   companion.displayMigrated = true;
 
-  try {
-    const skins = await invoke('list_skins');
-    for (const sk of skins) if (sk && sk.id) skinsCache[sk.id] = sk;
-  } catch (e) { /* 皮肤加载失败用默认 */
-
-  }
-  applySkin(skinsCache[currentSkinId] ? currentSkinId : 'orange', true);
+  syncThemeVars();
   if (!companion.onboardingDone) startOnboarding();
 
   setInterval(() => saveNow(), 5000);
