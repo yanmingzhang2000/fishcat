@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Fishcat 资产瘦身预览</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; background:#141419; color:#eee; margin:0; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:#999; font-size:13px; margin-bottom:16px; }
+  .panel { background:#1d1d24; border-radius:14px; padding:14px 16px; margin-bottom:16px; }
+  .panel h2 { font-size:15px; margin:0 0 10px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px 24px; }
+  .sl label { display:flex; justify-content:space-between; font-size:12px; color:#bbb; margin-bottom:2px; }
+  .sl label b { color:#ffd479; font-variant-numeric:tabular-nums; }
+  .sl input[type=range] { width:100%; }
+  .est { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; margin-top:8px; }
+  .est b { color:#a8e6bd; font-variant-numeric:tabular-nums; }
+  .est .before { color:#f0b0b0; }
+  .cards { display:flex; gap:14px; flex-wrap:wrap; }
+  .card { background:#23232c; border-radius:10px; padding:10px; text-align:center; }
+  .card canvas { border-radius:6px; display:block; }
+  .card small { color:#888; font-size:11px; display:block; margin-top:6px; }
+  .card .sz { color:#ffd479; }
+  .strip { display:flex; gap:2px; flex-wrap:wrap; }
+  .strip img { width:64px; height:64px; border-radius:4px; background:#2c2c38; }
+  .strip .off { opacity:.18; }
+  .hint { margin-top:10px; font-size:12px; color:#777; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button { background:#2c2c38; color:#eee; border:1px solid #3d3d4a; border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  button:hover { background:#3a3a48; }
+  .seg { display:inline-flex; gap:4px; }
+  .seg button { padding:5px 10px; }
+  .seg button.on { background:#4a4a5a; border-color:#ffd479; }
+  .warn { color:#f0b0b0; font-size:12px; margin-top:8px; display:none; }
+</style>
+</head>
+<body>
+<h1>Fishcat 资产瘦身预览(一次性工具)</h1>
+<div class="sub">全部编码在浏览器本地完成(webp),看的就是将要写回仓库的体积。左 = 原图,右 = 瘦身后;放大 3x 验收伪影与边缘。</div>
+
+<div class="panel">
+  <h2>参数</h2>
+  <div class="grid">
+    <div class="sl"><label>静态源分辨率 <b id="vScale"></b></label>
+      <div class="seg" id="segScale"><button data-v="512">512</button><button data-v="384">384</button></div></div>
+    <div class="sl"><label>静态 webp 质量 <b id="vQ"></b></label><input id="sQ" type="range" min="60" max="95" step="1" value="80"></div>
+    <div class="sl"><label>序列 webp 质量 <b id="vSq"></b></label><input id="sSq" type="range" min="55" max="95" step="1" value="74"></div>
+    <div class="sl"><label>w2s 抽帧步长(每 N 帧取 1) <b id="vStep"></b></label>
+      <div class="seg" id="segStep"><button data-v="1">全保留 57</button><button data-v="2">减半 29</button><button data-v="3">三取一 19</button></div></div>
+    <div class="sl"><label>对比放大倍数 <b id="vZoom"></b></label>
+      <div class="seg" id="segZoom"><button data-v="1">1x 实际</button><button data-v="3">3x</button></div></div>
+  </div>
+  <div class="btns"><button id="encodeBtn" type="button">重新编码并估算整包体积</button><span id="prog" class="hint"></span></div>
+  <div class="warn" id="noWebp">当前浏览器不支持 webp 编码,请用 Edge 或其他 Chromium 内核浏览器打开。</div>
+  <div class="est" id="est"></div>
+  <div class="hint">安装包粗估 = 基础 ~4.5MB + 瘦身后资产经 LZMA 压缩(约 65%)。定稿后我写转换脚本生成正式资产。</div>
+</div>
+
+<div class="panel">
+  <h2>静态姿势 A/B(22 张,上=原图 PNG,下=瘦身后)</h2>
+  <div class="cards" id="cards"></div>
+</div>
+
+<div class="panel">
+  <h2>坐⇄走转场抽帧预览(w2s 57 帧,变灰 = 将被抽掉)</h2>
+  <div class="strip" id="strip"></div>
+  <div class="hint">抽帧后播放速率按比例放慢,转场总时长不变。重点看节奏是否还顺滑。</div>
+</div>
+
+<script>
+const A = 'desktop/src/assets/fishcat-a/';
+const STATICS = ['a-sit','a-peek','a-blink','a-pet-left','a-pet-right','a-tail-left','a-tail-right','a-sleep','a-walk-a','a-walk-b','a-eat','a-groom','a-dance','a-turn-back','a-puff','a-yawn','a-knead','a-stretch','a-surprised','a-annoyed','a-scratch','a-wand-play'];
+const SEQ_SAMPLES = { walk: A + 'a-walk-seq-14.webp', groom: A + 'groom-seq/groom-seq-10.webp', tail: A + 'tail-seq/tail-seq-08.webp', turn: A + 'turn-seq/turn-seq-08.webp', w2s: A + 'w2s-seq/w2s-seq-28.webp' };
+const SEQ_FRAMES = { walk: 28, groom: 32, tail: 16, turn: 16, w2s: 57 };
+const SEQ_BEFORE = { walk: 1760, groom: 2030, tail: 940, turn: 710, w2s: 2830 };
+const SEQ_FILES = { walk: A + 'a-walk-seq-14.webp', groom: A + 'groom-seq/groom-seq-10.webp', tail: A + 'tail-seq/tail-seq-08.webp', turn: A + 'turn-seq/turn-seq-08.webp', w2s: A + 'w2s-seq/w2s-seq-28.webp' };
+
+const params = { scale: 512, q: 80, sq: 74, step: 2, zoom: 1 };
+function bindSlider(sid, vid, key, fmt) {
+  const el = document.getElementById(sid), lab = document.getElementById(vid);
+  const sync = () => { params[key] = parseFloat(el.value); lab.textContent = fmt(params[key]); };
+  el.addEventListener('input', sync); sync();
+}
+bindSlider('sQ', 'vQ', 'q', v => v);
+bindSlider('sSq', 'vSq', 'sq', v => v);
+function bindSeg(segId, vid, key) {
+  const seg = document.getElementById(segId), lab = document.getElementById(vid);
+  const sync = () => { seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', parseFloat(b.dataset.v) === params[key])); lab.textContent = { scale: params.scale + 'px', step: '每 ' + params.step + ' 帧', zoom: params.zoom + 'x' }[key]; };
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; params[key] = parseFloat(b.dataset.v); sync(); redrawAll(); });
+  sync();
+}
+bindSeg('segScale', 'vScale', 'scale');
+bindSeg('segStep', 'vStep', 'step');
+bindSeg('segZoom', 'vZoom', 'zoom');
+
+if (!document.createElement('canvas').toBlob) {} 
+const testCanvas = document.createElement('canvas');
+testCanvas.width = testCanvas.height = 2;
+let webpOk = false;
+try { webpOk = testCanvas.toDataURL('image/webp').startsWith('data:image/webp'); } catch (e) {}
+if (!webpOk) document.getElementById('noWebp').style.display = 'block';
+
+function loadImg(src) { const i = new Image(); i.src = src; return i; }
+const statics = STATICS.map(name => ({ name, img: loadImg(A + name + '.png') }));
+const samples = Object.fromEntries(Object.entries(SEQ_FILES).map(([k, src]) => [k, loadImg(src)]));
+const strip = Array.from({ length: 57 }, (_, i) => loadImg(A + 'w2s-seq/w2s-seq-' + String(i).padStart(2, '0') + '.webp'));
+const stripOriginalSize = strip.map((img, i) => { const img2 = new Image(); img2.src = img.src; return i; });
+
+function encodeWebp(img, scale, quality) {
+  return new Promise((resolve) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = scale;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, scale, scale);
+    c.toBlob((blob) => resolve(blob ? blob.size : null), 'image/webp', quality / 100);
+  });
+}
+function fmtKB(n) { return n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.round(n / 1024) + ' KB'; }
+function fmtBytes(n) { return (n / 1048576).toFixed(2) + ' MB'; }
+
+// 静态 A/B 卡片
+const cardsEl = document.getElementById('cards');
+statics.forEach((s) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = '<canvas width="122" height="122"></canvas><small>' + s.name.replace(/^a-/, '') + ' · <span class="sz">--</span></small>';
+  cardsEl.appendChild(card);
+  s.cv = card.querySelector('canvas');
+  s.szEl = card.querySelector('.sz');
+});
+function drawPair(s) {
+  const cv = s.cv, ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 122, 122);
+  const img = s.img;
+  if (!img.complete || !img.naturalWidth) { requestAnimationFrame(() => drawPair(s)); return; }
+  // 上:原图,下:压缩版(同屏对比,上/下各 61px 高)
+  ctx.drawImage(img, 0, 0, 61, 61);
+  if (s.slim && s.slim.complete && s.slim.naturalWidth) ctx.drawImage(s.slim, 61, 0, 61, 61);
+  else { requestAnimationFrame(() => drawPair(s)); }
+  if (s.zoom > 1) {
+    cv.style.width = (122 * s.zoom) + 'px';
+    cv.style.height = (122 * s.zoom) + 'px';
+  } else { cv.style.width = ''; cv.style.height = ''; }
+}
+function redrawAll() { statics.forEach(drawPair); }
+for (const s of statics) s.img.onload = () => drawPair(s);
+
+// 抽帧条带
+const stripEl = document.getElementById('strip');
+strip.forEach((img, i) => {
+  const el = document.createElement('img');
+  el.src = img.src;
+  el.title = 'w2s-seq-' + String(i).padStart(2, '0');
+  stripEl.appendChild(el);
+  img.el = el;
+});
+function syncStrip() {
+  strip.forEach((img, i) => img.el.classList.toggle('off', i % params.step !== 0));
+}
+document.getElementById('sQ').addEventListener('input', redrawAll);
+document.getElementById('sSq').addEventListener('input', redrawAll);
+syncStrip();
+
+let estimating = false;
+document.getElementById('encodeBtn').addEventListener('click', async () => {
+  if (!webpOk || estimating) return;
+  estimating = true;
+  const prog = document.getElementById('prog');
+  prog.textContent = '编码中…';
+  let staticTotal = 0;
+  for (const s of statics) {
+    const size = await encodeWebp(s.img, params.scale, params.q);
+    if (size) {
+      if (s.slim && s.slim.src.startsWith('blob:')) URL.revokeObjectURL(s.slim.src);
+      const c2 = document.createElement('canvas');
+      c2.width = c2.height = params.scale;
+      const ctx2 = c2.getContext('2d');
+      ctx2.drawImage(s.img, 0, 0, params.scale, params.scale);
+      c2.toBlob((blob2) => {
+        if (!blob2) return;
+        s.slim = new Image();
+        s.slim.size = blob2.size;
+        s.slim.onload = () => drawPair(s);
+        s.slim.src = URL.createObjectURL(blob2);
+      }, 'image/webp', params.q / 100);
+    }
+    if (size) staticTotal += size;
+    prog.textContent = '编码静态: ' + s.name;
+  }
+  let seqTotal = 0;
+  for (const [key, img] of Object.entries(samples)) {
+    if (!img.complete || !img.naturalWidth) continue;
+    const per = await encodeWebp(img, 256, params.sq);
+    if (per) seqTotal += per * (SEQ_FRAMES[key] / (key === 'w2s' ? params.step : 1));
+    prog.textContent = '编码序列样本: ' + key;
+  }
+  const assetsAfter = staticTotal + seqTotal;
+  const assetsBefore = 9260 * 1024 + 8280 * 1024;
+  const installer = 4.5 * 1048576 + assetsAfter * 0.65;
+  document.getElementById('est').innerHTML =
+    '<span class="before">资产 原 ' + fmtBytes(assetsBefore) + '</span>' +
+    '<span>→ <b>' + fmtBytes(assetsAfter) + '</b></span>' +
+    '<span class="before">安装包 约 21.3 MB</span>' +
+    '<span>→ 粗估 <b>' + fmtBytes(installer) + '</b></span>';
+  statics.forEach((s) => {
+    if (s.slim && s.slim.complete) s.szEl.textContent = fmtKB(s.slim.size || 0);
+  });
+  prog.textContent = '完成';
+  estimating = false;
+});
+</script>
+</body>
+</html>
