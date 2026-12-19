@@ -475,8 +475,11 @@ pub fn run() {
                 summon: summon.clone(),
             });
 
+            // 托盘图标使用橘猫头像（icons/tray.png，64x64），替代 Tauri 默认图标
+            let tray_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))
+                .expect("failed to decode tray icon");
             let _tray = TrayIconBuilder::with_id("main")
-                .icon(app.default_window_icon().unwrap().clone())
+                .icon(tray_icon)
                 .tooltip("摸鱼喵 FishCat")
                 .menu(&menu)
                 .on_menu_event(|app, event| {
