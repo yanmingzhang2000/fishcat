@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Fishcat 行为节奏调参预览</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; background:#141419; color:#eee; margin:0; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:#999; font-size:13px; margin-bottom:16px; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; }
+  .panel { background:#1d1d24; border-radius:14px; padding:14px 16px; }
+  .panel h2 { font-size:15px; margin:0 0 10px; font-weight:600; }
+  .panel h2 .tag { font-size:11px; padding:2px 8px; border-radius:8px; margin-left:8px; vertical-align:2px; }
+  .tag.old { background:#5a2a2a; color:#f0b0b0; }
+  .tag.new { background:#2a4a33; color:#a8e6bd; }
+  canvas { display:block; background:#23232c; border-radius:10px; }
+  .label { margin:14px 0 6px; font-size:15px; height:22px; }
+  .label b { color:#ffd479; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { background:#2c2c38; color:#eee; border:1px solid #3d3d4a; border-radius:8px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  button:hover { background:#3a3a48; }
+  .sliders { margin-top:16px; background:#1d1d24; border-radius:14px; padding:14px 16px; max-width:1080px; }
+  .sliders h2 { font-size:15px; margin:0 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px 24px; }
+  .sl label { display:flex; justify-content:space-between; font-size:12px; color:#bbb; margin-bottom:2px; }
+  .sl label b { color:#ffd479; font-variant-numeric:tabular-nums; }
+  .sl input[type=range] { width:100%; }
+  .hint { margin-top:10px; font-size:12px; color:#777; }
+</style>
+</head>
+<body>
+<h1>Fishcat 行为节奏调参预览</h1>
+<div class="sub">左猫 = 当前 v0.3.0 参数(固定)。右猫 = 滑杆实时调整。两只猫会自动按各自的节奏行动,也可以用按钮同时触发动作对比。</div>
+<div class="row">
+  <div class="panel"><h2>当前参数<span class="tag old">v0.3.0</span></h2><canvas id="cOld" width="520" height="380"></canvas></div>
+  <div class="panel"><h2>调整后<span class="tag new">滑杆实时</span></h2><canvas id="cNew" width="520" height="380"></canvas></div>
+</div>
+<div class="label">左猫:<b id="actOld">—</b> ｜ 右猫:<b id="actNew">—</b></div>
+<div class="btns">
+  <button data-act="wander">走动</button>
+  <button data-act="peek">观察</button>
+  <button data-act="groom">舔毛</button>
+  <button data-act="zoomies">跑酷</button>
+  <button data-act="gift">献宝</button>
+</div>
+<div class="sliders">
+  <h2>右猫参数(定稿后写回 main.js / cat-state-core.js)</h2>
+  <div class="grid">
+    <div class="sl"><label>决策间隔基数 <b id="vInterval"></b></label><input id="sInterval" type="range" min="4000" max="20000" step="500" value="10000"></div>
+    <div class="sl"><label>决策抖动 <b id="vJitter"></b></label><input id="sJitter" type="range" min="0" max="12000" step="500" value="8000"></div>
+    <div class="sl"><label>步频间隔 gaitMs(越大越慢) <b id="vGait"></b></label><input id="sGait" type="range" min="34" max="90" step="2" value="58"></div>
+    <div class="sl"><label>走路速度(px/ms) <b id="vSpeed"></b></label><input id="sSpeed" type="range" min="0.04" max="0.15" step="0.005" value="0.075"></div>
+    <div class="sl"><label>闲逛距离(px) <b id="vWander"></b></label><input id="sWander" type="range" min="120" max="600" step="20" value="300"></div>
+    <div class="sl"><label>献宝速度(px/ms) <b id="vGift"></b></label><input id="sGift" type="range" min="0.08" max="0.25" step="0.01" value="0.13"></div>
+    <div class="sl"><label>状态最短时长(ms) <b id="vMinState"></b></label><input id="sMinState" type="range" min="1800" max="6000" step="200" value="2600"></div>
+    <div class="sl"><label>慢放(观察动作细节) <b id="vSlow"></b></label><input id="sSlow" type="range" min="0.25" max="1" step="0.05" value="1"></div>
+  </div>
+  <div class="hint">建议对比点:①两只猫安静趴着的时间比例 ②走路是否还像小碎步 ③献宝是否还急匆匆。定稿后把右侧参数写回代码,本页可弃。</div>
+</div>
+<script>
+const A = 'desktop/src/assets/fishcat-a/';
+const WALK_N = 28, GROOM_N = 32, TAIL_N = 16;
+function loadSeq(prefix, n, folder) {
+  const arr = [];
+  for (let i = 0; i < n; i++) {
+    const img = new Image();
+    img.src = A + (folder ? folder + '/' : '') + prefix + '-seq-' + String(i).padStart(2, '0') + '.webp';
+    arr.push(img);
+  }
+  return arr;
+}
+const WALK = loadSeq('a-walk', WALK_N);
+const GROOM = loadSeq('groom', GROOM_N, 'groom-seq');
+const TAIL = loadSeq('tail', TAIL_N, 'tail-seq');
+function loadImg(name) { const i = new Image(); i.src = A + name; return i; }
+const SIT = loadImg('a-sit.png'), PEEK = loadImg('a-peek.png'), FISH = new Image();
+FISH.src = 'desktop/src/assets/carry/fish-dried-gold.png';
+
+// 当前 v0.3.0 参数(固定基准)
+const OLD = { interval: 6000, jitter: 5200, gait: 42, speed: 0.09, wander: 330, gift: 0.19, minState: 1800, slow: 1 };
+// 右猫参数(滑杆控制)
+const NEW = { interval: 10000, jitter: 8000, gait: 58, speed: 0.075, wander: 300, gift: 0.13, minState: 2600, slow: 1 };
+
+const sliders = [
+  ['sInterval', 'vInterval', 'interval', v => v + ' ms'],
+  ['sJitter', 'vJitter', 'jitter', v => v + ' ms'],
+  ['sGait', 'vGait', 'gait', v => v + ' ms/帧 (' + (1000 / v).toFixed(1) + 'fps)'],
+  ['sSpeed', 'vSpeed', 'speed', v => (v * 1000).toFixed(0) + ' px/s'],
+  ['sWander', 'vWander', 'wander', v => '±' + v + ' px'],
+  ['sGift', 'vGift', 'gift', v => (v * 1000).toFixed(0) + ' px/s'],
+  ['sMinState', 'vMinState', 'minState', v => v + ' ms'],
+  ['sSlow', 'vSlow', 'slow', v => v.toFixed(2) + 'x'],
+];
+for (const [sid, vid, key, fmt] of sliders) {
+  const el = document.getElementById(sid), lab = document.getElementById(vid);
+  const sync = () => { NEW[key] = parseFloat(el.value); lab.textContent = fmt(NEW[key]); };
+  el.addEventListener('input', sync); sync();
+}
+
+function makeCat(canvas, params, labelEl) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height, groundY = H - 30;
+  const cat = {
+    x: W / 2, dir: 1, pose: 'sit', target: null,
+    nextDecisionAt: 0, stateUntil: 0, act: '坐着',
+    speedMul: 1, poseStart: 0,
+  };
+  function setAct(t) { cat.act = t; labelEl.textContent = t; }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function startWander(now) {
+    const d = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5) * params.wander;
+    let tx = cat.x + d;
+    if (tx < 70 || tx > W - 70) tx = cat.x - d;
+    cat.target = Math.max(70, Math.min(W - 70, tx));
+    cat.dir = cat.target > cat.x ? 1 : -1;
+    cat.pose = 'walk'; setAct('走动');
+  }
+  function decide(now) {
+    const r = Math.random();
+    if (r < 0.38) startWander(now);
+    else if (r < 0.56) { cat.pose = 'peek'; cat.stateUntil = now + 5200 * params.slow; setAct('观察'); }
+    else if (r < 0.72) { cat.pose = 'groom'; cat.poseStart = now; cat.stateUntil = now + GROOM_N * 83 * params.slow; setAct('舔毛'); }
+    else if (r < 0.86) { cat.pose = 'tail'; cat.poseStart = now; cat.stateUntil = now + TAIL_N * 90 * params.slow; setAct('摆尾'); }
+    else { cat.pose = 'sit'; cat.stateUntil = now + params.minState * params.slow; setAct('安静坐着'); }
+    cat.nextDecisionAt = now + (params.interval + Math.random() * params.jitter) * params.slow;
+  }
+  cat.nextDecisionAt = performance.now() + 800;
+  function frame() {
+    if (cat.pose === 'walk') return WALK[Math.floor(performance.now() / (params.gait * params.slow)) % WALK_N];
+    if (cat.pose === 'groom') return GROOM[Math.floor((performance.now() - cat.poseStart) / (83 * params.slow)) % GROOM_N];
+    if (cat.pose === 'tail') return TAIL[Math.floor((performance.now() - cat.poseStart) / (90 * params.slow)) % TAIL_N];
+    if (cat.pose === 'peek') return PEEK;
+    return SIT;
+  }
+  function update(now, dt) {
+    if (cat.nextDecisionAt && now >= cat.nextDecisionAt && cat.pose !== 'walk' && cat.pose !== 'zoom' && cat.pose !== 'gift') decide(now);
+    if (cat.pose === 'walk' && cat.target !== null) {
+      const dx = cat.target - cat.x;
+      if (Math.abs(dx) < 4) { cat.pose = 'sit'; cat.target = null; cat.stateUntil = now + params.minState * params.slow; setAct('坐下歇会'); }
+      else cat.x += Math.sign(dx) * Math.min(Math.abs(dx), params.speed * dt * params.slow);
+    } else if (cat.pose === 'zoom') {
+      cat.x += cat.dir * params.speed * 3.2 * dt * params.slow;
+      if (cat.x < 60 || cat.x > W - 60) { cat.dir *= -1; cat.zoomLeft--; }
+      if (cat.zoomLeft <= 0) { cat.pose = 'sit'; cat.stateUntil = now + params.minState * params.slow; setAct('跑完歇会'); }
+    } else if (cat.pose === 'gift') {
+      const target = cat.x + cat.dir * 400;
+      cat.x += cat.dir * params.gift * dt * params.slow;
+      if (cat.x < 90 || cat.x > W - 90) { cat.pose = 'sit'; cat.stateUntil = now + params.minState * params.slow; setAct('放下礼物'); }
+    } else if (cat.stateUntil && now >= cat.stateUntil) {
+      cat.stateUntil = 0; decide(now);
+    }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#2a2a34';
+    ctx.fillRect(0, groundY + 4, W, 2);
+    const img = frame();
+    if (!img.complete || !img.naturalWidth) return;
+    const h = 250, w = h * img.naturalWidth / img.naturalHeight;
+    ctx.save();
+    ctx.translate(cat.x, groundY);
+    if (cat.dir < 0) ctx.scale(-1, 1);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    if (cat.pose === 'gift' && FISH.complete) {
+      ctx.drawImage(FISH, -w * 0.05, -h * 0.52, w * 0.22, w * 0.22 * FISH.naturalHeight / FISH.naturalWidth);
+    }
+    ctx.restore();
+  }
+  return {
+    update, draw,
+    trigger(act, now) {
+      if (act === 'wander') startWander(now);
+      else if (act === 'peek') { cat.pose = 'peek'; cat.stateUntil = now + 5200 * params.slow; setAct('观察'); }
+      else if (act === 'groom') { cat.pose = 'groom'; cat.poseStart = now; cat.stateUntil = now + GROOM_N * 83 * params.slow; setAct('舔毛'); }
+      else if (act === 'zoomies') { cat.pose = 'zoom'; cat.zoomLeft = 3; cat.dir = Math.random() < 0.5 ? -1 : 1; setAct('跑酷!'); }
+      else if (act === 'gift') { cat.pose = 'gift'; cat.dir = cat.x < W / 2 ? 1 : -1; setAct('叼礼物来了'); }
+      cat.nextDecisionAt = now + (params.interval + Math.random() * params.jitter) * params.slow;
+    },
+  };
+}
+const oldCat = makeCat(document.getElementById('cOld'), OLD, document.getElementById('actOld'));
+const newCat = makeCat(document.getElementById('cNew'), NEW, document.getElementById('actNew'));
+
+document.querySelectorAll('.btns button').forEach((b) => {
+  b.addEventListener('click', () => {
+    const now = performance.now();
+    oldCat.trigger(b.dataset.act, now);
+    newCat.trigger(b.dataset.act, now);
+  });
+});
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(50, now - last); last = now;
+  oldCat.update(now, dt); newCat.update(now, dt);
+  oldCat.draw(); newCat.draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

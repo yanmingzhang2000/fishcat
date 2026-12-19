@@ -63,10 +63,10 @@
   });
 
   const DEFAULTS = Object.freeze({
-    decisionIntervalMs: 6000,
-    decisionJitterMs: 5200,
+    decisionIntervalMs: 10000,
+    decisionJitterMs: 8000,
     busyRetryMs: 700,
-    minStateMs: 1800,
+    minStateMs: 2600,
     minSleepMs: 2500,
     sleepEnterEnergy: 22,
     sleepWakeEnergy: 38,

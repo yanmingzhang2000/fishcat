@@ -35,7 +35,7 @@ const cat = {
   pose: 'sit', poseT: 0, poseFrom: null, poseStart: 0, poseDuration: 0, target: null,
   blink: false, blinkT: 1500,
   bubble: null, bubbleT: 0,
-  happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0, walkSpeed: 0.09,
+  happy: 0, dodgeT: 0, danceEnd: 0, eatEnd: 0, walkSpeed: 0.075,
   stretchEnd: 0, peekUntil: 0,
   // v0.3.0 表现层动作标志（不接管状态机）
   rubUntil: 0, rubSide: 1, nextRubHeart: 0,
@@ -165,7 +165,7 @@ function poseTransitionMoveK(now) {
 }
 
 // 献宝是低频彩蛋：情境只提高对应物品权重，不锁死物品选择。
-const GIFT_WALK_SPEED = 0.19;
+const GIFT_WALK_SPEED = 0.13;
 const GIFT_MIN_BOND_LEVEL = 2;
 const GIFT_MIN_MOOD = 58;
 const GIFT_MIN_HUNGER = 32;
@@ -793,7 +793,7 @@ function handleCatStateEvents(events, fallbackNow = performance.now()) {
         'wandering', 'observing', 'seeking_food', 'seeking_affection', 'playing',
       ].includes(event.from)) {
         cat.target = null;
-        if (event.from === 'playing') cat.walkSpeed = 0.09;
+        if (event.from === 'playing') cat.walkSpeed = 0.075;
       }
       if (event.from === 'alert' && cat.pose === 'puff') {
         cat.puffUntil = 0;
@@ -819,7 +819,7 @@ function finishStateMotion(now) {
   if (!catStateIntent) return;
   // 走路类意图必须真正走到目标位才算完成（到达处理会 setPose('sit') 并清 target）
   if (cat.pose === 'walk' && cat.target != null) return;
-  if (catStateIntent.state === 'playing') cat.walkSpeed = 0.09;
+  if (catStateIntent.state === 'playing') cat.walkSpeed = 0.075;
   const state = catStateIntent.state;
   const events = {
     wandering: 'WALK_FINISHED',
@@ -943,7 +943,8 @@ function restorePointerState() {
   const menuOpen = document.getElementById('catmenu')?.style.display === 'block';
   const panelOpen = !!(catCard && catCard.style.display === 'block');
   const guideOpen = !!(onboardingEl && onboardingEl.style.display === 'block');
-  setUiPinned(menuOpen || panelOpen || guideOpen);
+  const updateToastOpen = !!(typeof updateToast !== 'undefined' && updateToast && updateToast.style.display === 'flex');
+  setUiPinned(menuOpen || panelOpen || guideOpen || updateToastOpen);
 }
 
 function localizeMouse(x, y) {
@@ -1796,6 +1797,7 @@ if (listen) {
   listen('tray-cmd', (e) => {
     const p = e.payload;
     if (p.cmd === 'card') { openCatCard(); return; }
+    if (p.cmd === 'check-update') { checkForUpdate('manual'); return; }
     if (p.cmd === 'fit-screens') {
       fitScreensAndReturnHome();
       return;
@@ -2888,8 +2890,8 @@ function getRasterCatFrame(now) {
   if (cat.pose === 'walk') {
     preloadRasterSeq(RASTER_W2S_SEQ);
     if (rasterCatImageReady(RASTER_WALK_SEQ[0])) {
-      // 跑酷冲刺时加快步频（42ms → 26ms），配合高速位移
-      const gaitMs = cat.zoomiesUntil > now ? 26 : 42;
+      // 跑酷冲刺时加快步频（58ms → 36ms），配合高速位移
+      const gaitMs = cat.zoomiesUntil > now ? 36 : 58;
       return makeFrame('walk', RASTER_WALK_SEQ[Math.floor(now / gaitMs) % RASTER_WALK_SEQ.length]);
     }
     const walkFrame = Math.floor(now / 190) % 2 === 0
@@ -4709,14 +4711,14 @@ function update(now) {
         spawnParticle(cat.x - cat.dir * 46, cat.y - 44, '～');
         walkTo(clampX(cat.x + cat.dir * (170 + Math.random() * 170)));
       } else {
-        if (cat.zoomiesUntil > 0) cat.walkSpeed = 0.09;
+        if (cat.zoomiesUntil > 0) cat.walkSpeed = 0.075;
         setPose('sit'); cat.target = null;
       }
     }
     else {
       cat.dir = dx > 0 ? 1 : -1;
       const moveK = poseTransitionMoveK(now);
-      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), (cat.walkSpeed || 0.09) * dt * moveK);
+      cat.x += Math.sign(dx) * Math.min(Math.abs(dx), (cat.walkSpeed || 0.075) * dt * moveK);
     }
   }
   // 兜底：走路姿态却没有任何目标（无献宝/转场）→ 立即坐下，绝不允许原地冻结走路
@@ -4848,6 +4850,99 @@ function draw() {
   drawPixelHand(now);
 }
 
+// ============ 版本更新检查 ============
+const UPDATE_CHECK_URL = 'https://api.github.com/repos/yanmingzhang2000/fishcat/releases/latest';
+const UPDATE_LS_LAST_CHECK = 'fishcat.update.lastCheckAt';
+const UPDATE_LS_LATEST = 'fishcat.update.latestVersion';
+const UPDATE_CHECK_INTERVAL_MS = 20 * 3600 * 1000;
+let updateToast = null;
+let updateToastTimer = 0;
+let updateCheckInFlight = false;
+
+function versionParts(v) {
+  return String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+}
+function isNewerVersion(latest, current) {
+  const a = versionParts(latest);
+  const b = versionParts(current);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] || 0) - (b[i] || 0);
+    if (d !== 0) return d > 0;
+  }
+  return false;
+}
+
+function hideUpdateToast() {
+  if (!updateToast) return;
+  clearTimeout(updateToastTimer);
+  updateToast.style.display = 'none';
+  restorePointerState();
+}
+
+function showUpdateToast(message, opts = {}) {
+  if (!updateToast) {
+    updateToast = document.createElement('div');
+    updateToast.id = 'updatetoast';
+    updateToast.innerHTML =
+      '<span class="ut-msg"></span>' +
+      '<div class="ut-actions">' +
+        '<button class="ut-download" type="button">去下载</button>' +
+        '<button class="ut-close" type="button" aria-label="关闭">×</button>' +
+      '</div>';
+    document.body.appendChild(updateToast);
+    updateToast.querySelector('.ut-download').addEventListener('click', () => {
+      if (invoke) invoke('open_download_page').catch(() => {});
+      hideUpdateToast();
+    });
+    updateToast.querySelector('.ut-close').addEventListener('click', hideUpdateToast);
+  }
+  updateToast.querySelector('.ut-msg').textContent = message;
+  updateToast.querySelector('.ut-download').style.display = opts.downloadable === false ? 'none' : '';
+  updateToast.style.display = 'flex';
+  setUiPinned(true);
+  clearTimeout(updateToastTimer);
+  updateToastTimer = setTimeout(hideUpdateToast, opts.sticky ? 60000 : 12000);
+}
+
+async function checkForUpdate(mode = 'auto') {
+  if (!invoke || updateCheckInFlight) return;
+  updateCheckInFlight = true;
+  try {
+    const current = await invoke('get_app_version');
+    const known = localStorage.getItem(UPDATE_LS_LATEST);
+    const lastAt = Number(localStorage.getItem(UPDATE_LS_LAST_CHECK) || 0);
+    const due = mode === 'manual' || !lastAt || Date.now() - lastAt > UPDATE_CHECK_INTERVAL_MS;
+    if (mode === 'auto' && !due && !(known && isNewerVersion(known, current))) return;
+    let latest = known;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(UPDATE_CHECK_URL, {
+        headers: { Accept: 'application/vnd.github+json' },
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        latest = String(data.tag_name || '').replace(/^v/i, '') || null;
+        localStorage.setItem(UPDATE_LS_LAST_CHECK, String(Date.now()));
+        if (latest) localStorage.setItem(UPDATE_LS_LATEST, latest);
+      }
+    } catch (e) { /* 网络不通时保持安静，不打扰桌宠氛围 */ }
+    if (latest && isNewerVersion(latest, current)) {
+      const firstNotice = known !== latest;
+      showUpdateToast('发现新版本 v' + latest + '，要去看看吗？', { sticky: firstNotice });
+      if (firstNotice) say('有新版本啦，叼给你看', 2400);
+    } else if (mode === 'manual') {
+      showUpdateToast('当前已是最新版本 v' + current, { downloadable: false });
+    }
+  } catch (e) {
+    if (mode === 'manual') showUpdateToast('检查更新失败，请稍后再试', { downloadable: false });
+  } finally {
+    updateCheckInFlight = false;
+  }
+}
+
 // ============ 启动：存档 + 皮肤列表 ============
 async function init() {
   if (!invoke) return;
@@ -4949,6 +5044,7 @@ async function boot() {
   if (!invoke) return;
   try {
     await invoke('frontend_ready');
+    checkForUpdate('auto');
   } catch (e) {
     setDbg('READY ERR: ' + e.message);
     console.error('[FishCat] frontend_ready failed', e);
