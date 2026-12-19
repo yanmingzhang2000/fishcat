@@ -61,28 +61,28 @@ for (const visual of Object.values(CARRY_VISUALS)) {
 
 // 第四张正坐母版的位图动作帧。只替换默认橘猫，其他皮肤继续使用 Canvas 版本。
 const RASTER_CAT_A = {
-  sit: { image: new Image(), path: 'assets/fishcat-a/a-sit.webp?v=20261219-slim120261215-eye-v2' },
-  blink: { image: new Image(), path: 'assets/fishcat-a/a-blink.webp?v=20261219-slim120261215-eye-v2' },
-  petLeft: { image: new Image(), path: 'assets/fishcat-a/a-pet-left.webp?v=20261219-slim120261215-eye-v2' },
-  petRight: { image: new Image(), path: 'assets/fishcat-a/a-pet-right.webp?v=20261219-slim120261215-eye-v2' },
-  tailLeft: { image: new Image(), path: 'assets/fishcat-a/a-tail-left.webp?v=20261219-slim120261215-eye-v2' },
-  tailRight: { image: new Image(), path: 'assets/fishcat-a/a-tail-right.webp?v=20261219-slim120261215-eye-v2' },
-  sleep: { image: new Image(), path: 'assets/fishcat-a/a-sleep.webp?v=20261219-slim120261215-eye-v2' },
-  walkA: { image: new Image(), path: 'assets/fishcat-a/a-walk-a.webp?v=20261219-slim120261216-gemini-v1' },
-  walkB: { image: new Image(), path: 'assets/fishcat-a/a-walk-b.webp?v=20261219-slim120261216-gemini-v1' },
-  peek: { image: new Image(), path: 'assets/fishcat-a/a-peek.webp?v=20261219-slim120261216-gemini-v1' },
-  eat: { image: new Image(), path: 'assets/fishcat-a/a-eat.webp?v=20261219-slim120261216-gemini-v1' },
-  dance: { image: new Image(), path: 'assets/fishcat-a/a-dance.webp?v=20261219-slim120261216-gemini-v1' },
-  surprised: { image: new Image(), path: 'assets/fishcat-a/a-surprised.webp?v=20261219-slim120261216-gemini-v1' },
-  stretch: { image: new Image(), path: 'assets/fishcat-a/a-stretch.webp?v=20261219-slim120261216-gemini-v1' },
-  wandPlay: { image: new Image(), path: 'assets/fishcat-a/a-wand-play.webp?v=20261219-slim120261216-gemini-v1' },
-  groom: { image: new Image(), path: 'assets/fishcat-a/a-groom.webp?v=20261219-slim120261216-gemini-v1' },
-  scratch: { image: new Image(), path: 'assets/fishcat-a/a-scratch.webp?v=20261219-slim120261216-gemini-v1' },
-  annoyed: { image: new Image(), path: 'assets/fishcat-a/a-annoyed.webp?v=20261219-slim120261216-gemini-v1' },
-  turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.webp?v=20261219-slim120261216-gemini-v1' },
-  puff: { image: new Image(), path: 'assets/fishcat-a/a-puff.webp?v=20261219-slim120261216-gemini-v3' },
-  yawn: { image: new Image(), path: 'assets/fishcat-a/a-yawn.webp?v=20261219-slim120261216-gemini-v3' },
-  knead: { image: new Image(), path: 'assets/fishcat-a/a-knead.webp?v=20261219-slim120261216-gemini-v3' },
+  sit: { image: new Image(), path: 'assets/fishcat-a/a-sit.webp?v=20261219-slim1' },
+  blink: { image: new Image(), path: 'assets/fishcat-a/a-blink.webp?v=20261219-slim1' },
+  petLeft: { image: new Image(), path: 'assets/fishcat-a/a-pet-left.webp?v=20261219-slim1' },
+  petRight: { image: new Image(), path: 'assets/fishcat-a/a-pet-right.webp?v=20261219-slim1' },
+  tailLeft: { image: new Image(), path: 'assets/fishcat-a/a-tail-left.webp?v=20261219-slim1' },
+  tailRight: { image: new Image(), path: 'assets/fishcat-a/a-tail-right.webp?v=20261219-slim1' },
+  sleep: { image: new Image(), path: 'assets/fishcat-a/a-sleep.webp?v=20261219-slim1' },
+  walkA: { image: new Image(), path: 'assets/fishcat-a/a-walk-a.webp?v=20261219-slim1' },
+  walkB: { image: new Image(), path: 'assets/fishcat-a/a-walk-b.webp?v=20261219-slim1' },
+  peek: { image: new Image(), path: 'assets/fishcat-a/a-peek.webp?v=20261219-slim1' },
+  eat: { image: new Image(), path: 'assets/fishcat-a/a-eat.webp?v=20261219-slim1' },
+  dance: { image: new Image(), path: 'assets/fishcat-a/a-dance.webp?v=20261219-slim1' },
+  surprised: { image: new Image(), path: 'assets/fishcat-a/a-surprised.webp?v=20261219-slim1' },
+  stretch: { image: new Image(), path: 'assets/fishcat-a/a-stretch.webp?v=20261219-slim1' },
+  wandPlay: { image: new Image(), path: 'assets/fishcat-a/a-wand-play.webp?v=20261219-slim1' },
+  groom: { image: new Image(), path: 'assets/fishcat-a/a-groom.webp?v=20261219-slim1' },
+  scratch: { image: new Image(), path: 'assets/fishcat-a/a-scratch.webp?v=20261219-slim1' },
+  annoyed: { image: new Image(), path: 'assets/fishcat-a/a-annoyed.webp?v=20261219-slim1' },
+  turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.webp?v=20261219-slim1' },
+  puff: { image: new Image(), path: 'assets/fishcat-a/a-puff.webp?v=20261219-slim1' },
+  yawn: { image: new Image(), path: 'assets/fishcat-a/a-yawn.webp?v=20261219-slim1' },
+  knead: { image: new Image(), path: 'assets/fishcat-a/a-knead.webp?v=20261219-slim1' },
 };
 const RASTER_CAT_ALPHA = new WeakMap();
 for (const frame of Object.values(RASTER_CAT_A)) {
@@ -2918,8 +2918,10 @@ function getRasterCatFrame(now) {
   if (idleSlot === 1 || idleSlot === 3) {
     preloadRasterSeq(RASTER_TAIL_SEQ);
     preloadRasterSeq(RASTER_W2S_SEQ);
-    if (rasterCatImageReady(RASTER_TAIL_SEQ[0])) {
-      return makeFrame('sit', rasterSeqFrame(RASTER_TAIL_SEQ, now, 83));
+    if (rasterCatImageReady(RASTER_TAIL_SEQ[6])) {
+      // tail 序列是 AI 变体帧，帧间身体差异大（残差 20~116）；只取身体最稳的 6..9 帧做小幅摆尾，避免"全身跟着晃"。
+      const TAIL_WAG_FRAMES = [6, 7, 8, 9];
+      return makeFrame('sit', RASTER_TAIL_SEQ[TAIL_WAG_FRAMES[Math.floor(now / 120) % TAIL_WAG_FRAMES.length]]);
     }
   }
   const idleFrame = idleSlot === 1 ? RASTER_CAT_A.tailLeft
