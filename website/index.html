@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>摸鱼喵 FishCat｜让一只小猫，住在你的桌面上</title>
-<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的像素小猫。工作时安静陪着；敲键盘、摸鱼时，它会探头、打盹，偶尔叼着小礼物来找你。">
+<meta name="description" content="摸鱼喵 FishCat 是一只住在 Windows 桌面上的小猫。工作时安静陪着；敲键盘、摸鱼时，它会探头、打盹，偶尔叼着小礼物来找你。">
 <meta name="theme-color" content="#1b2a4a">
 <meta name="fishcat-build" content="2026-12-18-v0.3.0">
 <meta name="fishcat-app-version" content="0.3.0">
@@ -875,7 +875,7 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
   <nav aria-label="页面导航">
     <a class="nav-link nav-features" href="#features">功能</a>
     <a class="nav-link" id="navDemo" href="#demo"><span class="nav-label-desktop">动作演示</span><span class="nav-label-mobile">演示</span></a>
-    <button class="nav-link nav-secondary" id="navSkins" type="button">皮肤</button>
+    <button class="nav-link nav-secondary" id="navSkins" type="button">换色</button>
     <a class="nav-link" id="navFaq" href="#faq"><span class="nav-label-desktop">常见问题</span><span class="nav-label-mobile">FAQ</span></a>
     <a class="nav-link nav-github" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a class="nav-cta js-download" data-download data-track-position="nav" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="摸鱼喵-FishCat-便携版.exe">免费下载</a>
@@ -896,7 +896,7 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
     <button id="safetyBtn" type="button">首次运行安全说明</button>
   </div>
 </div>
-<canvas id="scene" role="img" aria-label="一只会和你互动的像素小猫。先点它一下，也可以拖动或右键试试。"></canvas>
+<canvas id="scene" role="img" aria-label="一只会和你互动的小猫。先点它一下，也可以拖动或右键试试。"></canvas>
 <div id="playUi" aria-live="polite">
   <span class="trial-time" id="trialCount">试玩中 · 30 秒</span>
   <button id="backIntro" type="button"><span class="trial-desktop">返回介绍</span><span class="trial-mobile">返回</span></button>
@@ -1037,7 +1037,7 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
       </div>
       <div class="steps">
         <article class="step"><span class="step-num">STEP 01</span><h3>下载并打开</h3><p>选择便携版直接运行，或使用安装版走标准安装向导。</p><small>Windows 10 / 11 · 约 21.3–24.4 MB</small><button class="step-link" id="howSafetyBtn" type="button">首次运行安全说明 →</button></article>
-        <article class="step"><span class="step-num">STEP 02</span><h3>把它放到顺手的位置</h3><p>拖动小猫挪窝，切换皮肤和尺寸；想安静时，收起打扰就好。</p><small>换装、尺寸和陪伴状态会自动保存</small></article>
+        <article class="step"><span class="step-num">STEP 02</span><h3>把它放到顺手的位置</h3><p>拖动小猫挪窝，切换大小三档；想安静时，收起打扰就好。</p><small>尺寸和陪伴状态会自动保存</small></article>
         <article class="step"><span class="step-num">STEP 03</span><h3>继续做你的事</h3><p>敲键盘、摸摸、投喂，或者只是让它待在旁边。熟悉之后，它会用自己的方式回应你。</p><small>桌面版存档独立于网页试玩</small></article>
       </div>
     </div>
@@ -1097,7 +1097,7 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
     <button class="bar-btn" id="wandBtn" type="button" aria-label="玩逗猫棒" title="和小猫玩逗猫棒"><span class="bar-icon" aria-hidden="true">🎣</span><span class="bar-btn-text">逗猫棒</span></button>
     <button class="bar-btn" id="danceBtn" type="button" aria-label="跳舞" title="跳舞"><span class="bar-icon" aria-hidden="true">🎵</span><span class="bar-btn-text">跳舞</span></button>
     <button class="bar-btn" id="sleepBtn" type="button" aria-label="睡觉" title="睡觉"><span class="bar-icon" aria-hidden="true">💤</span><span class="bar-btn-text">睡觉</span></button>
-    <button class="bar-btn" id="dressBtn" type="button" aria-label="装扮小猫" title="换皮肤和尺寸"><span class="bar-icon" aria-hidden="true">🎨</span><span class="bar-btn-text">装扮</span></button>
+    <button class="bar-btn" id="dressBtn" type="button" aria-label="换色和尺寸" title="换色和尺寸"><span class="bar-icon" aria-hidden="true">🎨</span><span class="bar-btn-text">装扮</span></button>
   </div>
   <span class="bar-hint">右键小猫也能直接互动</span>
 </div>
@@ -1106,7 +1106,7 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
   <div class="footer-inner">
     <div class="footer-brand">
       <span class="foot-brand">🐾 摸鱼喵 FishCat</span>
-      <p>一只住在 Windows 桌面上的像素小猫。安静陪着，也会偶尔叼着小礼物来找你。</p>
+      <p>一只住在 Windows 桌面上的小猫。安静陪着，也会偶尔叼着小礼物来找你。</p>
     </div>
     <nav class="footer-links" aria-label="页脚导航">
       <a href="#features">功能</a>
@@ -1166,10 +1166,10 @@ body #siteFooter a:hover, body #siteFooter button:hover { color:#f0bd61; }
 </dialog>
 <dialog id="skinPicker" class="feat-dialog" aria-labelledby="skinPickerTitle">
   <div class="info-shell">
-    <button class="info-close" type="button" aria-label="关闭皮肤选择">×</button>
-    <div class="info-kicker">六套皮肤 · 三档尺寸</div>
+    <button class="info-close" type="button" aria-label="关闭换色面板">×</button>
+    <div class="info-kicker">试玩换色 · 三档尺寸</div>
     <h2 id="skinPickerTitle">今天想养哪一只？</h2>
-    <p class="info-intro">点一下卡片，桌上的小猫会立刻换上新皮肤；换装和尺寸会自动保存，下次打开还是这只。</p>
+    <p class="info-intro">点一下卡片，试玩区的小猫会换新颜色（仅网页试玩；桌面版目前是高清橘猫，更多皮肤在路上）。尺寸会自动保存，下次打开还是这只。</p>
     <div class="skin-grid"><button class="skin-card on" data-skin="orange" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd28a" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#f5a742" x="6" y="9" width="20" height="16"/><rect fill="#e08a2e" x="12" y="9" width="3" height="4"/><rect fill="#2b1c10" x="9" y="14" width="4" height="4"/><rect fill="#2b1c10" x="19" y="14" width="4" height="4"/><rect fill="#fff8ee" x="15" y="14" width="2" height="2"/><rect fill="#ff9eb5" x="15" y="20" width="2" height="2"/></svg></span><b>橘猫 · 小橘</b><small>最会找键盘旁边晒太阳</small></button><button class="skin-card" data-skin="grey" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#dfe2ec" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#b9bcc9" x="6" y="9" width="20" height="16"/><rect fill="#8f93a6" x="12" y="9" width="3" height="4"/><rect fill="#23283b" x="9" y="14" width="4" height="4"/><rect fill="#23283b" x="19" y="14" width="4" height="4"/><rect fill="#f4f6fb" x="15" y="14" width="2" height="2"/><rect fill="#f2a7b8" x="15" y="20" width="2" height="2"/></svg></span><b>灰猫 · 小灰</b><small>安静派，适合认真工作时看它发呆</small></button><button class="skin-card" data-skin="calico" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffffff" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#f6f1e7" x="6" y="9" width="20" height="16"/><rect fill="#e8944a" x="12" y="9" width="3" height="4"/><rect fill="#3a2a1a" x="9" y="14" width="4" height="4"/><rect fill="#3a2a1a" x="19" y="14" width="4" height="4"/><rect fill="#fff8ee" x="15" y="14" width="2" height="2"/><rect fill="#ff9eb5" x="15" y="20" width="2" height="2"/></svg></span><b>三花 · 三花</b><small>小动作很多，像有自己的主意</small></button><button class="skin-card" data-skin="black" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#62626e" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#454550" x="6" y="9" width="20" height="16"/><rect fill="#2e2e38" x="12" y="9" width="3" height="4"/><rect fill="#ffd76e" x="9" y="14" width="4" height="4"/><rect fill="#ffd76e" x="19" y="14" width="4" height="4"/><rect fill="#b9bdc9" x="15" y="14" width="2" height="2"/><rect fill="#ff8fae" x="15" y="20" width="2" height="2"/></svg></span><b>黑猫 · 煤球</b><small>夜里不吵，适合深色桌面</small></button><button class="skin-card" data-skin="cow" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffffff" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#f7f7f4" x="6" y="9" width="20" height="16"/><rect fill="#33333a" x="12" y="9" width="3" height="4"/><rect fill="#2b2b33" x="9" y="14" width="4" height="4"/><rect fill="#2b2b33" x="19" y="14" width="4" height="4"/><rect fill="#f7f7f4" x="15" y="14" width="2" height="2"/><rect fill="#ff8fae" x="15" y="20" width="2" height="2"/></svg></span><b>奶牛猫 · 奶牛</b><small>黑白配色，和多数桌搭都能搭</small></button><button class="skin-card" data-skin="cyber" type="button"><span class="skin-preview"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffc9e5" d="M3 5h7v4h12V5h7v8h2v13H1V13h2z"/><rect fill="#ff9ecf" x="6" y="9" width="20" height="16"/><rect fill="#b0509a" x="12" y="9" width="3" height="4"/><rect fill="#6b2fb3" x="9" y="14" width="4" height="4"/><rect fill="#6b2fb3" x="19" y="14" width="4" height="4"/><rect fill="#ffe3f2" x="15" y="14" width="2" height="2"/><rect fill="#ff5ca8" x="15" y="20" width="2" height="2"/></svg></span><b>赛博咪咪 · 赛博咪咪</b><small>粉色限定，给桌面一点不现实</small></button></div>
     <div class="size-row" role="group" aria-label="尺寸切换">
       <span class="size-label">尺寸</span>
@@ -1869,7 +1869,7 @@ const T = {
   eatDone:['好吃！','还想吃','谢谢投喂喵~'],
   full:['吃不下啦…肚子圆圆的'],
   ignored:['哼！不理你'],
-  skinOk:['新皮肤，喵！','换装完毕！'],
+  skinOk:['新颜色，喵！','换好啦！'],
   sizeL:{s:'变小了喵',m:'恢复标准',l:'变大啦！'}
 };
 
