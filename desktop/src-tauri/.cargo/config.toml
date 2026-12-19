@@ -1,0 +1,4 @@
+# WebView2Loader 的 GNU 导入库存在 ld ordinal 缺陷，
+# 改用仓库内从源码对象重编的静态库（.build-tools/webview2_obj）。
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-L", "C:\\Users\\yanmingzhang\\Desktop\\Code\\fishcat\\.build-tools\\webview2_obj"]

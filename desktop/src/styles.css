@@ -173,3 +173,7 @@ html, body { background: transparent; overflow: hidden; width: 100%; height: 100
   border-radius: 6px; font-size: 14px; line-height: 20px;
 }
 #updatetoast .ut-close:hover { color: #fff; background: var(--cat-accent); }
+
+/* 猫咪改名输入框 */
+#catcard .sp-name-input { flex: 1; min-width: 0; max-width: 150px; padding: 3px 8px; border: 1px solid rgba(60,40,20,.25); border-radius: 7px; background: rgba(255,255,255,.75); font: inherit; font-size: 11px; color: inherit; }
+#catcard .sp-name-input:focus { outline: none; border-color: rgba(224,138,46,.85); }

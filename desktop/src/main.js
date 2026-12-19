@@ -481,6 +481,7 @@ const companion = {
   todayActiveMs: 0,
   interactions: 0,
   bond: 0,
+  catName: '',
   momentDate: '',
   momentFeed: false,
   momentPet: false,
@@ -499,6 +500,10 @@ const companion = {
   lastPetAt: 0,
   lastReturnAt: 0,
 };
+const DEFAULT_CAT_NAME = '小橘';
+function catDisplayName() {
+  return (companion.catName || '').trim() || DEFAULT_CAT_NAME;
+}
 let companionGapMs = 0;
 let pendingGreetingAt = 0;
 let awaySince = 0;
@@ -1295,6 +1300,17 @@ function modeLabel(mode) {
 function quietLeftMin() {
   return Math.max(0, Math.ceil((companion.quietUntil - Date.now()) / 60000));
 }
+function commitCatName() {
+  if (!catCard) return;
+  const input = catCard.querySelector('#nameInput');
+  if (!input) return;
+  const next = input.value.replace(/[\r\n\t]/g, '').trim().slice(0, 12);
+  if (next === (companion.catName || '')) { input.value = companion.catName || ''; return; }
+  companion.catName = next;
+  saveNow();
+  syncCatCardUI();
+  say(next ? '以后请多指教，我是「' + next + '」' : '那我还是叫' + DEFAULT_CAT_NAME + '吧', 2400);
+}
 function toggleQuiet() {
   if (companion.quietUntil > Date.now()) companion.quietUntil = 0;
   else companion.quietUntil = Date.now() + 30 * 60000;
@@ -1319,7 +1335,7 @@ function buildCatCard() {
     '<div class="card-head">' +
       '<div class="card-drag-handle" title="按住这里拖动小猫卡片">' +
         '<span class="card-grip" aria-hidden="true"></span>' +
-        '<div class="card-heading"><span class="card-kicker">FISHCAT · 轻打卡</span><h3>小猫卡片</h3></div>' +
+        '<div class="card-heading"><span class="card-kicker">FISHCAT · 轻打卡</span><h3 id="spName">小猫卡片</h3></div>' +
       '</div>' +
       '<button id="catCardClose" class="card-close" aria-label="收起卡片">×</button>' +
     '</div>' +
@@ -1341,6 +1357,7 @@ function buildCatCard() {
     '</div>' +
     '<details class="sp-book" id="unlockBook"><summary><span>关系动作</span><b id="spUnlock">--</b></summary><div id="unlockList" class="sp-book-list"></div></details>' +
     '<details class="card-settings"><summary>更多设置</summary>' +
+      '<div class="sp-row"><span>名字</span><input id="nameInput" class="sp-name-input" type="text" maxlength="12" placeholder="小橘（留空恢复默认）" /></div>' +
       '<div class="sp-row"><span>互动频率</span><div id="freqSeg">' +
         '<span class="opt" data-v="2">安静</span>' +
         '<span class="opt" data-v="1">正常</span>' +
@@ -1376,11 +1393,19 @@ function buildCatCard() {
       saveNow();
     });
   });
+  const nameInput = catCard.querySelector('#nameInput');
+  if (nameInput) {
+    nameInput.value = companion.catName || '';
+    nameInput.addEventListener('change', commitCatName);
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); }
+    });
+  }
   catCard.querySelector('#autoChk').addEventListener('change', (ev) => {
     if (invoke) invoke('set_autostart', { enable: ev.target.checked }).catch(() => {});
   });
   catCard.querySelector('#quitBtn').addEventListener('click', () => {
-    if (invoke && confirm('要让小猫回家吗？')) invoke('quit_app').catch(() => {});
+    if (invoke && confirm('要让' + catDisplayName() + '回家吗？')) invoke('quit_app').catch(() => {});
   });
 }
 function syncFreqUI() {
@@ -1409,6 +1434,10 @@ function syncCatCardUI() {
   const prev = BOND_LEVELS[level];
   const pct = level >= 9 ? 100 : Math.max(0, Math.min(100, (companion.bond - prev) / Math.max(1, next - prev) * 100));
   catCard.querySelector('#spBondFill').style.width = pct + '%';
+  const nameEl = catCard.querySelector('#spName');
+  if (nameEl) nameEl.textContent = catDisplayName() + '的小卡片';
+  const nameInput = catCard.querySelector('#nameInput');
+  if (nameInput && document.activeElement !== nameInput) nameInput.value = companion.catName || '';
   catCard.querySelector('#spVitals').textContent = catStateController.snapshot().statusText;
   const unlockedCount = BOND_UNLOCKS.reduce((n, _, i) => n + (level >= i ? 1 : 0), 0);
   const unlockEl = catCard.querySelector('#spUnlock');
@@ -4967,6 +4996,7 @@ async function init() {
       if (typeof s.fq === 'number' && s.fq > 0) freqMult = s.fq;
       if (s.companion && typeof s.companion === 'object') {
         Object.assign(companion, s.companion);
+        companion.catName = typeof companion.catName === 'string' ? companion.catName.replace(/[\r\n\t]/g, '').trim().slice(0, 12) : '';
         if (s.companion.displayMigrated !== true) positionMigrationPending = true;
         const lastSeen = Number(companion.lastSeen || (s.t ? s.t * 1000 : Date.now()));
         companionGapMs = Math.max(0, Date.now() - lastSeen);
