@@ -92,9 +92,7 @@ node qa/audits/p0-audit.cjs
 - 原始补丁脚本保存在 `archive/dev-scripts/`，原始发布包和历史快照保存在 `archive/`。
 - 桌面应用与网页材料的原始发布包均保留在 `website/`。
 
+## 许可
 
-
-
-
-
-
+- 程序免费使用，源码公开可查：[PolyForm Strict 1.0.0](LICENSE)（禁止商用与修改后再分发）。
+- 应用本体可从 [GitHub Releases](https://github.com/yanmingzhang2000/fishcat/releases/latest) 免费下载。
