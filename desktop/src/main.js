@@ -3016,8 +3016,10 @@ function classifyRasterCatZone(kind, x, y) {
 }
 
 function rasterCatPetZone(px, py) {
-  const frame = getRasterCatFrame(performance.now());
-  if (!frame) return null;
+  // 分区判定必须用稳定的静态帧：动画帧（AI 变体 + 各序列）每帧轮廓都不同，
+  // 用当前帧判定会让同一光标位置的分区随动画跳变，摸猫时动作乱切、悬停时穿透闪烁。
+  const frame = RASTER_CAT_A.sit;
+  if (!rasterCatImageReady(frame)) return null;
   const imagePoint = rasterCatImagePoint(px, py, frame);
   const alpha = rasterCatAlphaAt(frame, imagePoint.x, imagePoint.y);
   if (alpha === null) return null;
