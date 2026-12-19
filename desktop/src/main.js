@@ -61,28 +61,28 @@ for (const visual of Object.values(CARRY_VISUALS)) {
 
 // 第四张正坐母版的位图动作帧。只替换默认橘猫，其他皮肤继续使用 Canvas 版本。
 const RASTER_CAT_A = {
-  sit: { image: new Image(), path: 'assets/fishcat-a/a-sit.png?v=20261215-eye-v2' },
-  blink: { image: new Image(), path: 'assets/fishcat-a/a-blink.png?v=20261215-eye-v2' },
-  petLeft: { image: new Image(), path: 'assets/fishcat-a/a-pet-left.png?v=20261215-eye-v2' },
-  petRight: { image: new Image(), path: 'assets/fishcat-a/a-pet-right.png?v=20261215-eye-v2' },
-  tailLeft: { image: new Image(), path: 'assets/fishcat-a/a-tail-left.png?v=20261215-eye-v2' },
-  tailRight: { image: new Image(), path: 'assets/fishcat-a/a-tail-right.png?v=20261215-eye-v2' },
-  sleep: { image: new Image(), path: 'assets/fishcat-a/a-sleep.png?v=20261215-eye-v2' },
-  walkA: { image: new Image(), path: 'assets/fishcat-a/a-walk-a.png?v=20261216-gemini-v1' },
-  walkB: { image: new Image(), path: 'assets/fishcat-a/a-walk-b.png?v=20261216-gemini-v1' },
-  peek: { image: new Image(), path: 'assets/fishcat-a/a-peek.png?v=20261216-gemini-v1' },
-  eat: { image: new Image(), path: 'assets/fishcat-a/a-eat.png?v=20261216-gemini-v1' },
-  dance: { image: new Image(), path: 'assets/fishcat-a/a-dance.png?v=20261216-gemini-v1' },
-  surprised: { image: new Image(), path: 'assets/fishcat-a/a-surprised.png?v=20261216-gemini-v1' },
-  stretch: { image: new Image(), path: 'assets/fishcat-a/a-stretch.png?v=20261216-gemini-v1' },
-  wandPlay: { image: new Image(), path: 'assets/fishcat-a/a-wand-play.png?v=20261216-gemini-v1' },
-  groom: { image: new Image(), path: 'assets/fishcat-a/a-groom.png?v=20261216-gemini-v1' },
-  scratch: { image: new Image(), path: 'assets/fishcat-a/a-scratch.png?v=20261216-gemini-v1' },
-  annoyed: { image: new Image(), path: 'assets/fishcat-a/a-annoyed.png?v=20261216-gemini-v1' },
-  turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.png?v=20261216-gemini-v1' },
-  puff: { image: new Image(), path: 'assets/fishcat-a/a-puff.png?v=20261216-gemini-v3' },
-  yawn: { image: new Image(), path: 'assets/fishcat-a/a-yawn.png?v=20261216-gemini-v3' },
-  knead: { image: new Image(), path: 'assets/fishcat-a/a-knead.png?v=20261216-gemini-v3' },
+  sit: { image: new Image(), path: 'assets/fishcat-a/a-sit.webp?v=20261219-slim120261215-eye-v2' },
+  blink: { image: new Image(), path: 'assets/fishcat-a/a-blink.webp?v=20261219-slim120261215-eye-v2' },
+  petLeft: { image: new Image(), path: 'assets/fishcat-a/a-pet-left.webp?v=20261219-slim120261215-eye-v2' },
+  petRight: { image: new Image(), path: 'assets/fishcat-a/a-pet-right.webp?v=20261219-slim120261215-eye-v2' },
+  tailLeft: { image: new Image(), path: 'assets/fishcat-a/a-tail-left.webp?v=20261219-slim120261215-eye-v2' },
+  tailRight: { image: new Image(), path: 'assets/fishcat-a/a-tail-right.webp?v=20261219-slim120261215-eye-v2' },
+  sleep: { image: new Image(), path: 'assets/fishcat-a/a-sleep.webp?v=20261219-slim120261215-eye-v2' },
+  walkA: { image: new Image(), path: 'assets/fishcat-a/a-walk-a.webp?v=20261219-slim120261216-gemini-v1' },
+  walkB: { image: new Image(), path: 'assets/fishcat-a/a-walk-b.webp?v=20261219-slim120261216-gemini-v1' },
+  peek: { image: new Image(), path: 'assets/fishcat-a/a-peek.webp?v=20261219-slim120261216-gemini-v1' },
+  eat: { image: new Image(), path: 'assets/fishcat-a/a-eat.webp?v=20261219-slim120261216-gemini-v1' },
+  dance: { image: new Image(), path: 'assets/fishcat-a/a-dance.webp?v=20261219-slim120261216-gemini-v1' },
+  surprised: { image: new Image(), path: 'assets/fishcat-a/a-surprised.webp?v=20261219-slim120261216-gemini-v1' },
+  stretch: { image: new Image(), path: 'assets/fishcat-a/a-stretch.webp?v=20261219-slim120261216-gemini-v1' },
+  wandPlay: { image: new Image(), path: 'assets/fishcat-a/a-wand-play.webp?v=20261219-slim120261216-gemini-v1' },
+  groom: { image: new Image(), path: 'assets/fishcat-a/a-groom.webp?v=20261219-slim120261216-gemini-v1' },
+  scratch: { image: new Image(), path: 'assets/fishcat-a/a-scratch.webp?v=20261219-slim120261216-gemini-v1' },
+  annoyed: { image: new Image(), path: 'assets/fishcat-a/a-annoyed.webp?v=20261219-slim120261216-gemini-v1' },
+  turnBack: { image: new Image(), path: 'assets/fishcat-a/a-turn-back.webp?v=20261219-slim120261216-gemini-v1' },
+  puff: { image: new Image(), path: 'assets/fishcat-a/a-puff.webp?v=20261219-slim120261216-gemini-v3' },
+  yawn: { image: new Image(), path: 'assets/fishcat-a/a-yawn.webp?v=20261219-slim120261216-gemini-v3' },
+  knead: { image: new Image(), path: 'assets/fishcat-a/a-knead.webp?v=20261219-slim120261216-gemini-v3' },
 };
 const RASTER_CAT_ALPHA = new WeakMap();
 for (const frame of Object.values(RASTER_CAT_A)) {
@@ -92,7 +92,7 @@ for (const frame of Object.values(RASTER_CAT_A)) {
 // 走路序列帧：从走路视频抽取的 28 张连续帧，24fps 无缝循环。
 const RASTER_WALK_SEQ = Array.from({ length: 28 }, (_, i) => ({
   image: new Image(),
-  path: `assets/fishcat-a/a-walk-seq-${String(i).padStart(2, '0')}.webp?v=20261218-action-seq`,
+  path: `assets/fishcat-a/a-walk-seq-${String(i).padStart(2, '0')}.webp?v=20261219-slim1`,
 }));
 for (const frame of RASTER_WALK_SEQ) {
   frame.image.decoding = 'async';
@@ -103,7 +103,7 @@ for (const frame of RASTER_WALK_SEQ) {
 function createRasterSeq(name, count) {
   return Array.from({ length: count }, (_, i) => ({
     image: new Image(),
-    path: `assets/fishcat-a/${name}-seq/${name}-seq-${String(i).padStart(2, '0')}.webp?v=20261218-action-seq`,
+    path: `assets/fishcat-a/${name}-seq/${name}-seq-${String(i).padStart(2, '0')}.webp?v=20261219-slim1`,
     loaded: false,
   }));
 }
@@ -129,14 +129,14 @@ function buildPoseTransTimeline(kind) {
   const frames = [];
   let t = 0;
   if (kind === 's2w') {
-    for (let fi = 56; fi >= 8; fi--) {
+    for (let fi = 28; fi >= 4; fi--) {
       frames.push({ fi, at: t });
-      t += fi > 36 ? 26 : 42;   // 起身段提速
+      t += fi > 18 ? 52 : 84;   // 起身段提速
     }
   } else {
-    for (let fi = 26; fi <= 56; fi++) {
+    for (let fi = 13; fi <= 28; fi++) {
       frames.push({ fi, at: t });
-      t += fi >= 44 ? 30 : 42;  // 只保留转身+落座，不再有原地行走帧
+      t += fi >= 22 ? 60 : 84;  // 只保留转身+落座，不再有原地行走帧
     }
   }
   return { frames, total: t };
@@ -161,7 +161,7 @@ function poseTransitionMoveK(now) {
   const cur = poseTransitionFrame(now);
   if (!cur) return 1;
   // 进入行走帧（fi<=36）就开始位移，6 帧内加速到全速；起身段（fi>36）不动
-  return Math.max(0, Math.min(1, (36 - cur.fi) / 6));
+  return Math.max(0, Math.min(1, (18 - cur.fi) / 3));
 }
 
 // 献宝是低频彩蛋：情境只提高对应物品权重，不锁死物品选择。
