@@ -6,6 +6,7 @@ use tauri::{
     tray::TrayIconBuilder,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_opener::OpenerExt;
 
 #[derive(Clone, serde::Serialize)]
 struct ScreenLayout {
@@ -415,6 +416,18 @@ fn spawn_foreground_poller(app: AppHandle) {
     });
 }
 
+const RELEASES_PAGE_URL: &str = "https://github.com/yanmingzhang2000/fishcat/releases/latest";
+
+#[tauri::command]
+fn get_app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+#[tauri::command]
+fn open_download_page(app: AppHandle) {
+    let _ = app.opener().open_url(RELEASES_PAGE_URL, None::<&str>);
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -439,6 +452,8 @@ pub fn run() {
             list_skins,
             set_autostart,
             get_autostart,
+            get_app_version,
+            open_download_page,
             get_screen_layout,
             get_primary_monitor_layout,
             fit_screens,
@@ -452,9 +467,10 @@ pub fn run() {
             // ---- 托盘 ----
             let summon = MenuItem::with_id(app, "summon", "躲起来", true, None::<&str>)?;
             let card = MenuItem::with_id(app, "card", "小猫卡片…", true, None::<&str>)?;
+            let check_update = MenuItem::with_id(app, "check-update", "检查更新", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
 
-            let menu = Menu::with_items(app, &[&summon, &card, &quit])?;
+            let menu = Menu::with_items(app, &[&summon, &card, &check_update, &quit])?;
             app.manage(TrayState {
                 summon: summon.clone(),
             });
