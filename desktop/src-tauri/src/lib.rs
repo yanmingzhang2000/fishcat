@@ -2,7 +2,7 @@ use mouse_position::mouse_position::Mouse;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, Wry,
-    menu::{Menu, MenuItem},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
@@ -465,6 +465,24 @@ fn spawn_input_listener(app: AppHandle) {
                     );
                 }
             }
+            rdev::EventType::MouseMove { x, y } => {
+                // 高频鼠标移动（8ms 节流）：打字猫拖动需要跟手，50ms 轮询太慢
+                thread_local! {
+                    static LAST_MOVE: std::cell::Cell<Option<std::time::Instant>> = std::cell::Cell::new(None);
+                }
+                let should_emit = LAST_MOVE.with(|c| {
+                    let now = std::time::Instant::now();
+                    let ok = c.get().map(|t| now.duration_since(t).as_millis() >= 8).unwrap_or(true);
+                    if ok { c.set(Some(now)); }
+                    ok
+                });
+                if should_emit {
+                    let _ = app.emit(
+                        "mouse-move",
+                        serde_json::json!({ "x": x, "y": y }),
+                    );
+                }
+            }
             rdev::EventType::ButtonPress(button) => {
                 let _ = app.emit("input-activity", serde_json::json!({ "kind": "click" }));
                 if let Some(name) = mouse_button_name(button) {
@@ -619,15 +637,11 @@ pub fn run() {
 
             // ---- 托盘 ----
             let summon = MenuItem::with_id(app, "summon", "躲起来", true, None::<&str>)?;
-            let toggle_form =
-                MenuItem::with_id(app, "toggle-form", "切换形态", true, None::<&str>)?;
             let card = MenuItem::with_id(app, "card", "小猫卡片…", true, None::<&str>)?;
-            let check_update =
-                MenuItem::with_id(app, "check-update", "检查更新", true, None::<&str>)?;
+            let separator = PredefinedMenuItem::separator(app)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
 
-            let menu =
-                Menu::with_items(app, &[&summon, &toggle_form, &card, &check_update, &quit])?;
+            let menu = Menu::with_items(app, &[&summon, &card, &separator, &quit])?;
             app.manage(TrayState {
                 summon: summon.clone(),
             });
@@ -731,3 +745,5 @@ mod input_event_tests {
         assert_eq!(mouse_button_name(Button::Middle), Some("middle"));
     }
 }
+
+

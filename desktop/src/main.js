@@ -509,7 +509,10 @@ function catDisplayName() {
 // 形态偏好只影响展示层，养成状态、名字和亲密度由两种形态共用。
 const CAT_FORM_KEY = 'fishcat.form.v1';
 const TYPING_MODEL_KEY = 'fishcat.typing.model.v1';
+const TYPING_SIZE_KEY = 'fishcat.typing.size.v1';
+const TYPING_POS_KEY = 'fishcat.typing.pos.v1';
 const TYPING_MODELS = new Set(['orange', 'black', 'gray', 'calico']);
+const TYPING_SIZES = { small: 0.42, medium: 0.55, large: 0.7 };
 function storedCatForm() {
   try {
     return localStorage.getItem(CAT_FORM_KEY) === 'typing' ? 'typing' : 'classic';
@@ -521,8 +524,25 @@ function storedTypingModel() {
     return TYPING_MODELS.has(value) ? value : 'orange';
   } catch (e) { return 'orange'; }
 }
+function storedTypingSize() {
+  try {
+    const value = localStorage.getItem(TYPING_SIZE_KEY);
+    return TYPING_SIZES[value] ? value : 'medium';
+  } catch (e) { return 'medium'; }
+}
+function storedTypingPos() {
+  try {
+    const value = JSON.parse(localStorage.getItem(TYPING_POS_KEY) || 'null');
+    if (value && Number.isFinite(value.x) && Number.isFinite(value.y)) return { x: value.x, y: value.y };
+  } catch (e) { /* ignore */ }
+  return { x: 0, y: 0 };
+}
 let catFormMode = storedCatForm();
 let typingCatModel = storedTypingModel();
+let typingCatSize = storedTypingSize();
+let typingCatPos = storedTypingPos();
+let typingPosSaveTimer = 0;
+let lastTypingStage = null;
 let typingCatFrame = null;
 let typingCatReady = false;
 let typingCatActive = false;
@@ -538,11 +558,12 @@ function typingStageGeometry() {
   const localTop = primaryMonitor ? (primaryMonitor.y - screenLayout.y) / scale : 0;
   const monitorWidth = primaryMonitor ? primaryMonitor.width / scale : W;
   const monitorHeight = primaryMonitor ? primaryMonitor.height / scale : H;
-  const width = Math.max(340, Math.min(680, monitorWidth * 0.46, monitorHeight * 0.62 * 612 / 354, monitorWidth - 32));
+  const base = Math.max(300, Math.min(680, monitorWidth * 0.46, monitorHeight * 0.62 * 612 / 354, monitorWidth - 32));
+  const width = base * (TYPING_SIZES[typingCatSize] || TYPING_SIZES.medium);
   const height = width * 354 / 612;
   return {
-    left: localLeft + (monitorWidth - width) / 2,
-    top: localTop + monitorHeight - height - 24,
+    left: localLeft + (monitorWidth - width) / 2 + typingCatPos.x,
+    top: localTop + monitorHeight - height - 24 + typingCatPos.y,
     width,
     height,
   };
@@ -551,17 +572,49 @@ function typingStageGeometry() {
 function positionTypingCatStage() {
   if (!typingCatFrame) return;
   const stage = typingStageGeometry();
+  // 夹在主屏范围内，拖动后位置也始终可见
+  if (primaryMonitor) {
+    const scale = screenLayout.scale || window.devicePixelRatio || 1;
+    const localLeft = (primaryMonitor.x - screenLayout.x) / scale;
+    const localTop = (primaryMonitor.y - screenLayout.y) / scale;
+    const monitorWidth = primaryMonitor.width / scale;
+    const monitorHeight = primaryMonitor.height / scale;
+    const clampedLeft = Math.max(localLeft + 4, Math.min(localLeft + monitorWidth - stage.width - 4, stage.left));
+    const clampedTop = Math.max(localTop + 4, Math.min(localTop + monitorHeight - stage.height - 4, stage.top));
+    typingCatPos.x += clampedLeft - stage.left;
+    typingCatPos.y += clampedTop - stage.top;
+    stage.left = clampedLeft;
+    stage.top = clampedTop;
+  }
+  lastTypingStage = stage;
   typingCatFrame.style.left = stage.left + 'px';
   typingCatFrame.style.top = stage.top + 'px';
   typingCatFrame.style.width = stage.width + 'px';
   typingCatFrame.style.height = stage.height + 'px';
 }
 
+function setTypingCatSize(size) {
+  typingCatSize = TYPING_SIZES[size] ? size : 'medium';
+  try { localStorage.setItem(TYPING_SIZE_KEY, typingCatSize); } catch (e) { /* ignore */ }
+  positionTypingCatStage();
+  saveNow();
+  syncCatCardUI();
+}
+
+function persistTypingPos() {
+  try { localStorage.setItem(TYPING_POS_KEY, JSON.stringify({ x: Math.round(typingCatPos.x), y: Math.round(typingCatPos.y) })); } catch (e) { /* ignore */ }
+}
+
+function scheduleTypingPosSave() {
+  clearTimeout(typingPosSaveTimer);
+  typingPosSaveTimer = setTimeout(persistTypingPos, 400);
+}
+
 function ensureTypingCatFrame() {
   if (typingCatFrame) return typingCatFrame;
   typingCatFrame = document.createElement('iframe');
   typingCatFrame.id = 'typingCatStage';
-  typingCatFrame.title = catDisplayName() + '的打字猫舞台';
+  typingCatFrame.title = catDisplayName() + '的上班摸鱼舞台';
   typingCatFrame.setAttribute('aria-hidden', 'true');
   typingCatFrame.src = 'typing-cat/index.html?embed=1';
   typingCatFrame.addEventListener('load', () => {
@@ -583,7 +636,7 @@ function ensureTypingCatFrame() {
 function syncTypingCatName() {
   const api = typingCatApi();
   if (api) api.setName(catDisplayName());
-  if (typingCatFrame) typingCatFrame.title = catDisplayName() + '的打字猫舞台';
+  if (typingCatFrame) typingCatFrame.title = catDisplayName() + '的上班摸鱼舞台';
 }
 
 function setTypingCatModel(name) {
@@ -628,7 +681,7 @@ function setCatForm(mode, options = {}) {
 
   syncCatCardUI();
   if (changed && options.announce !== false) {
-    say(typingCatActive ? '切到打字猫啦，敲键盘给我看看' : '变回陪你散步的' + catDisplayName(), 2200);
+    say(typingCatActive ? '切到上班摸鱼，我陪你敲键盘' : '切回互动贴贴，来蹭蹭', 2200);
   }
 }
 
@@ -637,11 +690,22 @@ function toggleCatForm() {
 }
 
 function forwardMouseToTypingCat(x, y) {
-  if (!typingCatActive || !typingCatFrame) return;
+  if (!typingCatActive || !typingCatFrame || typingDragging) return;
   const rect = typingCatFrame.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   const api = typingCatApi();
   if (api) api.setPointerNormalized((x - rect.left) / rect.width, (y - rect.top) / rect.height);
+}
+
+// 打字猫拖动：由 rdev 全局钩子驱动（iframe 是 pointer-events:none 的纯渲染器）。
+// 拖动中 = true，用于悬停时接管鼠标 + 冻结眼神跟随。
+let typingDragActive = false;
+let typingDragStart = null;
+
+function overTypingStage(px, py) {
+  return catFormMode === 'typing' && !!lastTypingStage &&
+    px >= lastTypingStage.left && px <= lastTypingStage.left + lastTypingStage.width &&
+    py >= lastTypingStage.top && py <= lastTypingStage.top + lastTypingStage.height;
 }
 
 globalThis.__FISH_CAT_FORM__ = {
@@ -1082,8 +1146,8 @@ function setClickThrough(enabled) {
   if (invoke) invoke('set_click_through', { enabled }).catch(() => {});
 }
 function refreshPointerState(px, py) {
-  // 打字猫舞台不参与养成猫命中，只有菜单/卡片等界面会接管鼠标。
-  const onCat = catFormMode !== 'typing' && !!(petting || moving || overCat(px, py));
+  // 互动猫：走到猫身上才接管鼠标；打字猫：悬停在舞台范围（含拖动/右键）时接管鼠标。
+  const onCat = (catFormMode !== 'typing' && !!(petting || moving || overCat(px, py))) || overTypingStage(px, py) || typingDragActive;
   overCatNow = onCat;
   setClickThrough(!(uiPinned || onCat));
   setPetCursor();
@@ -1445,7 +1509,7 @@ function formatDuration(ms) {
   return h + ' 小时' + (m ? ' ' + m + ' 分' : '');
 }
 function modeLabel(mode) {
-  return ({ quiet: '专注陪伴', typing: '打字陪伴', fish: '摸鱼时间', rest: '休息中', away: '离开中', normal: '安静陪着' })[mode] || '安静陪着';
+  return ({ quiet: '专注陪伴', typing: '上班摸鱼', fish: '摸鱼时间', rest: '休息中', away: '离开中', normal: '安静陪着' })[mode] || '安静陪着';
 }
 function quietLeftMin() {
   return Math.max(0, Math.ceil((companion.quietUntil - Date.now()) / 60000));
@@ -1500,14 +1564,14 @@ function buildCatCard() {
     '<div class="sp-row sp-vitals"><span id="spVitals">惬意地待着</span></div>' +
     '<div class="card-section">' +
       '<div class="card-section-title">外观</div>' +
+      '<div class="sp-row"><span>模式</span><div id="formSeg" class="seg">' +
+        '<span class="opt" data-v="classic">互动贴贴</span>' +
+        '<span class="opt" data-v="typing">上班摸鱼</span></div></div>' +
       '<div class="sp-row"><span>大小</span><div id="sizeSeg">' +
         '<span class="opt" data-v="0.75">小</span>' +
         '<span class="opt" data-v="1">标准</span>' +
         '<span class="opt" data-v="1.5">大</span></div></div>' +
-      '<div class="sp-row"><span>形态</span><div id="formSeg" class="seg">' +
-        '<span class="opt" data-v="classic">养成猫</span>' +
-        '<span class="opt" data-v="typing">打字猫</span></div></div>' +
-      '<div class="sp-row"><span>打字猫毛色</span><div id="typingColorSeg" class="seg">' +
+      '<div class="sp-row" id="typingBreedRow" style="display:none"><span>品种</span><div id="typingColorSeg" class="seg">' +
         '<span class="opt" data-color="orange">橘猫</span>' +
         '<span class="opt" data-color="black">黑猫</span>' +
         '<span class="opt" data-color="gray">灰猫</span>' +
@@ -1515,7 +1579,7 @@ function buildCatCard() {
       '<button id="fitBtn" class="sp-action">重新适配屏幕</button>' +
     '</div>' +
     '<details class="sp-book" id="unlockBook"><summary><span>关系动作</span><b id="spUnlock">--</b></summary><div id="unlockList" class="sp-book-list"></div></details>' +
-    '<details class="card-settings"><summary>更多设置</summary>' +
+    '<details class="card-settings" id="cardSettings"><summary>更多设置</summary>' +
       '<div class="sp-row"><span>名字</span><input id="nameInput" class="sp-name-input" type="text" maxlength="12" placeholder="小橘（留空恢复默认）" /></div>' +
       '<div class="sp-row"><span>互动频率</span><div id="freqSeg">' +
         '<span class="opt" data-v="2">安静</span>' +
@@ -1523,6 +1587,7 @@ function buildCatCard() {
         '<span class="opt" data-v="0.5">戏精</span></div></div>' +
       '<div class="sp-row"><button id="quietBtn" class="sp-action">安静 30 分钟</button></div>' +
       '<div class="sp-row"><label><input type="checkbox" id="autoChk"> 开机自启</label></div>' +
+      '<div class="sp-row"><button id="checkUpdateBtn" class="sp-action">检查更新</button></div>' +
     '</details>' +
     '<div class="card-footer"><button id="setClose" class="card-done">收好卡片</button><button id="quitBtn" class="card-quit">退出 FishCat</button></div>';
   document.body.appendChild(catCard);
@@ -1540,7 +1605,12 @@ function buildCatCard() {
   catCard.querySelector('#quietBtn').addEventListener('click', toggleQuiet);
   catCard.querySelectorAll('#sizeSeg .opt').forEach((el) => {
     el.addEventListener('click', () => {
-      setSize(parseFloat(el.dataset.v), parseFloat(el.dataset.v) < 1 ? 's' : parseFloat(el.dataset.v) > 1 ? 'l' : 'm');
+      const value = parseFloat(el.dataset.v);
+      if (catFormMode === 'typing') {
+        setTypingCatSize(value < 1 ? 'small' : value > 1 ? 'large' : 'medium');
+      } else {
+        setSize(value, value < 1 ? 's' : value > 1 ? 'l' : 'm');
+      }
       syncSizeUI();
     });
   });
@@ -1566,6 +1636,7 @@ function buildCatCard() {
       if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); }
     });
   }
+  catCard.querySelector('#checkUpdateBtn').addEventListener('click', () => checkForUpdate('manual'));
   catCard.querySelector('#autoChk').addEventListener('change', (ev) => {
     if (invoke) invoke('set_autostart', { enable: ev.target.checked }).catch(() => {});
   });
@@ -1581,19 +1652,32 @@ function syncFreqUI() {
 }
 function syncSizeUI() {
   if (!catCard) return;
+  const selectedValue = catFormMode === 'typing'
+    ? (typingCatSize === 'small' ? 0.75 : typingCatSize === 'large' ? 1.5 : 1)
+    : sizeScale;
   catCard.querySelectorAll('#sizeSeg .opt').forEach((el) => {
-    el.classList.toggle('on', Math.abs(parseFloat(el.dataset.v) - sizeScale) < 0.01);
+    el.classList.toggle('on', Math.abs(parseFloat(el.dataset.v) - selectedValue) < 0.01);
   });
 }
+
 function syncFormUI() {
   if (!catCard) return;
   catCard.querySelectorAll('#formSeg .opt').forEach((el) => {
     el.classList.toggle('on', el.dataset.v === catFormMode);
   });
+  const breedRow = catCard.querySelector('#typingBreedRow');
+  if (breedRow) breedRow.style.display = catFormMode === 'typing' ? '' : 'none';
+  const settings = catCard.querySelector('#cardSettings');
+  if (settings) {
+    settings.style.display = catFormMode === 'classic' ? '' : 'none';
+    if (catFormMode !== 'classic') settings.open = false;
+  }
   catCard.querySelectorAll('#typingColorSeg .opt').forEach((el) => {
     el.classList.toggle('on', el.dataset.color === typingCatModel);
   });
+  syncSizeUI();
 }
+
 function syncCatCardUI() {
   if (!catCard) return;
   const level = bondLevel();
@@ -1998,6 +2082,25 @@ if (listen) {
     if (cat.pose === 'sleep' && manualSleep) wakeFromSleep(now, { manual: true });
   }).catch(() => {});
 
+  // 高频鼠标移动：拖动跟手 + 打字猫眼神跟随（比 20Hz 轮询平滑）
+  listen('mouse-move', (e) => {
+    if (catFormMode !== 'typing' || !e.payload) return;
+    const local = localizeMouse(e.payload.x, e.payload.y);
+    lastMouse = { x: local.x, y: local.y };
+    if (typingDragging && typingDragStart) {
+      if (!typingDragStart.moved && Math.hypot(local.x - typingDragStart.mx, local.y - typingDragStart.my) >= 3) {
+        typingDragStart.moved = true;
+      }
+      if (typingDragStart.moved) {
+        typingCatPos.x = typingDragStart.px + (local.x - typingDragStart.mx);
+        typingCatPos.y = typingDragStart.py + (local.y - typingDragStart.my);
+        positionTypingCatStage();
+      }
+      return;
+    }
+    forwardMouseToTypingCat(local.x, local.y);
+  }).catch(() => {});
+
   listen('key-event', (e) => {
     if (catFormMode !== 'typing' || !e.payload) return;
     typingCatApi()?.setKey(e.payload.code, !!e.payload.down);
@@ -2006,6 +2109,25 @@ if (listen) {
   listen('mouse-button', (e) => {
     if (catFormMode !== 'typing' || !e.payload) return;
     typingCatApi()?.setMouseButton(e.payload.button, !!e.payload.down);
+    if (e.payload.button === 'left') {
+      if (e.payload.down) {
+        if (overTypingStage(lastMouse.x, lastMouse.y)) {
+          typingDragging = true;
+          typingDragStart = { mx: lastMouse.x, my: lastMouse.y, px: typingCatPos.x, py: typingCatPos.y, moved: false };
+          refreshPointerState(lastMouse.x, lastMouse.y);
+        }
+      } else if (typingDragging) {
+        typingDragging = false;
+        const start = typingDragStart;
+        typingDragStart = null;
+        positionTypingCatStage();
+        if (start && !start.moved) { closeCatMenu(); openCatCard(); } else { persistTypingPos(); }
+        refreshPointerState(lastMouse.x, lastMouse.y);
+      }
+    }
+    if (e.payload.button === 'right' && e.payload.down && overTypingStage(lastMouse.x, lastMouse.y)) {
+      openCatMenu(lastMouse.x, lastMouse.y);
+    }
   }).catch(() => {});
 
   listen('fg-mode', (e) => { fgMode = e.payload.mode; }).catch(() => {});
@@ -2755,19 +2877,28 @@ const CAT_MENU_ACTIONS = [
   { id: 'dance', label: '跳舞', tone: 'play' },
   { id: 'sleep', label: '睡觉', tone: 'play' },
 ];
+const TYPING_MENU_ACTIONS = [
+  { id: 'motion:0', label: '雷霆喵', tone: 'warm' },
+  { id: 'motion:1', label: '摇摆喵', tone: 'play' },
+  { id: 'expression:1', label: '社会喵', tone: 'play' },
+  { id: 'expression:2', label: '天使喵', tone: 'play' },
+];
+
 const catMenu = document.createElement('div');
 catMenu.id = 'catmenu';
 catMenu.setAttribute('role', 'menu');
 document.body.appendChild(catMenu);
 
 function renderCatMenu() {
-  const keys = CAT_MENU_ACTIONS.map((action) =>
+  const typing = catFormMode === 'typing';
+  const actions = typing ? TYPING_MENU_ACTIONS : CAT_MENU_ACTIONS;
+  const keys = actions.map((action) =>
     '<button type="button" class="cm-key ' + action.tone + '" role="menuitem" data-action="' + action.id + '">' +
       '<span>' + action.label + '</span>' +
     '</button>'
   ).join('');
   catMenu.innerHTML =
-    '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>撸一下</b></div><span class="cm-count">' + CAT_MENU_ACTIONS.length + ' 个动作</span></div>' +
+    '<div class="cm-head"><div><span class="cm-kicker">FISHCAT</span><b>' + (typing ? '换个花样' : '撸一下') + '</b></div><span class="cm-count">' + actions.length + ' 个动作</span></div>' +
     '<div class="cm-grid">' + keys + '</div>' +
     '<div class="cm-foot"><button type="button" class="cm-hide" data-action="hide">躲起来</button></div>';
 }
@@ -2798,6 +2929,10 @@ function openCatMenu(x, y) {
 }
 
 cv.addEventListener('contextmenu', (e) => {
+  if (catFormMode === 'typing') {
+    if (overTypingStage(e.clientX, e.clientY)) e.preventDefault();
+    return;
+  }
   const zone = catPetZone(e.clientX, e.clientY);
   if (!zone) return;
   e.preventDefault();
@@ -2835,6 +2970,10 @@ catMenu.addEventListener('click', (e) => {
   if (action === 'hide') {
     closeCatMenu();
     if (invoke) invoke('hide_window').catch(() => {});
+  } else if (action.includes(':')) {
+    const [kind, index] = action.split(':');
+    typingCatApi()?.setAction?.({ [kind]: Number(index) });
+    closeCatMenu();
   } else {
     playCatAction(action);
     closeCatMenu();
@@ -5301,3 +5440,4 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+

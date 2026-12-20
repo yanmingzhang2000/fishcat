@@ -34,7 +34,7 @@ jobs:
           - FishCat-Setup.exe：NSIS 安装版（${SETUP_SIZE} bytes，约 ${SETUP_MIB} MiB）
           - FishCat-portable.exe：免安装便携版（${PORTABLE_SIZE} bytes，约 ${PORTABLE_MIB} MiB）
 
-          本版起用高清橘猫形象：走路、转身、摆尾、舔毛等动作序列，以及自然的坐立行走过渡与随机小睡。
+          本版新增「上班摸鱼（打字猫）」与「互动贴贴」双模式：打字猫支持四品种、键盘按键光点、拖动与尺寸调节、右键动作；互动贴贴保留高清橘猫与原有动作体验。
 
           本版尚未数字签名。首次运行如遇 Windows SmartScreen 提示，请点「更多信息」→「仍要运行」。请只从本项目 GitHub Release 或官网下载，并核对 SHA-256。
 
