@@ -203,6 +203,8 @@ fn save_stats(
     sz: Option<f64>,
     sk: Option<String>,
     fq: Option<f64>,
+    form: Option<String>,
+    typing_model: Option<String>,
     companion: Option<serde_json::Value>,
 ) {
     if let Some(path) = save_path(&app) {
@@ -212,7 +214,7 @@ fn save_stats(
             .unwrap_or(0);
         let mut data = serde_json::json!({
             "hunger": hunger, "mood": mood,
-            "cx": cx, "cy": cy, "sz": sz, "sk": sk, "fq": fq, "t": t
+            "cx": cx, "cy": cy, "sz": sz, "sk": sk, "fq": fq, "form": form, "typingModel": typing_model, "t": t,
         });
         if let Some(companion) = companion {
             if let Some(obj) = data.as_object_mut() {
@@ -319,14 +321,166 @@ fn spawn_mouse_poller(app: AppHandle) {
     });
 }
 
+// rdev 提供的是物理键位，这里转换为浏览器 KeyboardEvent.code 使用的名称。
+// 仅发送键位状态，不读取按键字符、输入法内容或剪贴板。
+fn key_code(key: rdev::Key) -> Option<&'static str> {
+    use rdev::Key;
+
+    Some(match key {
+        Key::Alt => "AltLeft",
+        Key::AltGr => "AltRight",
+        Key::Backspace => "Backspace",
+        Key::CapsLock => "CapsLock",
+        Key::ControlLeft => "ControlLeft",
+        Key::ControlRight => "ControlRight",
+        Key::Delete => "Delete",
+        Key::DownArrow => "ArrowDown",
+        Key::End => "End",
+        Key::Escape => "Escape",
+        Key::F1 => "F1",
+        Key::F2 => "F2",
+        Key::F3 => "F3",
+        Key::F4 => "F4",
+        Key::F5 => "F5",
+        Key::F6 => "F6",
+        Key::F7 => "F7",
+        Key::F8 => "F8",
+        Key::F9 => "F9",
+        Key::F10 => "F10",
+        Key::F11 => "F11",
+        Key::F12 => "F12",
+        Key::Home => "Home",
+        Key::LeftArrow => "ArrowLeft",
+        Key::MetaLeft => "MetaLeft",
+        Key::MetaRight => "MetaRight",
+        Key::PageDown => "PageDown",
+        Key::PageUp => "PageUp",
+        Key::Return => "Enter",
+        Key::RightArrow => "ArrowRight",
+        Key::ShiftLeft => "ShiftLeft",
+        Key::ShiftRight => "ShiftRight",
+        Key::Space => "Space",
+        Key::Tab => "Tab",
+        Key::UpArrow => "ArrowUp",
+        Key::PrintScreen => "PrintScreen",
+        Key::ScrollLock => "ScrollLock",
+        Key::Pause => "Pause",
+        Key::NumLock => "NumLock",
+        Key::BackQuote => "Backquote",
+        Key::Num1 => "Digit1",
+        Key::Num2 => "Digit2",
+        Key::Num3 => "Digit3",
+        Key::Num4 => "Digit4",
+        Key::Num5 => "Digit5",
+        Key::Num6 => "Digit6",
+        Key::Num7 => "Digit7",
+        Key::Num8 => "Digit8",
+        Key::Num9 => "Digit9",
+        Key::Num0 => "Digit0",
+        Key::Minus => "Minus",
+        Key::Equal => "Equal",
+        Key::KeyQ => "KeyQ",
+        Key::KeyW => "KeyW",
+        Key::KeyE => "KeyE",
+        Key::KeyR => "KeyR",
+        Key::KeyT => "KeyT",
+        Key::KeyY => "KeyY",
+        Key::KeyU => "KeyU",
+        Key::KeyI => "KeyI",
+        Key::KeyO => "KeyO",
+        Key::KeyP => "KeyP",
+        Key::LeftBracket => "BracketLeft",
+        Key::RightBracket => "BracketRight",
+        Key::KeyA => "KeyA",
+        Key::KeyS => "KeyS",
+        Key::KeyD => "KeyD",
+        Key::KeyF => "KeyF",
+        Key::KeyG => "KeyG",
+        Key::KeyH => "KeyH",
+        Key::KeyJ => "KeyJ",
+        Key::KeyK => "KeyK",
+        Key::KeyL => "KeyL",
+        Key::SemiColon => "Semicolon",
+        Key::Quote => "Quote",
+        Key::BackSlash => "Backslash",
+        Key::IntlBackslash => "IntlBackslash",
+        Key::KeyZ => "KeyZ",
+        Key::KeyX => "KeyX",
+        Key::KeyC => "KeyC",
+        Key::KeyV => "KeyV",
+        Key::KeyB => "KeyB",
+        Key::KeyN => "KeyN",
+        Key::KeyM => "KeyM",
+        Key::Comma => "Comma",
+        Key::Dot => "Period",
+        Key::Slash => "Slash",
+        Key::Insert => "Insert",
+        Key::KpReturn => "NumpadEnter",
+        Key::KpMinus => "NumpadSubtract",
+        Key::KpPlus => "NumpadAdd",
+        Key::KpMultiply => "NumpadMultiply",
+        Key::KpDivide => "NumpadDivide",
+        Key::Kp0 => "Numpad0",
+        Key::Kp1 => "Numpad1",
+        Key::Kp2 => "Numpad2",
+        Key::Kp3 => "Numpad3",
+        Key::Kp4 => "Numpad4",
+        Key::Kp5 => "Numpad5",
+        Key::Kp6 => "Numpad6",
+        Key::Kp7 => "Numpad7",
+        Key::Kp8 => "Numpad8",
+        Key::Kp9 => "Numpad9",
+        Key::KpDelete => "NumpadDecimal",
+        Key::Function | Key::Unknown(_) => return None,
+    })
+}
+
+fn mouse_button_name(button: rdev::Button) -> Option<&'static str> {
+    match button {
+        rdev::Button::Left => Some("left"),
+        rdev::Button::Right => Some("right"),
+        rdev::Button::Middle => Some("middle"),
+        rdev::Button::Unknown(_) => None,
+    }
+}
+
 fn spawn_input_listener(app: AppHandle) {
     std::thread::spawn(move || {
         let cb = move |event: rdev::Event| match event.event_type {
-            rdev::EventType::KeyPress(_) => {
+            rdev::EventType::KeyPress(key) => {
+                // 养成猫继续使用原有的粗粒度活动信号。
                 let _ = app.emit("input-activity", serde_json::json!({ "kind": "key" }));
+                if let Some(code) = key_code(key) {
+                    let _ = app.emit(
+                        "key-event",
+                        serde_json::json!({ "code": code, "down": true }),
+                    );
+                }
             }
-            rdev::EventType::ButtonPress(_) => {
+            rdev::EventType::KeyRelease(key) => {
+                if let Some(code) = key_code(key) {
+                    let _ = app.emit(
+                        "key-event",
+                        serde_json::json!({ "code": code, "down": false }),
+                    );
+                }
+            }
+            rdev::EventType::ButtonPress(button) => {
                 let _ = app.emit("input-activity", serde_json::json!({ "kind": "click" }));
+                if let Some(name) = mouse_button_name(button) {
+                    let _ = app.emit(
+                        "mouse-button",
+                        serde_json::json!({ "button": name, "down": true }),
+                    );
+                }
+            }
+            rdev::EventType::ButtonRelease(button) => {
+                if let Some(name) = mouse_button_name(button) {
+                    let _ = app.emit(
+                        "mouse-button",
+                        serde_json::json!({ "button": name, "down": false }),
+                    );
+                }
             }
             _ => {}
         };
@@ -335,7 +489,6 @@ fn spawn_input_listener(app: AppHandle) {
         }
     });
 }
-
 fn classify_foreground() -> &'static str {
     use winapi::um::winuser::{GetForegroundWindow, GetWindowTextW};
     unsafe {
@@ -466,11 +619,15 @@ pub fn run() {
 
             // ---- 托盘 ----
             let summon = MenuItem::with_id(app, "summon", "躲起来", true, None::<&str>)?;
+            let toggle_form =
+                MenuItem::with_id(app, "toggle-form", "切换形态", true, None::<&str>)?;
             let card = MenuItem::with_id(app, "card", "小猫卡片…", true, None::<&str>)?;
-            let check_update = MenuItem::with_id(app, "check-update", "检查更新", true, None::<&str>)?;
+            let check_update =
+                MenuItem::with_id(app, "check-update", "检查更新", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
 
-            let menu = Menu::with_items(app, &[&summon, &card, &check_update, &quit])?;
+            let menu =
+                Menu::with_items(app, &[&summon, &toggle_form, &card, &check_update, &quit])?;
             app.manage(TrayState {
                 summon: summon.clone(),
             });
@@ -545,4 +702,32 @@ pub fn run() {
             }
             _ => {}
         });
+}
+#[cfg(test)]
+mod input_event_tests {
+    use super::{key_code, mouse_button_name};
+    use rdev::{Button, Key};
+
+    #[test]
+    fn maps_physical_keys_to_web_codes() {
+        assert_eq!(key_code(Key::KeyA), Some("KeyA"));
+        assert_eq!(key_code(Key::Num0), Some("Digit0"));
+        assert_eq!(key_code(Key::Space), Some("Space"));
+        assert_eq!(key_code(Key::ShiftLeft), Some("ShiftLeft"));
+        assert_eq!(key_code(Key::BackQuote), Some("Backquote"));
+        assert_eq!(key_code(Key::KpDelete), Some("NumpadDecimal"));
+    }
+
+    #[test]
+    fn ignores_unknown_keys_and_mouse_buttons() {
+        assert_eq!(key_code(Key::Unknown(999)), None);
+        assert_eq!(mouse_button_name(Button::Unknown(9)), None);
+    }
+
+    #[test]
+    fn maps_supported_mouse_buttons() {
+        assert_eq!(mouse_button_name(Button::Left), Some("left"));
+        assert_eq!(mouse_button_name(Button::Right), Some("right"));
+        assert_eq!(mouse_button_name(Button::Middle), Some("middle"));
+    }
 }

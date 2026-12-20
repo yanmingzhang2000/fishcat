@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>摸鱼喵 · 打字猫 P0</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <script src="./vendor/live2dcubismcore.min.js"></script>
+  <script type="module" crossorigin src="./assets/index-Di1WdN0r.js"></script>
+  <script>
+    if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+  </script>
+  <link rel="stylesheet" crossorigin href="./assets/index-kPJ3MgDB.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="stage-wrap" id="stageWrap">
+      <div class="ambient ambient-a"></div>
+      <div class="ambient ambient-b"></div>
+      <div id="stage" class="stage" aria-label="Live2D 打字猫舞台"></div>
+
+      <div class="statusbar">
+        <div class="brand">
+          <span class="eyebrow">FISHCAT LAB · P0</span>
+          <strong><span id="catName">小橘</span>的打字猫模式</strong>
+        </div>
+        <div class="status-chip" id="statusChip"><i></i><span>模型加载中</span></div>
+      </div>
+
+      <div class="key-bubble" id="keyBubble" aria-live="polite">
+        <span class="keycap" id="lastKey">A</span>
+        <small id="keySide">左手</small>
+      </div>
+
+      <div class="model-note">
+        <span>当前模型限制</span>
+        <b>两只爪子联动</b>
+        <small>现成 BongoCat 模型只有一个爪部参数</small>
+      </div>
+
+      <div class="hint">直接敲键盘 · 移动鼠标 · 点按左右键</div>
+    </section>
+
+    <aside class="panel">
+      <header>
+        <span class="eyebrow">LIVE2D PIPELINE</span>
+        <h1>打字猫模式</h1>
+        <p>先验证模型、键鼠映射和四色切换，再接入桌面端。</p>
+      </header>
+
+      <label class="field">
+        <span>猫咪名字</span>
+        <input id="nameInput" maxlength="12" value="小橘" autocomplete="off" />
+      </label>
+
+      <section class="control-block">
+        <div class="block-title"><span>毛色</span><small>点击切换</small></div>
+        <div class="swatches" id="swatches">
+          <button class="swatch active" data-model="orange" title="橘猫"><i style="--swatch:#e99645"></i><span>橘猫</span></button>
+          <button class="swatch" data-model="black" title="黑猫"><i style="--swatch:#34343b"></i><span>黑猫</span></button>
+          <button class="swatch" data-model="gray" title="灰猫"><i style="--swatch:#9296a0"></i><span>灰猫</span></button>
+          <button class="swatch" data-model="calico" title="三花猫"><i class="calico"></i><span>三花</span></button>
+        </div>
+      </section>
+
+      <section class="control-block">
+        <div class="block-title"><span>按键状态</span><small>按一下试试</small></div>
+        <div class="hand-grid">
+          <div class="hand-card" id="leftHand"><span>左手区</span><b>待机</b><small>QWER / ASDF / ZXCV</small></div>
+          <div class="hand-card" id="rightHand"><span>右手区</span><b>待机</b><small>YUIOP / HJKL / NM</small></div>
+        </div>
+      </section>
+
+      <section class="control-block">
+        <div class="block-title"><span>模型动作</span><small>验证扩展能力</small></div>
+        <div class="button-row">
+          <button class="action" data-motion="0">雷霆喵</button>
+          <button class="action" data-motion="1">摇摆喵</button>
+          <button class="action" data-expression="1">社会喵</button>
+          <button class="action" data-expression="2">天使喵</button>
+        </div>
+      </section>
+
+      <section class="telemetry">
+        <div><span>参数</span><b id="paramState">读取中</b></div>
+        <div><span>鼠标</span><b id="mouseState">0, 0</b></div>
+        <div><span>当前按键</span><b id="activeKeys">无</b></div>
+      </section>
+
+      <footer>
+        <span>模型：BongoCat / bongo-calico · Apache-2.0</span>
+        <span>运行时：Live2D Cubism Core</span>
+      </footer>
+    </aside>
+  </main>
+</body>
+</html>
