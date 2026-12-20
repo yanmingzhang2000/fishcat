@@ -500,7 +500,34 @@ const companion = {
   lastPlayAt: 0,
   lastPetAt: 0,
   lastReturnAt: 0,
+  christmasHat: true,
+  christmasCampaign: { version: '2026', seenDates: [] },
 };
+const CHRISTMAS_HAT_FRONT_IMAGE = new Image();
+CHRISTMAS_HAT_FRONT_IMAGE.decoding = 'async';
+CHRISTMAS_HAT_FRONT_IMAGE.src = 'assets/fishcat-a/hats/christmas-hat-front.png';
+const CHRISTMAS_HAT_ANCHORS = {
+  sit: { x: 430, y: 220, width: 330, rotation: -0.08 },
+  peek: { x: 450, y: 250, width: 310, rotation: -0.05 },
+  pet: { x: 430, y: 220, width: 330, rotation: -0.08 },
+  sleep: { x: 350, y: 550, width: 290, rotation: -0.10 },
+  yawn: { x: 430, y: 225, width: 330, rotation: -0.08 },
+};
+function christmasHatEnabled() { return companion.christmasHat === true; }
+function drawChristmasHatLocal(kind, now) {
+  if (!christmasHatEnabled() || !CHRISTMAS_HAT_FRONT_IMAGE.complete || !CHRISTMAS_HAT_FRONT_IMAGE.naturalWidth) return;
+  const anchor = CHRISTMAS_HAT_ANCHORS[kind];
+  if (!anchor) return;
+  const width = anchor.width;
+  const height = width * CHRISTMAS_HAT_FRONT_IMAGE.naturalHeight / CHRISTMAS_HAT_FRONT_IMAGE.naturalWidth;
+  ctx.save();
+  ctx.translate(anchor.x, anchor.y + Math.sin(now / 1000 * 1.35) * 1.4);
+  ctx.rotate(anchor.rotation + Math.sin(now / 1000 * 0.45) * 0.018);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(CHRISTMAS_HAT_FRONT_IMAGE, -width / 2, -height * 0.56, width, height);
+  ctx.restore();
+}
 const DEFAULT_CAT_NAME = '小橘';
 function catDisplayName() {
   return (companion.catName || '').trim() || DEFAULT_CAT_NAME;
@@ -626,6 +653,7 @@ function ensureTypingCatFrame() {
     }
     api.setName(catDisplayName());
     api.setActive(typingCatActive);
+    api.setChristmasHat(christmasHatEnabled());
     if (typingCatActive) api.setModel(typingCatModel).catch(() => {});
   });
   document.body.appendChild(typingCatFrame);
@@ -644,7 +672,10 @@ function setTypingCatModel(name) {
   try { localStorage.setItem(TYPING_MODEL_KEY, typingCatModel); } catch (e) { /* ignore */ }
   saveNow();
   const api = typingCatApi();
-  if (api && typingCatActive) api.setModel(typingCatModel).catch(() => {});
+  if (api && typingCatActive) {
+    api.setChristmasHat(christmasHatEnabled());
+    api.setModel(typingCatModel).catch(() => {});
+  }
   syncCatCardUI();
 }
 
@@ -666,6 +697,7 @@ function setCatForm(mode, options = {}) {
       api.setName(catDisplayName());
       api.clearInput();
       api.setActive(true);
+      api.setChristmasHat(christmasHatEnabled());
       api.setModel(typingCatModel).catch(() => {});
     }
   } else {
@@ -673,6 +705,7 @@ function setCatForm(mode, options = {}) {
     if (api) {
       api.clearInput();
       api.setActive(false);
+      api.setChristmasHat(christmasHatEnabled());
     }
     if (typingCatFrame) typingCatFrame.style.display = 'none';
     lastFrame = performance.now();
@@ -1160,8 +1193,9 @@ function restorePointerState() {
   const menuOpen = document.getElementById('catmenu')?.style.display === 'block';
   const panelOpen = !!(catCard && catCard.style.display === 'block');
   const guideOpen = !!(onboardingEl && onboardingEl.style.display === 'block');
+  const campaignOpen = !!(typeof christmasOverlay !== 'undefined' && christmasOverlay && christmasOverlay.style.display === 'flex');
   const updateToastOpen = !!(typeof updateToast !== 'undefined' && updateToast && updateToast.style.display === 'flex');
-  setUiPinned(menuOpen || panelOpen || guideOpen || updateToastOpen);
+  setUiPinned(menuOpen || panelOpen || guideOpen || campaignOpen || updateToastOpen);
 }
 
 function localizeMouse(x, y) {
@@ -1392,6 +1426,146 @@ function dateKey(d) {
   const x = d || new Date();
   return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
 }
+
+const CHRISTMAS_CAMPAIGN_DATES = {
+  '2026-12-23': 'unlock', '2026-12-24': 'apple', '2026-12-25': 'blessing'
+};
+let christmasOverlay = null;
+let christmasQueueEnabled = false;
+let christmasRevealTimer = 0;
+let christmasDateNextCheckAt = 0;
+const christmasState = { open: false, date: '', queued: false };
+function normalizeCompanionState() {
+  companion.christmasHat = companion.christmasHat === false ? false : true;
+  const campaign = companion.christmasCampaign && typeof companion.christmasCampaign === 'object' ? companion.christmasCampaign : {};
+  const seen = Array.isArray(campaign.seenDates) ? campaign.seenDates : [];
+  companion.christmasCampaign = {
+    version: '2026',
+    seenDates: [...new Set(seen.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))]
+  };
+}
+function syncChristmasHat() {
+  typingCatApi()?.setChristmasHat?.(christmasHatEnabled());
+  const box = catCard?.querySelector('#christmasHatToggle');
+  if (box) box.checked = christmasHatEnabled();
+}
+function setChristmasHat(enabled) {
+  companion.christmasHat = enabled !== false;
+  syncChristmasHat();
+  saveNow();
+  syncCatCardUI();
+}
+function hasSeenChristmasDate(date) {
+  return (companion.christmasCampaign?.seenDates || []).includes(date);
+}
+function markChristmasSeen(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const seen = companion.christmasCampaign?.seenDates || [];
+  if (!seen.includes(date)) seen.push(date);
+  companion.christmasCampaign.seenDates = seen;
+  saveNow();
+}
+function christmasCampaignReady() {
+  if (christmasState.open) return false;
+  if (onboardingStep >= 0 || !companion.onboardingDone) return false;
+  if (giftRun.active || giftDrop) return false;
+  if (catCard && catCard.style.display === 'block') return false;
+  if (catMenu && catMenu.style.display === 'block') return false;
+  if (updateToast && updateToast.style.display === 'flex') return false;
+  return true;
+}
+function ensureChristmasOverlay() {
+  if (christmasOverlay) return christmasOverlay;
+  christmasOverlay = document.createElement('div');
+  christmasOverlay.id = 'christmasOverlay';
+  christmasOverlay.setAttribute('role', 'dialog');
+  christmasOverlay.setAttribute('aria-modal', 'true');
+  christmasOverlay.addEventListener('pointerdown', (e) => e.stopPropagation());
+  christmasOverlay.addEventListener('click', (e) => {
+    const key = e.target.closest('[data-christmas-action]');
+    if (!key) return;
+    if (key.dataset.christmasAction === 'primary') {
+      if (christmasState.date === '2026-12-23') {
+        if (catFormMode !== 'typing') setCatForm('typing', { announce: false });
+        say('好，一起摸鱼。它困了会自己睡。', 2200);
+      } else if (christmasState.date === '2026-12-24') {
+        say('平安夜快乐，记得早点休息。', 2400);
+      } else if (christmasState.date === '2026-12-25') {
+        if (!christmasHatEnabled()) setChristmasHat(true);
+        say('圣诞快乐！今天的帽子是我偷偷准备的。', 2400);
+      }
+      closeChristmasCampaign();
+    } else if (key.dataset.christmasAction === 'secondary') closeChristmasCampaign();
+  });
+  document.body.appendChild(christmasOverlay);
+  return christmasOverlay;
+}
+function openChristmasCampaign(date) {
+  if (!CHRISTMAS_CAMPAIGN_DATES[date] || hasSeenChristmasDate(date)) return;
+  ensureChristmasOverlay();
+  const typing = catFormMode === 'typing';
+  const content = {
+    '2026-12-23': {
+      kicker: 'CHRISTMAS · DAY 1', title: '解锁新同事：上班摸鱼模式',
+      body: '它会跟着你的键盘敲字，也会在你离开时偷偷睡着。去试试，别让老板发现。',
+      emoji: '⌨️', primary: typing ? '继续摸鱼' : '去试试', secondary: typing ? '知道啦' : '先陪贴贴猫'
+    },
+    '2026-12-24': {
+      kicker: 'CHRISTMAS EVE', title: '平安夜的小苹果',
+      body: '一颗平安果，送给今天也要记得休息的你。平安夜快乐。',
+      emoji: '🍎', primary: '收下平安果', secondary: '谢谢'
+    },
+    '2026-12-25': {
+      kicker: 'CHRISTMAS DAY', title: '圣诞快乐',
+      body: '谢谢你让这只小猫陪你敲键盘、发呆和摸鱼。愿今天的你也被温柔照顾，记得早点休息。',
+      emoji: '🎄', primary: christmasHatEnabled() ? '收下祝福' : '戴上圣诞帽',
+      secondary: christmasHatEnabled() ? '先不啦' : '先收祝福'
+    }
+  }[date];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  christmasOverlay.innerHTML =
+    '<div class="christmas-card">' +
+      '<div class="christmas-kicker">' + content.kicker + '</div>' +
+      '<h3>' + content.title + '</h3>' +
+      '<div class="gift-stage' + (reduced ? ' reduced' : '') + '">' +
+        '<div class="gift-box"><i class="ribbon-v"></i><i class="ribbon-h"></i><i class="lid"></i></div>' +
+        '<div class="gift-content"><span>' + content.emoji + '</span></div>' +
+        '<div class="gift-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+      '</div>' +
+      '<p>' + content.body + '</p>' +
+      '<div class="christmas-actions">' +
+        '<button type="button" data-christmas-action="secondary">' + content.secondary + '</button>' +
+        '<button type="button" class="primary" data-christmas-action="primary">' + content.primary + '</button>' +
+      '</div>' +
+    '</div>';
+  christmasOverlay.style.display = 'flex';
+  christmasState.open = true;
+  christmasState.date = date;
+  markChristmasSeen(date);
+  setUiPinned(true);
+  clearTimeout(christmasRevealTimer);
+  christmasRevealTimer = setTimeout(() => {
+    if (christmasOverlay) christmasOverlay.classList.add('revealed');
+  }, reduced ? 80 : 1100);
+}
+function closeChristmasCampaign() {
+  if (!christmasOverlay) return;
+  clearTimeout(christmasRevealTimer);
+  christmasOverlay.classList.remove('revealed');
+  christmasOverlay.style.display = 'none';
+  christmasOverlay.innerHTML = '';
+  christmasState.open = false;
+  christmasState.date = '';
+  restorePointerState();
+}
+function updateChristmasCampaignQueue(now) {
+  if (!christmasQueueEnabled) return;
+  if (now < christmasDateNextCheckAt) return;
+  christmasDateNextCheckAt = now + 1000;
+  const today = dateKey();
+  if (!CHRISTMAS_CAMPAIGN_DATES[today] || hasSeenChristmasDate(today)) return;
+  if (christmasCampaignReady()) openChristmasCampaign(today);
+}
 function syncCompanionDate() {
   const today = dateKey();
   if (companion.today !== today) {
@@ -1567,6 +1741,7 @@ function buildCatCard() {
       '<div class="sp-row"><span>模式</span><div id="formSeg" class="seg">' +
         '<span class="opt" data-v="classic">互动贴贴</span>' +
         '<span class="opt" data-v="typing">上班摸鱼</span></div></div>' +
+      '<div class="sp-row decoration-row"><span>装饰</span><label><input type="checkbox" id="christmasHatToggle" /> 圣诞帽</label></div>' +
       '<div class="sp-row"><span>大小</span><div id="sizeSeg">' +
         '<span class="opt" data-v="0.75">小</span>' +
         '<span class="opt" data-v="1">标准</span>' +
@@ -1619,6 +1794,9 @@ function buildCatCard() {
   });
   catCard.querySelectorAll('#typingColorSeg .opt').forEach((el) => {
     el.addEventListener('click', () => setTypingCatModel(el.dataset.color));
+  });
+  catCard.querySelector('#christmasHatToggle').addEventListener('change', (ev) => {
+    setChristmasHat(ev.target.checked);
   });
   catCard.querySelector('#fitBtn').addEventListener('click', fitScreensAndReturnHome);
   catCard.querySelectorAll('#freqSeg .opt').forEach((el) => {
@@ -1719,9 +1897,12 @@ function syncCatCardUI() {
     });
   }
   catCard.querySelector('#quietBtn').textContent = manualQuiet ? '结束安静陪伴' : '安静 30 分钟';
+  const hatToggle = catCard.querySelector('#christmasHatToggle');
+  if (hatToggle) hatToggle.checked = christmasHatEnabled();
   syncSizeUI();
   syncFormUI();
 }
+
 function clampCatCardPosition(left, top) {
   const width = catCard.offsetWidth || 312;
   const height = catCard.offsetHeight || Math.min(480, H - 24);
@@ -2088,6 +2269,7 @@ if (listen) {
     const local = localizeMouse(e.payload.x, e.payload.y);
     lastMouse = { x: local.x, y: local.y };
     if (typingDragging && typingDragStart) {
+      typingCatApi()?.notifyActivity?.('drag');
       if (!typingDragStart.moved && Math.hypot(local.x - typingDragStart.mx, local.y - typingDragStart.my) >= 3) {
         typingDragStart.moved = true;
       }
@@ -2989,6 +3171,11 @@ addEventListener('pointerdown', (e) => {
 
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (christmasOverlay && christmasOverlay.style.display === 'flex') {
+    e.preventDefault();
+    closeChristmasCampaign();
+    return;
+  }
   const hadOpenPanel = (catMenu && catMenu.style.display === 'block') || (catCard && catCard.style.display === 'block');
   if (!hadOpenPanel) return;
   e.preventDefault();
@@ -4046,6 +4233,7 @@ function drawRasterCat(now) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(frame.image, -512, -938, 1024, 1024);
   if (frame.overlay) ctx.drawImage(frame.overlay, -512, -938, 1024, 1024);
+  drawChristmasHatLocal(frame.kind, now);
   ctx.restore();
 
   if (frame.kind === 'sleep') {
@@ -5378,9 +5566,11 @@ async function init() {
   if (loadedForm) catFormMode = loadedForm;
   if (loadedModel) typingCatModel = loadedModel;
 
+  normalizeCompanionState();
   syncThemeVars();
   setCatForm(catFormMode, { announce: false });
   if (!companion.onboardingDone) startOnboarding();
+  christmasQueueEnabled = true;
 
   setInterval(() => saveNow(), 5000);
 }
@@ -5426,6 +5616,7 @@ boot();
 
 let lastDrawAt = 0;
 function loop(now) {
+  updateChristmasCampaignQueue(now);
   if (catFormMode === 'typing') {
     lastFrame = now;
     requestAnimationFrame(loop);
