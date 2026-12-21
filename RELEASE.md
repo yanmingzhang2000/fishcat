@@ -7,22 +7,22 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 发布版本 | `v0.3.2` |
-| 源码/配置版本 | `0.3.2` |
+| 发布版本 | `v0.3.3` |
+| 源码/配置版本 | `0.3.3` |
 | 发布形态 | Windows 便携版 + NSIS 安装版 |
 | 便携版文件 | `website/FishCat-portable.exe` |
-| 便携版大小 | 27,251,712 bytes（约 25.99 MiB） |
-| 便携版内嵌版本 | `0.3.2`（FileVersion / ProductVersion） |
-| 便携版 SHA-256 | `47CD9E0D6338082DCD4E2F8C64CC4FF7DB59EB07A8B339FDF67E42408511AE82` |
+| 便携版大小 | 27,253,248 bytes（约 25.99 MiB） |
+| 便携版内嵌版本 | `0.3.3`（FileVersion / ProductVersion） |
+| 便携版 SHA-256 | `D8457E29FA01C691FBE032DAFF99F963A7B5ACF0C1D8E042E23C88AF7A3548BF` |
 | NSIS 文件 | `website/FishCat-Setup.exe` |
-| NSIS 大小 | 23,830,765 bytes（约 22.73 MiB） |
-| NSIS 内嵌版本 | `0.3.2`（FileVersion / ProductVersion） |
-| NSIS SHA-256 | `67F798C618E230119128836373812D7B4368EA3239A2930FFB7F0CBF6AB7FF24` |
+| NSIS 大小 | 23,837,454 bytes（约 22.73 MiB） |
+| NSIS 内嵌版本 | `0.3.3`（FileVersion / ProductVersion） |
+| NSIS SHA-256 | `8C30D3474B1460A5306B39EBE8BDB57107B78FA1DBB8A971F70783262A75D0FE` |
 | 代码签名 | 未签名（`NotSigned`） |
 | MSI | 本版不发布 |
-| 产品阶段 | v0.3.2：圣诞限定——互动猫/打字猫可开关圣诞帽、打字猫待机偷懒（发呆→犯困→哈欠→睡着→唤醒）、12/23-12/25 圣诞活动弹层；动画稳定性修复（待机完全静止、坐⇄走转场丢帧与漂浮修复、去除高频抖动特效）；保持未签名发布 |
+| 产品阶段 | v0.3.3：落地页整体改版（打字猫主推、真实 Live2D 演示嵌入、无圣诞帽素材、页面精简）；打字猫键盘演示修复——按下按键显示“猫爪拍键+键帽发光”贴图、移除点按猫误触发的循环摇摆动作（该动作会压住键盘爪部参数）、空格/Tab 不再滚动页面；键盘按键贴图功能同步进入桌面端演示页；保持未签名发布 |
 
-> 本记录随 `v0.3.2` 发布提交更新；实际发布状态以版本标签、GitHub Release 和 GitHub Pages 为准。
+> 本记录随 `v0.3.3` 发布提交更新；实际发布状态以版本标签、GitHub Release 和 GitHub Pages 为准。
 
 ## 本版发布策略
 
@@ -51,13 +51,14 @@ Get-FileHash .\FishCat-Setup.exe -Algorithm SHA256
 Get-FileHash .\FishCat-portable.exe -Algorithm SHA256
 ```
 
-也可以直接查看两个文件的属性 →「详细信息」，确认文件版本和产品版本均为 `0.3.1`。
+也可以直接查看两个文件的属性 →「详细信息」，确认文件版本和产品版本均为 `0.3.3`。
 
 ## 发布历史
 
 | 日期 | 版本 | 内容 |
 |---|---|---|
 | 2026-12-15 | `v0.2.9` | 小猫卡片标题区支持拖动，移动范围限制在窗口内并记住上次位置；保留冷启动白屏遮罩修复；发布包保持纯 Canvas 像素猫画风，高清角色母版素材不进入安装包 |
+| 2026-12-21 | `v0.3.3` | 落地页整体改版（打字猫主推 + 真实 Live2D 演示嵌入 + 页面精简 + 去圣诞帽素材）；打字猫演示修复：按下按键显示“猫爪拍键+键帽发光”贴图、移除点按猫误触发的循环摇摆动作（其会压住键盘爪部参数）、修复空格/Tab 滚动页面；网页嵌入桥（embed-bridge）与 favicon 修复同步进桌面端演示页 |
 | 2026-12-21 | `v0.3.2` | 圣诞限定：互动猫/打字猫圣诞帽（小猫卡片可开关）+ 打字猫待机偷懒状态机 + 12/23-12/25 圣诞活动弹层；动画稳定性修复——待机坐姿完全静止、去除常驻抖动与高频颤抖特效、修复坐⇄走转场丢帧闪烁与漂浮（w2s 素材偶数帧对齐与脚底补偿）、摸猫反应姿势时长超过交叉淡化 |
 | 2026-12-20 | `v0.3.1` | 新增「上班摸鱼（打字猫）」双模式与四品种键鼠同步；打字猫支持拖动、尺寸调节与右键动作；托盘菜单收敛为模式/大小/品种/动作/更多设置；行为节奏放缓、托盘猫咪头像与轻量更新检查保留 |
 | 2026-12-18 | `v0.3.0` | 高清橘猫形象进入发布包（走路 28 帧循环、转身/摆尾/舔毛序列、坐⇄走转场、随机小睡）；修复手动睡觉 2.5 秒即醒与随机睡觉永不触发；修复走路意图被过早判完成导致的原地冻结走动；整体行为节奏放慢；皮肤系统与像素猫回落下线，本版仅橘猫 |
@@ -71,11 +72,11 @@ Get-FileHash .\FishCat-portable.exe -Algorithm SHA256
 | 2026-12-10 | `v0.2.1` | 重新平衡饥饿与亲密度曲线；修复落地页哈希不一致 |
 | 2026-12-10 | `v0.2.0` | 核心桌宠体验基线；接入 GitHub Release 镜像下载 |
 
-> 标签现状：`v0.2.0` 至 `v0.3.2` 已存在；`v0.3.2` 随本次发布创建。`v0.2.8` 为候选记录，`v0.2.1` 与 `v0.2.3` 可从发版提交追溯。
+> 标签现状：`v0.2.0` 至 `v0.3.2` 已存在；`v0.3.3` 随本次发布创建。`v0.2.8` 为候选记录，`v0.2.1` 与 `v0.2.3` 可从发版提交追溯。
 
 ## 发布前检查清单
 
-- [x] `desktop/package.json`、`desktop/package-lock.json`、`desktop/src-tauri/tauri.conf.json`、`desktop/src-tauri/Cargo.toml`、`desktop/src-tauri/Cargo.lock` 的版本号一致为 `0.3.2`。
+- [x] `desktop/package.json`、`desktop/package-lock.json`、`desktop/src-tauri/tauri.conf.json`、`desktop/src-tauri/Cargo.toml`、`desktop/src-tauri/Cargo.lock` 的版本号一致为 `0.3.3`。
 - [x] 便携版与 NSIS 候选包构建成功。
 - [x] Zone、猫状态机、动作核心测试通过；行为埋点实测走路位移、睡觉时长与动作频次符合预期。
 - [x] 将便携版和 NSIS 放入 `website/`，并使用稳定下载文件名。
@@ -83,7 +84,7 @@ Get-FileHash .\FishCat-portable.exe -Algorithm SHA256
 - [x] 确认便携版 FileVersion / ProductVersion 为 `0.3.1`。
 - [x] 确认两个文件均为 `NotSigned`，落地页与 Release 文案明确提示 SmartScreen。
 - [x] 更新本文件、`website/index.html`、`README.md`、`ROADMAP.md` 与 `.github/workflows/release.yml` 文案。
-- [ ] 检查最终差异，提交代码并创建、推送 `v0.3.1` 标签。
+- [ ] 检查最终差异，提交代码并创建、推送 `v0.3.3` 标签。
 - [ ] 确认 GitHub Actions 成功，并从落地页和 GitHub Release 各下载一次，核对 SHA-256 一致。
 - [ ] 观察首批用户反馈，正式推广前再评估可信代码签名。
 

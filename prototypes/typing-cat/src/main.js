@@ -1,4 +1,4 @@
-import { Application, Sprite, Texture, Ticker } from 'pixi.js';
+import { Application, Container, Sprite, Texture, Ticker } from 'pixi.js';
 import { Live2DModel } from 'pixi-live2d-display/cubism4';
 
 Live2DModel.registerTicker(Ticker);
@@ -58,6 +58,8 @@ const buttonTargets = { left: false, right: false };
 
 let app;
 let background;
+let keyLayer = null;
+const keySprites = new Map();
 let model;
 let coreModel;
 let modelUpdateHandler = null;
@@ -316,10 +318,55 @@ function setKey(code, down) {
     notifyActivity();
     if (!activeKeys.has(code)) showBubble(code);
     activeKeys.set(code, keySide(code));
+    showKeySprite(code);
   } else {
     activeKeys.delete(code);
+    hideKeySprite(code);
   }
   refreshHands();
+}
+
+// Bongo Cat 的模型包里自带每个按键的“猫爪+发光键帽”贴图，
+// 按下按键时把对应贴图叠到键盘上，还原爪子按键盘、按键发光的效果。
+function keyTextureUrl(model, code) {
+  return `${MODEL_ROOT}/${model}/keys/${code}.png`;
+}
+
+async function showKeySprite(code) {
+  if (!keyLayer || !currentModelName) return;
+  let entry = keySprites.get(code);
+  if (!entry) {
+    entry = { sprite: null, model: '', missing: false };
+    keySprites.set(code, entry);
+  }
+  if (entry.missing) return;
+  if (entry.model !== currentModelName) {
+    try {
+      const head = await fetch(keyTextureUrl(currentModelName, code), { method: 'HEAD' });
+      if (!head.ok) { entry.missing = true; return; }
+    } catch (error) {
+      entry.missing = true;
+      return;
+    }
+    if (!entry.sprite) {
+      entry.sprite = new Sprite(Texture.from(keyTextureUrl(currentModelName, code)));
+      keyLayer.addChild(entry.sprite);
+    } else {
+      entry.sprite.texture = Texture.from(keyTextureUrl(currentModelName, code));
+    }
+    entry.model = currentModelName;
+    fitModel();
+  }
+  entry.sprite.visible = true;
+}
+
+function hideKeySprite(code) {
+  const entry = keySprites.get(code);
+  if (entry && entry.sprite) entry.sprite.visible = false;
+}
+
+function hideAllKeySprites() {
+  keySprites.forEach((entry) => { if (entry.sprite) entry.sprite.visible = false; });
 }
 
 function setMouseButton(button, down) {
@@ -474,6 +521,10 @@ async function loadModel(name) {
       background = new Sprite(Texture.from(BACKGROUND_FILE));
       app.stage.addChild(background);
     }
+    if (!keyLayer) {
+      keyLayer = new Container();
+      app.stage.addChild(keyLayer);
+    }
     app.stage.addChild(model);
     if (!hatSprite) {
       hatSprite = new Sprite(Texture.from(HAT_FILE));
@@ -482,9 +533,6 @@ async function loadModel(name) {
     }
     app.stage.addChild(hatSprite);
     model.anchor.set(0.5, 0.5);
-    model.interactive = true;
-    model.cursor = 'pointer';
-    model.on('pointertap', () => playMotion(1));
     fitModel();
 
     if (previous) {
@@ -525,6 +573,13 @@ function fitModel() {
     background.position.set((width - viewportWidth) * 0.5, height - viewportHeight - bottomMargin);
   }
 
+  keySprites.forEach(({ sprite }) => {
+    if (!sprite) return;
+    sprite.width = viewportWidth;
+    sprite.height = viewportHeight;
+    sprite.position.set((width - viewportWidth) * 0.5, height - viewportHeight - bottomMargin);
+  });
+
   model.scale.set(scale);
   model.position.set(width * 0.5, height - model.height * 0.5 - bottomMargin);
   updateHat();
@@ -559,6 +614,7 @@ async function init() {
 
   window.addEventListener('blur', () => {
     activeKeys.clear();
+    hideAllKeySprites();
     setMouseButton('left', false);
     setMouseButton('right', false);
     refreshHands();
