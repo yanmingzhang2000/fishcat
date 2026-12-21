@@ -42,3 +42,6 @@ qa/visual-refresh/_inspect/chrome-rig/
 qa/visual-refresh/_inspect/chrome-v3/
 qa/visual-refresh/_inspect/chrome-v4/
 qa/visual-refresh/_inspect/chrome-v5/
+
+# Prototype build output
+prototypes/typing-cat/dist/
