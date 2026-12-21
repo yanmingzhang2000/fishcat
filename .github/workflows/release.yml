@@ -34,7 +34,7 @@ jobs:
           - FishCat-Setup.exe：NSIS 安装版（${SETUP_SIZE} bytes，约 ${SETUP_MIB} MiB）
           - FishCat-portable.exe：免安装便携版（${PORTABLE_SIZE} bytes，约 ${PORTABLE_MIB} MiB）
 
-          本版新增「上班摸鱼（打字猫）」与「互动贴贴」双模式：打字猫支持四品种、键盘按键光点、拖动与尺寸调节、右键动作；互动贴贴保留高清橘猫与原有动作体验。
+          本版为圣诞限定更新：互动猫与打字猫新增可开关的圣诞帽（小猫卡片「装饰」里控制）；打字猫新增待机偷懒（发呆→犯困→哈欠→睡着，一动键鼠立刻醒来）与 12/23-12/25 圣诞活动弹层；同时修复互动猫待机抖动、眨眼错位闪烁与走路转场丢帧鬼畜。
 
           本版尚未数字签名。首次运行如遇 Windows SmartScreen 提示，请点「更多信息」→「仍要运行」。请只从本项目 GitHub Release 或官网下载，并核对 SHA-256。
 
