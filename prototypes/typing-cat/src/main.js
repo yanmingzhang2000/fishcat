@@ -68,6 +68,170 @@ let lastApplied = null;
 let lastParameters = null;
 let typingActive = true;
 
+// ============ 圣诞帽 ============
+const HAT_FILE = './assets/christmas-hat-angled.png';
+const HAT_FIT = { w: 0.38, dx: 0.095, dy: 0.059, swayX: 0.012, swayY: 0.01, tilt: 0.05 };
+let hatSprite = null;
+let hatEnabled = true;
+
+function updateHat() {
+  if (!app || !model || !hatSprite || !hatEnabled) return;
+  const tex = hatSprite.texture;
+  if (!tex || !tex.width || !tex.height) return;
+  const w = model.width * HAT_FIT.w;
+  hatSprite.width = w;
+  hatSprite.height = (w * tex.height) / tex.width;
+  const ax = coreModel ? coreModel.getParameterValueById('ParamAngleX') : 0;
+  const ay = coreModel ? coreModel.getParameterValueById('ParamAngleY') : 0;
+  const droop = IDLE_HAT_DROOP[idleState.state] || 0;
+  hatSprite.x = model.x + model.width * HAT_FIT.dx + (ax / 30) * model.width * HAT_FIT.swayX;
+  hatSprite.y = model.y - model.height * 0.5 + model.height * HAT_FIT.dy
+    - (ay / 30) * model.height * HAT_FIT.swayY
+    + model.height * droop;
+  hatSprite.rotation = (ax / 30) * HAT_FIT.tilt - 0.03;
+}
+
+function setChristmasHat(enabled) {
+  hatEnabled = enabled !== false;
+  if (hatSprite) hatSprite.visible = hatEnabled;
+}
+
+// ============ 待机偷懒状态机 ============
+const IDLE_CALM_MS = 30000;
+const IDLE_DROWSY_MS = 60000;
+const IDLE_YAWN_MS = 90000;
+const IDLE_SLEEP_MS = 105000;
+const IDLE_WAKE_MS = 550;
+const IDLE_YAWN_DURATION_MS = 1300;
+const IDLE_HAT_DROOP = { calm: 0, drowsy: 0.008, yawn: 0.012, sleep: 0.018, waking: 0 };
+
+const idleState = {
+  state: 'active',
+  lastActivityAt: 0,
+  wakeStartedAt: 0,
+  yawnUntil: 0,
+  yawnDone: false,
+  breathPhase: 0,
+  lastFrameAt: 0
+};
+
+function notifyActivity() {
+  const now = performance.now();
+  idleState.lastActivityAt = now;
+  idleState.yawnDone = false;
+  if (idleState.state === 'drowsy' || idleState.state === 'yawn' || idleState.state === 'sleep') {
+    idleState.state = 'waking';
+    idleState.wakeStartedAt = now;
+  } else if (idleState.state === 'calm') {
+    idleState.state = 'active';
+  }
+}
+
+function advanceIdleState(now) {
+  if (!typingActive) {
+    idleState.state = 'active';
+    return;
+  }
+  if (idleState.state === 'waking') {
+    if (now - idleState.wakeStartedAt >= IDLE_WAKE_MS) {
+      idleState.state = 'active';
+      idleState.lastActivityAt = now;
+    }
+    return;
+  }
+  if (idleState.state === 'yawn') {
+    if (now >= idleState.yawnUntil) idleState.state = 'drowsy';
+    return;
+  }
+  const idle = now - idleState.lastActivityAt;
+  if (idle >= IDLE_SLEEP_MS) {
+    idleState.state = 'sleep';
+  } else if (idle >= IDLE_YAWN_MS && !idleState.yawnDone) {
+    idleState.state = 'yawn';
+    idleState.yawnUntil = now + IDLE_YAWN_DURATION_MS;
+    idleState.yawnDone = true;
+  } else if (idle >= IDLE_DROWSY_MS) {
+    idleState.state = 'drowsy';
+  } else if (idle >= IDLE_CALM_MS) {
+    idleState.state = 'calm';
+  } else if (idleState.state !== 'active') {
+    idleState.state = 'active';
+  }
+}
+
+function applyIdleParameters(now) {
+  if (!coreModel) return;
+  const dt = idleState.lastFrameAt ? Math.min(now - idleState.lastFrameAt, 100) : 16;
+  idleState.lastFrameAt = now;
+  advanceIdleState(now);
+  const state = idleState.state;
+  if (state === 'active') return;
+
+  const breathByState = {
+    calm: { period: 2200, amp: 0.4 },
+    drowsy: { period: 2800, amp: 0.34 },
+    yawn: { period: 2400, amp: 0.42 },
+    sleep: { period: 4000, amp: 0.2 },
+    waking: { period: 1900, amp: 0.45 }
+  };
+  const breath = breathByState[state];
+  if (breath) {
+    idleState.breathPhase = (idleState.breathPhase + (dt / breath.period) * Math.PI * 2) % (Math.PI * 2);
+    setUnitParameter('ParamBreath', Math.max(0, Math.min(1, 0.5 - Math.cos(idleState.breathPhase) * breath.amp)));
+  }
+
+  let eye = null;
+  if (state === 'drowsy') eye = 0.45 + Math.sin(now / 900) * 0.04;
+  else if (state === 'yawn') eye = 0.06;
+  else if (state === 'sleep') eye = 0.03;
+  else if (state === 'waking') eye = 0.05 + 0.95 * Math.min(1, (now - idleState.wakeStartedAt) / IDLE_WAKE_MS);
+  if (eye !== null) {
+    setUnitParameter('ParamEyeLOpen', eye);
+    setUnitParameter('ParamEyeROpen', eye);
+  }
+
+  if (state === 'yawn') {
+    const p = Math.min(1, Math.max(0, 1 - (idleState.yawnUntil - now) / IDLE_YAWN_DURATION_MS));
+    setUnitParameter('ParamMouthOpenY', Math.sin(Math.PI * p) * 0.78);
+    setUnitParameter('ParamMouthForm', 0.2);
+  } else if (state === 'sleep') {
+    setUnitParameter('ParamMouthOpenY', 0.04);
+  } else if (state === 'waking') {
+    const p = Math.min(1, (now - idleState.wakeStartedAt) / IDLE_WAKE_MS);
+    setUnitParameter('ParamMouthOpenY', Math.sin(Math.PI * p) * 0.18);
+  }
+
+  const dampByState = { calm: 0.75, drowsy: 0.5, yawn: 0.4, sleep: 0.15, waking: 0.9 };
+  const droopByState = { calm: 0, drowsy: 0.1, yawn: 0.12, sleep: 0.16, waking: 0 };
+  const damp = dampByState[state] ?? 1;
+  const droop = droopByState[state] ?? 0;
+  const lookY = 1 - mouseSmooth.y;
+  setUnitParameter('ParamAngleY', lookY * damp - droop);
+  setUnitParameter('ParamEyeBallY', 0.5 + (lookY - 0.5) * damp);
+  setUnitParameter('ParamEyeBallX', 0.5 + (mouseSmooth.x - 0.5) * damp);
+}
+
+function forceIdleState(state) {
+  const now = performance.now();
+  if (state === 'wake') {
+    idleState.state = 'waking';
+    idleState.wakeStartedAt = now;
+    return;
+  }
+  if (state === 'reset') {
+    idleState.state = 'active';
+    idleState.lastActivityAt = now;
+    idleState.yawnDone = false;
+    return;
+  }
+  if (!['calm', 'drowsy', 'yawn', 'sleep'].includes(state)) return;
+  idleState.state = state;
+  idleState.yawnDone = state !== 'calm';
+  if (state === 'yawn') idleState.yawnUntil = now + IDLE_YAWN_DURATION_MS;
+  const offsets = { calm: IDLE_CALM_MS, drowsy: IDLE_DROWSY_MS, yawn: IDLE_YAWN_MS, sleep: IDLE_SLEEP_MS };
+  idleState.lastActivityAt = now - offsets[state] - 100;
+}
+
 function setStatus(text, state = '') {
   statusChip.className = 'status-chip ' + state;
   statusChip.querySelector('span').textContent = text;
@@ -116,6 +280,7 @@ function setButtonParameter(id, down) {
 }
 
 function showBubble(code) {
+  if (!keyBubble || !lastKeyEl || !keySideEl) return;
   const side = keySide(code);
   if (!side) return;
   clearTimeout(bubbleTimer);
@@ -128,6 +293,7 @@ function showBubble(code) {
 }
 
 function refreshHands() {
+  if (!leftHandEl || !rightHandEl) return;
   const hasLeft = [...activeKeys.values()].includes('left');
   const hasRight = [...activeKeys.values()].includes('right');
   leftHandEl.classList.toggle('pressed', hasLeft);
@@ -137,7 +303,7 @@ function refreshHands() {
 
   const anyDown = hasLeft || hasRight;
   if (coreModel?.getParameterIndex(HAND_PARAM) >= 0) {
-    paramState.textContent = `${HAND_PARAM} ${anyDown ? '按下' : '抬起'}`;
+    if (paramState) paramState.textContent = `${HAND_PARAM} ${anyDown ? '按下' : '抬起'}`;
   }
 
   const labels = [...activeKeys.keys()].map(keyLabel);
@@ -147,6 +313,7 @@ function refreshHands() {
 function setKey(code, down) {
   if (!typingActive || !keySide(code)) return;
   if (down) {
+    notifyActivity();
     if (!activeKeys.has(code)) showBubble(code);
     activeKeys.set(code, keySide(code));
   } else {
@@ -159,6 +326,7 @@ function setMouseButton(button, down) {
   if (!typingActive) return;
   if (button === 'left' || button === 'right') {
     buttonTargets[button] = down;
+    if (down) notifyActivity();
   }
 }
 
@@ -166,6 +334,7 @@ function setPointerNormalized(x, y) {
   if (!typingActive) return;
   mouseTarget.x = Math.max(0, Math.min(1, x));
   mouseTarget.y = Math.max(0, Math.min(1, y));
+  notifyActivity();
 }
 
 // 动作、眨眼和物理会先更新参数，必须在前一帧保存后、模型计算前最后覆盖输入参数。
@@ -183,6 +352,8 @@ function applyInputParameters() {
   }
   setButtonParameter('ParamMouseLeftDown', buttonTargets.left);
   setButtonParameter('ParamMouseRightDown', buttonTargets.right);
+
+  applyIdleParameters(performance.now());
 
   const anyKeyDown = [...activeKeys.values()].some(Boolean);
   setButtonParameter(HAND_PARAM, anyKeyDown);
@@ -202,7 +373,42 @@ function applyInputParameters() {
     mouseX: coreModel.getParameterValueById('ParamMouseX'),
     mouseY: coreModel.getParameterValueById('ParamMouseY')
   };
-  mouseState.textContent = `${mouseSmooth.x.toFixed(2)}, ${mouseSmooth.y.toFixed(2)}`;
+  if (mouseState) mouseState.textContent = `${mouseSmooth.x.toFixed(2)}, ${mouseSmooth.y.toFixed(2)}`;
+  updateHat();
+}
+
+function playMotion(index) {
+  if (!model) return;
+  // PRIORITY_FORCE(3)：允许打断正在播放的动作，否则右键换动作会失效
+  model.motion('CAT_motion', Number(index), 3);
+}
+
+function playExpression(index) {
+  if (!model) return;
+  model.expression(Number(index));
+}
+
+function clearAction() {
+  if (!model) return false;
+  const mm = model.internalModel && model.internalModel.motionManager;
+  if (mm && mm.stopAllMotions) mm.stopAllMotions();
+  if (mm && mm.expressionManager && mm.expressionManager.resetExpression) mm.expressionManager.resetExpression();
+  return true;
+}
+
+function setAction(options) {
+  if (!options || typeof options !== 'object') return false;
+  if (options.reset === true) return clearAction();
+  let handled = false;
+  if (typeof options.motion === 'number') {
+    playMotion(options.motion);
+    handled = true;
+  }
+  if (typeof options.expression === 'number') {
+    playExpression(options.expression);
+    handled = true;
+  }
+  return handled;
 }
 
 function normalizedName(value) {
@@ -211,8 +417,8 @@ function normalizedName(value) {
 
 function setName(value) {
   const next = normalizedName(value);
-  nameInput.value = next;
-  catName.textContent = next;
+  if (nameInput) nameInput.value = next;
+  if (catName) catName.textContent = next;
 }
 
 function clearInput() {
@@ -225,6 +431,8 @@ function clearInput() {
 function setActive(active) {
   typingActive = active !== false;
   if (!typingActive) clearInput();
+  idleState.state = 'active';
+  idleState.lastActivityAt = performance.now();
   if (app) {
     if (typingActive) {
       app.ticker.start();
@@ -267,10 +475,16 @@ async function loadModel(name) {
       app.stage.addChild(background);
     }
     app.stage.addChild(model);
+    if (!hatSprite) {
+      hatSprite = new Sprite(Texture.from(HAT_FILE));
+      hatSprite.anchor.set(0.5, 0.5);
+      hatSprite.visible = hatEnabled;
+    }
+    app.stage.addChild(hatSprite);
     model.anchor.set(0.5, 0.5);
     model.interactive = true;
     model.cursor = 'pointer';
-    model.on('pointertap', () => model.motion('CAT_motion', 1));
+    model.on('pointertap', () => playMotion(1));
     fitModel();
 
     if (previous) {
@@ -283,12 +497,12 @@ async function loadModel(name) {
 
     const hasHand = coreModel.getParameterIndex(HAND_PARAM) >= 0;
     const hasEyeFollow = ['ParamMouseX', 'ParamMouseY', 'ParamAngleX', 'ParamAngleY'].every((id) => coreModel.getParameterIndex(id) >= 0);
-    paramState.textContent = `${hasHand ? '爪部参数已连接' : '缺少爪部参数'} · ${hasEyeFollow ? '视线已连接' : '视线降级'}`;
+    if (paramState) paramState.textContent = `${hasHand ? '爪部参数已连接' : '缺少爪部参数'} · ${hasEyeFollow ? '视线已连接' : '视线降级'}`;
     setStatus('模型已就绪', 'ready');
   } catch (error) {
     console.error(error);
     setStatus('模型加载失败', 'error');
-    paramState.textContent = String(error?.message || error);
+    if (paramState) paramState.textContent = String(error?.message || error);
   }
 }
 
@@ -303,14 +517,17 @@ function fitModel() {
   const viewportWidth = MODEL_VIEWPORT.width * scale;
   const viewportHeight = MODEL_VIEWPORT.height * scale;
 
+  // 桌面端嵌入模式底部对齐：窗口加高的留白全部留给顶部的圣诞帽。
+  const bottomMargin = embedMode ? 18 : 0;
   if (background) {
     background.width = viewportWidth;
     background.height = viewportHeight;
-    background.position.set((width - viewportWidth) * 0.5, (height - viewportHeight) * 0.5);
+    background.position.set((width - viewportWidth) * 0.5, height - viewportHeight - bottomMargin);
   }
 
   model.scale.set(scale);
-  model.position.set(width * 0.5, height * 0.5);
+  model.position.set(width * 0.5, height - model.height * 0.5 - bottomMargin);
+  updateHat();
 }
 
 async function init() {
@@ -366,6 +583,17 @@ async function init() {
 
   stageWrap.addEventListener('contextmenu', (event) => event.preventDefault());
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    idleState.state = 'active';
+    idleState.lastActivityAt = performance.now();
+  });
+
+  document.querySelectorAll('[data-idle]').forEach((button) => {
+    button.addEventListener('click', () => forceIdleState(button.dataset.idle));
+  });
+
+
   nameInput.addEventListener('input', () => {
     catName.textContent = normalizedName(nameInput.value);
   });
@@ -375,8 +603,8 @@ async function init() {
   actionButtons.forEach((button) => {
     button.addEventListener('click', () => {
       if (!model) return;
-      if (button.dataset.motion) model.motion('CAT_motion', Number(button.dataset.motion));
-      if (button.dataset.expression) model.expression(Number(button.dataset.expression));
+      if (button.dataset.motion) playMotion(Number(button.dataset.motion));
+      if (button.dataset.expression) playExpression(Number(button.dataset.expression));
     });
   });
 
@@ -389,6 +617,11 @@ async function init() {
     setModel,
     clearInput,
     loadModel,
+    setChristmasHat,
+    setAction,
+    clearAction,
+    notifyActivity,
+    forceIdleState,
     getState: () => ({
       ready: Boolean(model),
       model: currentModelName,
@@ -398,7 +631,9 @@ async function init() {
       activeKeys: [...activeKeys.keys()],
       mouse: { ...mouseSmooth },
       applied: lastApplied ? { ...lastApplied } : null,
-      parameters: lastParameters ? { ...lastParameters } : null
+      parameters: lastParameters ? { ...lastParameters } : null,
+      hat: { enabled: hatEnabled, ready: !!(hatSprite && hatSprite.texture.width) },
+      idle: { state: idleState.state }
     })
   };
 
@@ -409,5 +644,5 @@ async function init() {
 init().catch((error) => {
   console.error(error);
   setStatus('初始化失败', 'error');
-  paramState.textContent = String(error?.message || error);
+  if (paramState) paramState.textContent = String(error?.message || error);
 });

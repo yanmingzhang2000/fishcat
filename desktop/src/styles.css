@@ -187,3 +187,87 @@ html, body { background: transparent; overflow: hidden; width: 100%; height: 100
 /* 猫咪改名输入框 */
 #catcard .sp-name-input { flex: 1; min-width: 0; max-width: 150px; padding: 3px 8px; border: 1px solid rgba(60,40,20,.25); border-radius: 7px; background: rgba(255,255,255,.75); font: inherit; font-size: 11px; color: inherit; }
 #catcard .sp-name-input:focus { outline: none; border-color: rgba(224,138,46,.85); }
+
+
+/* ============ 圣诞活动弹层 ============ */
+#christmasOverlay {
+  position: fixed; inset: 0; z-index: 800; display: none;
+  align-items: center; justify-content: center;
+  background: rgba(30, 20, 8, 0.38);
+}
+#christmasOverlay .christmas-card {
+  width: min(340px, calc(100vw - 48px));
+  padding: 18px 18px 16px;
+  color: var(--cat-text); background: var(--cat-bg);
+  border: 2px solid var(--cat-accent); border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  font: 12px/1.55 "Microsoft YaHei", sans-serif;
+  text-align: center;
+}
+#christmasOverlay .christmas-kicker { color: var(--cat-accent); font-size: 10px; font-weight: 700; letter-spacing: 2px; }
+#christmasOverlay h3 { margin: 6px 0 2px; font-size: 16px; }
+#christmasOverlay p { margin: 8px 0 12px; opacity: 0.9; }
+.gift-stage { position: relative; height: 112px; display: flex; align-items: center; justify-content: center; }
+.gift-box {
+  position: relative; width: 64px; height: 52px;
+  background: #d9534f; border-radius: 6px;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.12);
+  animation: giftShake 1s ease-in-out;
+}
+.gift-box .ribbon-v { position: absolute; left: 50%; top: 0; width: 8px; height: 100%; margin-left: -4px; background: #f6d365; }
+.gift-box .ribbon-h { position: absolute; top: 50%; left: 0; width: 100%; height: 8px; margin-top: -4px; background: #f6d365; }
+.gift-box .lid { position: absolute; left: -4px; top: -12px; width: 72px; height: 16px; background: #c4423e; border-radius: 6px; }
+.gift-content {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 40px; opacity: 0; transform: translateY(14px) scale(0.6);
+}
+.gift-stars { position: absolute; inset: 0; pointer-events: none; }
+.gift-stars i { position: absolute; left: 50%; top: 55%; width: 6px; height: 6px; border-radius: 50%; background: #f6d365; opacity: 0; }
+.gift-stars i:nth-child(1) { --tx: -48px; --ty: -32px; }
+.gift-stars i:nth-child(2) { --tx: -30px; --ty: -44px; }
+.gift-stars i:nth-child(3) { --tx: -8px; --ty: -50px; }
+.gift-stars i:nth-child(4) { --tx: 16px; --ty: -44px; }
+.gift-stars i:nth-child(5) { --tx: 40px; --ty: -30px; }
+.gift-stars i:nth-child(6) { --tx: 50px; --ty: -8px; }
+.gift-stars i:nth-child(7) { --tx: -52px; --ty: -10px; }
+.gift-stars i:nth-child(8) { --tx: 4px; --ty: -56px; }
+#christmasOverlay.revealed .gift-content { animation: giftPop 0.5s ease-out forwards; }
+#christmasOverlay.revealed .gift-box .lid { animation: lidPop 0.5s ease-out forwards; }
+#christmasOverlay.revealed .gift-stars i { animation: starFly 0.7s ease-out forwards; }
+#christmasOverlay .christmas-actions { display: flex; justify-content: flex-end; gap: 8px; }
+#christmasOverlay .christmas-actions button {
+  border: 1px solid var(--cat-accent); border-radius: 8px; padding: 6px 12px;
+  font: inherit; font-size: 12px; cursor: pointer;
+  color: var(--cat-text); background: rgba(255, 255, 255, 0.55);
+}
+#christmasOverlay .christmas-actions button.primary { color: #fff; background: var(--cat-accent); font-weight: 600; }
+#christmasOverlay .christmas-actions button:hover { color: #fff; background: var(--cat-hover); }
+@keyframes giftShake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-4deg); }
+  40% { transform: rotate(4deg); }
+  60% { transform: rotate(-3deg); }
+  80% { transform: rotate(3deg); }
+}
+@keyframes giftPop {
+  0% { opacity: 0; transform: translateY(20px) scale(0.55); }
+  60% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lidPop {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  100% { opacity: 0.25; transform: translate(-6px, -18px) rotate(-14deg); }
+}
+@keyframes starFly {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-box, #christmasOverlay.revealed .gift-content,
+  #christmasOverlay.revealed .gift-box .lid,
+  #christmasOverlay.revealed .gift-stars i { animation: none; }
+  .gift-content { opacity: 1; transform: none; }
+  .gift-stars i { display: none; }
+  .gift-box .lid { transform: translate(-4px, -24px) rotate(-14deg); }
+}

@@ -507,6 +507,22 @@ fn spawn_input_listener(app: AppHandle) {
         }
     });
 }
+// 右键兜底：某些环境下（被其他全局钩子拦截等）右键事件不会进入低级钩子，
+// 这里用按键状态轮询兜底，保证右键菜单始终可用。
+fn spawn_right_button_poller(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut last_down = false;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            let down = (unsafe { winapi::um::winuser::GetAsyncKeyState(winapi::um::winuser::VK_RBUTTON as i32) } as u16) & 0x8000 != 0;
+            if down != last_down {
+                last_down = down;
+                let _ = app.emit("mouse-button", serde_json::json!({ "button": "right", "down": down }));
+            }
+        }
+    });
+}
+
 fn classify_foreground() -> &'static str {
     use winapi::um::winuser::{GetForegroundWindow, GetWindowTextW};
     unsafe {
@@ -697,6 +713,7 @@ pub fn run() {
 
             spawn_mouse_poller(app.handle().clone());
             spawn_input_listener(app.handle().clone());
+            spawn_right_button_poller(app.handle().clone());
             spawn_foreground_poller(app.handle().clone());
             spawn_startup_watchdog(app.handle().clone());
             Ok(())

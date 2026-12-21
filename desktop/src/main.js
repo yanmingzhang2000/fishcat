@@ -123,19 +123,24 @@ const RASTER_TURN_SEQ = createRasterSeq('turn', 16);
 const RASTER_TAIL_SEQ = createRasterSeq('tail', 16);
 const RASTER_GROOM_SEQ = createRasterSeq('groom', 32);
 // 坐姿 ⇄ 走路转场：w2s 素材正放（走→坐），倒放当 s2w（坐→走，尾巴自然翘起）。
-const RASTER_W2S_SEQ = createRasterSeq('w2s', 57);
+// 素材只有偶数帧（00~56 共 29 张），按偶数索引建表，避免引用不存在的文件导致转场丢帧闪烁。
+const RASTER_W2S_SEQ = Array.from({ length: 29 }, (_, i) => ({
+  image: new Image(),
+  path: `assets/fishcat-a/w2s-seq/w2s-seq-${String(i * 2).padStart(2, '0')}.webp?v=20261219-slim1`,
+  loaded: false,
+}));
 // 转场时间轴：剪掉两端冗余行走帧，起身/落座段加速，整体更利落
 const POSE_TRANS_MIN_MOVE = 110;  // 短距离位移不播转身转场，走普通交叉淡化
 function buildPoseTransTimeline(kind) {
   const frames = [];
   let t = 0;
   if (kind === 's2w') {
-    for (let fi = 28; fi >= 4; fi--) {
+    for (let fi = 28; fi >= 4; fi -= 2) {
       frames.push({ fi, at: t });
       t += fi > 18 ? 52 : 84;   // 起身段提速
     }
   } else {
-    for (let fi = 13; fi <= 28; fi++) {
+    for (let fi = 14; fi <= 28; fi += 2) {
       frames.push({ fi, at: t });
       t += fi >= 22 ? 60 : 84;  // 只保留转身+落座，不再有原地行走帧
     }
@@ -506,26 +511,33 @@ const companion = {
 const CHRISTMAS_HAT_FRONT_IMAGE = new Image();
 CHRISTMAS_HAT_FRONT_IMAGE.decoding = 'async';
 CHRISTMAS_HAT_FRONT_IMAGE.src = 'assets/fishcat-a/hats/christmas-hat-front.png';
-const CHRISTMAS_HAT_ANCHORS = {
-  sit: { x: 430, y: 220, width: 330, rotation: -0.08 },
-  peek: { x: 450, y: 250, width: 310, rotation: -0.05 },
-  pet: { x: 430, y: 220, width: 330, rotation: -0.08 },
-  sleep: { x: 350, y: 550, width: 290, rotation: -0.10 },
-  yawn: { x: 430, y: 225, width: 330, rotation: -0.08 },
-};
+
 function christmasHatEnabled() { return companion.christmasHat === true; }
+function christmasHatSeasonActive() {
+  try {
+    if (localStorage.getItem('fishcat.qa.christmas') === 'on') return true;
+    const qa = localStorage.getItem('fishcat.qa.date');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(qa)) {
+      const m = Number(qa.slice(5, 7));
+      const day = Number(qa.slice(8, 10));
+      return m === 12 && day >= 23 && day <= 25;
+    }
+  } catch (e) { /* ignore */ }
+  const now = new Date();
+  return now.getMonth() === 11 && now.getDate() >= 23 && now.getDate() <= 25;
+}
+function christmasHatVisible() { return christmasHatEnabled() && christmasHatSeasonActive(); }
+// 只在坐姿帧上戴帽：位图本地坐标（脚底为原点），头顶约 y=-852，头中心 x≈-78
 function drawChristmasHatLocal(kind, now) {
-  if (!christmasHatEnabled() || !CHRISTMAS_HAT_FRONT_IMAGE.complete || !CHRISTMAS_HAT_FRONT_IMAGE.naturalWidth) return;
-  const anchor = CHRISTMAS_HAT_ANCHORS[kind];
-  if (!anchor) return;
-  const width = anchor.width;
-  const height = width * CHRISTMAS_HAT_FRONT_IMAGE.naturalHeight / CHRISTMAS_HAT_FRONT_IMAGE.naturalWidth;
+  if (!christmasHatVisible() || kind !== 'sit' || !CHRISTMAS_HAT_FRONT_IMAGE.complete || !CHRISTMAS_HAT_FRONT_IMAGE.naturalWidth) return;
+  const hatW = 340;
+  const hatH = hatW * CHRISTMAS_HAT_FRONT_IMAGE.naturalHeight / CHRISTMAS_HAT_FRONT_IMAGE.naturalWidth;
   ctx.save();
-  ctx.translate(anchor.x, anchor.y + Math.sin(now / 1000 * 1.35) * 1.4);
-  ctx.rotate(anchor.rotation + Math.sin(now / 1000 * 0.45) * 0.018);
+  ctx.translate(-78, -689);
+  ctx.rotate(-0.06);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(CHRISTMAS_HAT_FRONT_IMAGE, -width / 2, -height * 0.56, width, height);
+  ctx.drawImage(CHRISTMAS_HAT_FRONT_IMAGE, -hatW / 2, -hatH, hatW, hatH);
   ctx.restore();
 }
 const DEFAULT_CAT_NAME = '小橘';
@@ -539,7 +551,7 @@ const TYPING_MODEL_KEY = 'fishcat.typing.model.v1';
 const TYPING_SIZE_KEY = 'fishcat.typing.size.v1';
 const TYPING_POS_KEY = 'fishcat.typing.pos.v1';
 const TYPING_MODELS = new Set(['orange', 'black', 'gray', 'calico']);
-const TYPING_SIZES = { small: 0.42, medium: 0.55, large: 0.7 };
+const TYPING_SIZES = { small: 0.32, medium: 0.42, large: 0.55 };
 function storedCatForm() {
   try {
     return localStorage.getItem(CAT_FORM_KEY) === 'typing' ? 'typing' : 'classic';
@@ -587,7 +599,7 @@ function typingStageGeometry() {
   const monitorHeight = primaryMonitor ? primaryMonitor.height / scale : H;
   const base = Math.max(300, Math.min(680, monitorWidth * 0.46, monitorHeight * 0.62 * 612 / 354, monitorWidth - 32));
   const width = base * (TYPING_SIZES[typingCatSize] || TYPING_SIZES.medium);
-  const height = width * 354 / 612;
+  const height = width * 354 / 612 + 70; // 顶部留白给帽子，避免顶边裁切
   return {
     left: localLeft + (monitorWidth - width) / 2 + typingCatPos.x,
     top: localTop + monitorHeight - height - 24 + typingCatPos.y,
@@ -599,15 +611,10 @@ function typingStageGeometry() {
 function positionTypingCatStage() {
   if (!typingCatFrame) return;
   const stage = typingStageGeometry();
-  // 夹在主屏范围内，拖动后位置也始终可见
-  if (primaryMonitor) {
-    const scale = screenLayout.scale || window.devicePixelRatio || 1;
-    const localLeft = (primaryMonitor.x - screenLayout.x) / scale;
-    const localTop = (primaryMonitor.y - screenLayout.y) / scale;
-    const monitorWidth = primaryMonitor.width / scale;
-    const monitorHeight = primaryMonitor.height / scale;
-    const clampedLeft = Math.max(localLeft + 4, Math.min(localLeft + monitorWidth - stage.width - 4, stage.left));
-    const clampedTop = Math.max(localTop + 4, Math.min(localTop + monitorHeight - stage.height - 4, stage.top));
+  // 夹在整个虚拟桌面范围内，允许拖到其他屏幕
+  {
+    const clampedLeft = Math.max(4, Math.min(W - stage.width - 4, stage.left));
+    const clampedTop = Math.max(4, Math.min(H - stage.height - 4, stage.top));
     typingCatPos.x += clampedLeft - stage.left;
     typingCatPos.y += clampedTop - stage.top;
     stage.left = clampedLeft;
@@ -653,7 +660,7 @@ function ensureTypingCatFrame() {
     }
     api.setName(catDisplayName());
     api.setActive(typingCatActive);
-    api.setChristmasHat(christmasHatEnabled());
+    api.setChristmasHat(christmasHatVisible());
     if (typingCatActive) api.setModel(typingCatModel).catch(() => {});
   });
   document.body.appendChild(typingCatFrame);
@@ -673,7 +680,7 @@ function setTypingCatModel(name) {
   saveNow();
   const api = typingCatApi();
   if (api && typingCatActive) {
-    api.setChristmasHat(christmasHatEnabled());
+    api.setChristmasHat(christmasHatVisible());
     api.setModel(typingCatModel).catch(() => {});
   }
   syncCatCardUI();
@@ -697,7 +704,7 @@ function setCatForm(mode, options = {}) {
       api.setName(catDisplayName());
       api.clearInput();
       api.setActive(true);
-      api.setChristmasHat(christmasHatEnabled());
+      api.setChristmasHat(christmasHatVisible());
       api.setModel(typingCatModel).catch(() => {});
     }
   } else {
@@ -705,11 +712,20 @@ function setCatForm(mode, options = {}) {
     if (api) {
       api.clearInput();
       api.setActive(false);
-      api.setChristmasHat(christmasHatEnabled());
+      api.setChristmasHat(christmasHatVisible());
     }
     if (typingCatFrame) typingCatFrame.style.display = 'none';
     lastFrame = performance.now();
     lastDrawAt = performance.now();
+    // 切回互动猫：清掉残留转场、强制回坐姿，短暂禁止自发动作，避免切换瞬间闪烁抽搐。
+    const nowMs = performance.now();
+    cancelMicroAction(nowMs, false);
+    poseTransition = null;
+    rasterFade = null;
+    cat.target = null;
+    cat.dodgeT = 0;
+    setPose('sit', 300);
+    nextIdleActionAt = nowMs + 1000;
   }
 
   syncCatCardUI();
@@ -732,7 +748,7 @@ function forwardMouseToTypingCat(x, y) {
 
 // 打字猫拖动：由 rdev 全局钩子驱动（iframe 是 pointer-events:none 的纯渲染器）。
 // 拖动中 = true，用于悬停时接管鼠标 + 冻结眼神跟随。
-let typingDragActive = false;
+let typingDragging = false;
 let typingDragStart = null;
 
 function overTypingStage(px, py) {
@@ -883,7 +899,7 @@ function setReactionPose(reaction, duration) {
     return;
   }
   if (reaction === 'turnback') cat.dir = lastMouse.x >= cat.x ? -1 : 1;
-  setPose(reaction, duration || (reaction === 'annoyed' ? 260 : reaction === 'turnback' ? 320 : 180));
+  setPose(reaction, duration || 420);
 }
 
 function handleActionEvents(events, fallbackNow = performance.now()) {
@@ -892,17 +908,17 @@ function handleActionEvents(events, fallbackNow = performance.now()) {
     switch (event.type) {
       case 'pet-started':
         if (cat.pose === 'sleep' || PET_REACTION_POSES.has(cat.pose)) {
-          setReactionPose(petReaction, 180);
+          setReactionPose(petReaction, 420);
         }
         break;
       case 'pet-reaction-changed':
-        setReactionPose(event.reaction, event.reaction === 'crouch' ? 180 : 260);
+        setReactionPose(event.reaction, 420);
         break;
       case 'pet-reaction-announced':
         if (PET_REACTION_LINES[event.reaction]) say(PET_REACTION_LINES[event.reaction], 2300);
         break;
       case 'pet-reaction-ended':
-        if (PET_REACTION_POSES.has(cat.pose)) setPose('sit', 380);
+        if (PET_REACTION_POSES.has(cat.pose)) setPose('sit', 420);
         break;
       case 'pet-woke-cat':
         if (curMode !== 'quiet') say('（从呼噜里被摸醒了）', 1500);
@@ -933,7 +949,7 @@ function handleActionEvents(events, fallbackNow = performance.now()) {
       case 'groom-started':
         cat.target = null;
         cat.dodgeT = 0;
-        setPose('sit', 180);
+        setPose('sit', 420);
         cat.walkTimer = Math.max(cat.walkTimer, GROOM_MS + 3500);
         break;
       case 'groom-complete':
@@ -1180,7 +1196,7 @@ function setClickThrough(enabled) {
 }
 function refreshPointerState(px, py) {
   // 互动猫：走到猫身上才接管鼠标；打字猫：悬停在舞台范围（含拖动/右键）时接管鼠标。
-  const onCat = (catFormMode !== 'typing' && !!(petting || moving || overCat(px, py))) || overTypingStage(px, py) || typingDragActive;
+  const onCat = (catFormMode !== 'typing' && !!(petting || moving || overCat(px, py))) || overTypingStage(px, py) || typingDragging;
   overCatNow = onCat;
   setClickThrough(!(uiPinned || onCat));
   setPetCursor();
@@ -1423,6 +1439,12 @@ function finishOnboarding(skipped) {
 
 // ============ 关系与设置 ============
 function dateKey(d) {
+  if (!d) {
+    try {
+      const qa = localStorage.getItem('fishcat.qa.date');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(qa)) return qa;
+    } catch (e) { /* ignore */ }
+  }
   const x = d || new Date();
   return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
 }
@@ -1435,6 +1457,7 @@ let christmasQueueEnabled = false;
 let christmasRevealTimer = 0;
 let christmasDateNextCheckAt = 0;
 const christmasState = { open: false, date: '', queued: false };
+const christmasShownThisSession = new Set();
 function normalizeCompanionState() {
   companion.christmasHat = companion.christmasHat === false ? false : true;
   const campaign = companion.christmasCampaign && typeof companion.christmasCampaign === 'object' ? companion.christmasCampaign : {};
@@ -1445,7 +1468,7 @@ function normalizeCompanionState() {
   };
 }
 function syncChristmasHat() {
-  typingCatApi()?.setChristmasHat?.(christmasHatEnabled());
+  typingCatApi()?.setChristmasHat?.(christmasHatVisible());
   const box = catCard?.querySelector('#christmasHatToggle');
   if (box) box.checked = christmasHatEnabled();
 }
@@ -1501,7 +1524,10 @@ function ensureChristmasOverlay() {
   return christmasOverlay;
 }
 function openChristmasCampaign(date) {
-  if (!CHRISTMAS_CAMPAIGN_DATES[date] || hasSeenChristmasDate(date)) return;
+  let qaRepeat = false;
+  try { qaRepeat = /^\d{4}-\d{2}-\d{2}$/.test(localStorage.getItem('fishcat.qa.date') || ''); } catch (e) { /* ignore */ }
+  if (!CHRISTMAS_CAMPAIGN_DATES[date] || (hasSeenChristmasDate(date) && !qaRepeat)) return;
+  if (christmasShownThisSession.has(date)) return;
   ensureChristmasOverlay();
   const typing = catFormMode === 'typing';
   const content = {
@@ -1542,6 +1568,7 @@ function openChristmasCampaign(date) {
   christmasState.open = true;
   christmasState.date = date;
   markChristmasSeen(date);
+  christmasShownThisSession.add(date);
   setUiPinned(true);
   clearTimeout(christmasRevealTimer);
   christmasRevealTimer = setTimeout(() => {
@@ -1563,7 +1590,9 @@ function updateChristmasCampaignQueue(now) {
   if (now < christmasDateNextCheckAt) return;
   christmasDateNextCheckAt = now + 1000;
   const today = dateKey();
-  if (!CHRISTMAS_CAMPAIGN_DATES[today] || hasSeenChristmasDate(today)) return;
+  let qaRepeat = false;
+  try { qaRepeat = /^\d{4}-\d{2}-\d{2}$/.test(localStorage.getItem('fishcat.qa.date') || ''); } catch (e) { /* ignore */ }
+  if (!CHRISTMAS_CAMPAIGN_DATES[today] || (hasSeenChristmasDate(today) && !qaRepeat)) return;
   if (christmasCampaignReady()) openChristmasCampaign(today);
 }
 function syncCompanionDate() {
@@ -1741,7 +1770,6 @@ function buildCatCard() {
       '<div class="sp-row"><span>模式</span><div id="formSeg" class="seg">' +
         '<span class="opt" data-v="classic">互动贴贴</span>' +
         '<span class="opt" data-v="typing">上班摸鱼</span></div></div>' +
-      '<div class="sp-row decoration-row"><span>装饰</span><label><input type="checkbox" id="christmasHatToggle" /> 圣诞帽</label></div>' +
       '<div class="sp-row"><span>大小</span><div id="sizeSeg">' +
         '<span class="opt" data-v="0.75">小</span>' +
         '<span class="opt" data-v="1">标准</span>' +
@@ -1752,6 +1780,7 @@ function buildCatCard() {
         '<span class="opt" data-color="gray">灰猫</span>' +
         '<span class="opt" data-color="calico">三花</span></div></div>' +
       '<button id="fitBtn" class="sp-action">重新适配屏幕</button>' +
+      '<div class="sp-row decoration-row"><span>装饰</span><label><input type="checkbox" id="christmasHatToggle" /> 圣诞帽</label></div>' +
     '</div>' +
     '<details class="sp-book" id="unlockBook"><summary><span>关系动作</span><b id="spUnlock">--</b></summary><div id="unlockList" class="sp-book-list"></div></details>' +
     '<details class="card-settings" id="cardSettings"><summary>更多设置</summary>' +
@@ -1845,6 +1874,11 @@ function syncFormUI() {
   });
   const breedRow = catCard.querySelector('#typingBreedRow');
   if (breedRow) breedRow.style.display = catFormMode === 'typing' ? '' : 'none';
+  const unlockBook = catCard.querySelector('#unlockBook');
+  if (unlockBook) {
+    unlockBook.style.display = catFormMode === 'classic' ? '' : 'none';
+    if (catFormMode !== 'classic') unlockBook.open = false;
+  }
   const settings = catCard.querySelector('#cardSettings');
   if (settings) {
     settings.style.display = catFormMode === 'classic' ? '' : 'none';
@@ -1897,6 +1931,8 @@ function syncCatCardUI() {
     });
   }
   catCard.querySelector('#quietBtn').textContent = manualQuiet ? '结束安静陪伴' : '安静 30 分钟';
+  const decoRow = catCard.querySelector('.decoration-row');
+  if (decoRow) decoRow.style.display = christmasHatSeasonActive() ? '' : 'none';
   const hatToggle = catCard.querySelector('#christmasHatToggle');
   if (hatToggle) hatToggle.checked = christmasHatEnabled();
   syncSizeUI();
@@ -3060,6 +3096,7 @@ const CAT_MENU_ACTIONS = [
   { id: 'sleep', label: '睡觉', tone: 'play' },
 ];
 const TYPING_MENU_ACTIONS = [
+  { id: 'reset', label: '乖巧喵', tone: 'warm' },
   { id: 'motion:0', label: '雷霆喵', tone: 'warm' },
   { id: 'motion:1', label: '摇摆喵', tone: 'play' },
   { id: 'expression:1', label: '社会喵', tone: 'play' },
@@ -3152,6 +3189,9 @@ catMenu.addEventListener('click', (e) => {
   if (action === 'hide') {
     closeCatMenu();
     if (invoke) invoke('hide_window').catch(() => {});
+  } else if (action === 'reset') {
+    typingCatApi()?.setAction?.({ reset: true });
+    closeCatMenu();
   } else if (action.includes(':')) {
     const [kind, index] = action.split(':');
     typingCatApi()?.setAction?.({ [kind]: Number(index) });
@@ -3398,7 +3438,8 @@ function getRasterCatFrame(now) {
         poseTransition = null;
       } else {
         const f = RASTER_W2S_SEQ[cur.fi];
-        if (rasterCatImageReady(f)) return makeFrame('walk', f);
+        // w2s 素材的脚底在 y≈353（正坐/走路帧为 469），绘制时向下补偿，避免转场漂浮跳变。
+        if (rasterCatImageReady(f)) return makeFrame('walk', f, 0, 232 * rasterCatUnit());
       }
     }
   }
@@ -3457,21 +3498,11 @@ function getRasterCatFrame(now) {
   if (cat.reactKind === 'scratch') return makeFrame('scratch', RASTER_CAT_A.scratch);
   if (cat.pose !== 'sit' && cat.pose !== 'peek') return null;
 
-  const idleSlot = Math.floor(now / 12000) % 4;
-  if (idleSlot === 1 || idleSlot === 3) {
-    preloadRasterSeq(RASTER_TAIL_SEQ);
-    preloadRasterSeq(RASTER_W2S_SEQ);
-    if (rasterCatImageReady(RASTER_TAIL_SEQ[6])) {
-      // tail 序列是 AI 变体帧，帧间身体差异大（残差 20~116）；只取身体最稳的 6..9 帧做小幅摆尾，避免"全身跟着晃"。
-      const TAIL_WAG_FRAMES = [6, 7, 8, 9];
-      return makeFrame('sit', RASTER_TAIL_SEQ[TAIL_WAG_FRAMES[Math.floor(now / 120) % TAIL_WAG_FRAMES.length]]);
-    }
-  }
-  const idleFrame = idleSlot === 1 ? RASTER_CAT_A.tailLeft
-    : idleSlot === 3 ? RASTER_CAT_A.tailRight
-      : RASTER_CAT_A.sit;
-  const base = rasterCatImageReady(idleFrame) ? idleFrame : RASTER_CAT_A.sit;
-  const overlay = cat.blink && rasterCatImageReady(RASTER_CAT_A.blink)
+  // 待机完全静止：所有 AI 变体帧（摆尾序列 / tailLeft / tailRight）相互不对齐，
+  // 轮播或轮换都会造成身体抖动，统一固定使用正坐母版帧。
+  const base = RASTER_CAT_A.sit;
+  // 眨眼图只与 a-sit 对齐；叠在摆尾变体帧上会让整只猫跳一下，所以只在正坐底图上叠加。
+  const overlay = cat.blink && base.image === RASTER_CAT_A.sit.image && rasterCatImageReady(RASTER_CAT_A.blink)
     ? RASTER_CAT_A.blink.image
     : null;
   return { kind: 'sit', image: base.image, overlay, rootDx: 0, rootDy: 0 };
@@ -4069,11 +4100,8 @@ function rasterCatMotion(now, kind) {
   const micro = Math.sin(t * 1.18);
 
   if (kind === 'sit') {
-    return {
-      dx: sway * 2.8 + micro * 0.7,
-      dy: breath * 3.2 + micro * 0.8,
-      rot: lean * 0.014 + Math.sin(t * 0.55) * 0.006,
-    };
+    // 去除待机抖动：坐姿完全静止
+    return { dx: 0, dy: 0, rot: 0 };
   }
   if (kind === 'walk') {
     // 走路序列帧自带完整的身体起伏，这里不再叠加合成晃动，避免双重抖动。
@@ -4099,11 +4127,7 @@ function rasterCatMotion(now, kind) {
     return { dx: Math.sin(t * 0.35) * 0.8, dy: breath * 2.4, rot: Math.sin(t * 0.5) * 0.005 };
   }
   if (kind === 'peek') {
-    return {
-      dx: Math.sin(t * 0.65) * 3.2,
-      dy: breath * 2.2 + Math.sin(t * 1.1) * 0.6,
-      rot: Math.sin(t * 0.55) * 0.02,
-    };
+    return { dx: 0, dy: 0, rot: 0 };
   }
   if (kind === 'knead') {
     const phase = t * 3.6;
@@ -4122,31 +4146,15 @@ function rasterCatMotion(now, kind) {
     };
   }
   if (kind === 'puff') {
-    return {
-      dx: Math.sin(t * 12) * 1.0,
-      dy: Math.sin(t * 16) * 1.5,
-      rot: Math.sin(t * 14) * 0.012,
-    };
+    return { dx: 0, dy: 0, rot: 0 };
   }
   if (kind === 'surprised') {
-    return {
-      dx: Math.sin(t * 10) * 1.5,
-      dy: Math.sin(t * 14) * 2.0,
-      rot: Math.sin(t * 12) * 0.016,
-    };
+    return { dx: 0, dy: 0, rot: 0 };
   }
   if (kind === 'pet') {
-    return {
-      dx: Math.sin(t * 1.7) * 1.8,
-      dy: breath * 2.4,
-      rot: Math.sin(t * 1.1) * 0.02,
-    };
+    return { dx: 0, dy: 0, rot: 0 };
   }
-  return {
-    dx: sway * 1.8 + micro * 0.5,
-    dy: breath * 2.4,
-    rot: lean * 0.01,
-  };
+  return { dx: 0, dy: 0, rot: 0 };
 }
 
 function drawRasterCat(now) {
@@ -4170,10 +4178,7 @@ function drawRasterCat(now) {
   rasterLastDrawAt = now;
 
   const unit = Math.max(0.001, rasterCatUnit());
-  const typingBob = bondLevel() >= 4 && curMode === 'typing' &&
-    (cat.pose === 'sit' || cat.pose === 'peek')
-    ? Math.sin(now / 160) * 3.6 * sizeScale
-    : 0;
+  const typingBob = 0; // 去除高频点动特效
   const rootX = cat.x + frame.rootDx;
   const rootY = cat.y + frame.rootDy + typingBob;
   const shadowRadius = frame.kind === 'sleep' ? 50 * sizeScale : 34 * sizeScale;
@@ -4199,17 +4204,13 @@ function drawRasterCat(now) {
     if (rawT >= 1) {
       rasterFade = null;
     } else {
-      // 新动作落位：轻微压扁再弹回（带一点点回弹），走路起步身体先倾一下
-      const back = easeOutBack(rawT);
-      settleSy = 1 - 0.09 * (1 - back);
-      settleSx = 1 + 0.07 * (1 - back);
-      if (frame.kind === 'walk') settleLean = 0.06 * (1 - rawT);
-
-      // 旧动作退出：牵涉走路时顺着方向惯性滑出，其他动作原地下沉
+      // 去除落位挤压回弹与滑出/下沉特效，只保留交叉淡化
+      settleSy = 1;
+      settleSx = 1;
+      settleLean = 0;
       const prevMotion = rasterCatMotion(now, rasterFade.kind);
-      const walkish = rasterFade.kind === 'walk' || frame.kind === 'walk';
-      const slide = walkish ? cat.dir * 16 * sizeScale * (1 - fadeK) : 0;
-      const sink = walkish ? 0 : 7 * sizeScale * (1 - fadeK);
+      const slide = 0;
+      const sink = 0;
       ctx.save();
       ctx.translate(cat.x + rasterFade.rootDx + slide, cat.y + rasterFade.rootDy + sink + typingBob);
       ctx.rotate(prevMotion.rot);
@@ -5631,4 +5632,3 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-

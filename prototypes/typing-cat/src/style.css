@@ -202,3 +202,5 @@ html.embed .key-bubble {
   scale: .92;
 }
 html.embed .key-bubble small { color: #786d60; }
+/* 待机调试仅开发预览可见 */
+.embed .idle-debug { display: none; }
