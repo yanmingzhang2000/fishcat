@@ -12,7 +12,7 @@ createServer(async (req, res) => {
     const stats = await stat(file).catch(() => null);
     const target = stats?.isDirectory() ? join(file, 'index.html') : file;
     const data = await readFile(target);
-    res.writeHead(200, { 'content-type': mime[extname(target).toLowerCase()] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': mime[extname(target).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(data);
   } catch (e) { res.writeHead(404); res.end('not found'); }
 }).listen(8123, () => console.log('serving on 8123'));

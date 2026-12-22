@@ -2039,6 +2039,18 @@ function positionCatCard() {
   const top = cat.y - height - 24;
   setCatCardPosition(left, top);
 }
+let lastCardClick = { at: 0, x: 0, y: 0 };
+function cardOpenClick(x, y) {
+  const now = performance.now();
+  const isDouble = now - lastCardClick.at < 450 && Math.hypot(x - lastCardClick.x, y - lastCardClick.y) < 26;
+  lastCardClick = { at: now, x, y };
+  if (isDouble) {
+    lastCardClick.at = 0;
+    return true;
+  }
+  return false;
+}
+
 async function openCatCard() {
   closeCatMenu();
   if (!catCard) buildCatCard();
@@ -2339,7 +2351,7 @@ if (listen) {
         const start = typingDragStart;
         typingDragStart = null;
         positionTypingCatStage();
-        if (start && !start.moved) { closeCatMenu(); openCatCard(); } else { persistTypingPos(); }
+        if (start && !start.moved) { if (cardOpenClick(lastMouse.x, lastMouse.y)) { closeCatMenu(); openCatCard(); } } else { persistTypingPos(); }
         refreshPointerState(lastMouse.x, lastMouse.y);
       }
     }
@@ -3179,7 +3191,7 @@ cv.addEventListener('dblclick', (e) => {
   petFx.releaseAt = 0;
   petFx.releaseZone = '';
   refreshPointerState(e.clientX, e.clientY);
-  openCatCard();
+  if (cardOpenClick(e.clientX, e.clientY)) openCatCard();
 });
 
 catMenu.addEventListener('click', (e) => {

@@ -45,3 +45,6 @@ qa/visual-refresh/_inspect/chrome-v5/
 
 # Prototype build output
 prototypes/typing-cat/dist/
+
+# QA debug screenshots
+output/

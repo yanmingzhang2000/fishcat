@@ -12,7 +12,7 @@
   var api = null;
   var readySent = false;
   var models = { orange: true, black: true, gray: true, calico: true };
-  var idleStates = { active: true, calm: true, drowsy: true, yawn: true, sleep: true, waking: true };
+  var idleStates = { active: true, calm: true, drowsy: true, yawn: true, sleep: true, deep: true, waking: true };
 
   function post(payload) {
     window.parent.postMessage(payload, window.location.origin);

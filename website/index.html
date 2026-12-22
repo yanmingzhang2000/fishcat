@@ -392,7 +392,7 @@
     .privacy-badge::before { content: "✓"; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: rgba(167,216,142,.12); }
 
     .rhythm-section { position: relative; }
-    .rhythm-line { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .rhythm-line { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
     .rhythm-line::before { content: ""; position: absolute; top: 58px; left: 9%; right: 9%; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,192,103,.4) 12%, rgba(255,192,103,.4) 88%, transparent); }
     .rhythm-card {
       position: relative;
@@ -866,6 +866,7 @@
           <button class="rhythm-card" data-idle="yawn" type="button"><span class="rhythm-step">04</span><span class="rhythm-image"><img src="./assets/typing-cat/idle-yawn.png" alt=""></span><h3>打哈欠</h3><p>提醒你该休息了。</p></button>
           <button class="rhythm-card" data-idle="sleep" type="button"><span class="rhythm-step">05</span><span class="rhythm-image"><img src="./assets/typing-cat/idle-sleep.png" alt=""></span><h3>睡着</h3><p>安静待一会儿。</p></button>
           <button class="rhythm-card" data-idle="waking" type="button"><span class="rhythm-step">06</span><span class="rhythm-image"><img src="./assets/typing-cat/idle-waking.png" alt=""></span><h3>醒来</h3><p>准备继续陪你。</p></button>
+          <button class="rhythm-card" data-idle="deep" type="button"><span class="rhythm-step">07</span><span class="rhythm-image"><img src="./assets/typing-cat/idle-deep.png" alt=""></span><h3>深睡</h3><p>睡熟了，还流口水。</p></button>
         </div>
         <div class="rhythm-controls"><p>当前演示：<strong id="rhythmState">专注</strong></p><button class="text-button" id="rhythmReset" type="button">回到专注</button></div>
       </div>
@@ -1024,6 +1025,31 @@
       }
       $$('[data-model]').forEach(el => el.addEventListener('click', () => selectModel(el.dataset.model)));
 
+      // 临时打字测速角标：仅 ?debug=1 本地预览显示，不记录不上传。
+      if (new URLSearchParams(location.search).has('debug')) {
+        const rateBadge = document.createElement('div');
+        rateBadge.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:999;padding:10px 14px;border-radius:12px;background:rgba(20,18,16,.92);color:#f2ead9;font:12px/1.6 Consolas,monospace;pointer-events:none';
+        document.body.appendChild(rateBadge);
+        const stampKey = [];
+        const stampAll = [];
+        let peakRate = 0;
+        window.__fcTypeRate = { last3s: 0, rate: 0, peak: 0 };
+        window.addEventListener('keydown', event => {
+          if (isEditable(event.target)) return;
+          const now = performance.now();
+          stampKey.push(now);
+          stampAll.push(now);
+        });
+        window.setInterval(() => {
+          const now = performance.now();
+          while (stampAll.length && now - stampAll[0] > 10000) stampAll.shift();
+          while (stampKey.length && now - stampKey[0] > 3000) stampKey.shift();
+          const rate = stampAll.length >= 2 ? (stampAll.length - 1) / Math.min(10, (now - stampAll[0]) / 1000 || 1) : 0;
+          peakRate = Math.max(peakRate, rate);
+          window.__fcTypeRate = { last3s: stampKey.length, rate: +rate.toFixed(1), peak: +peakRate.toFixed(1) };
+          rateBadge.textContent = `最近3秒: ${stampKey.length} 键 (${(stampKey.length / 3).toFixed(1)}/s) · 持续速率: ${rate.toFixed(1)}/s · 峰值: ${peakRate.toFixed(1)}/s`;
+        }, 400);
+      }
       const isEditable = el => el?.matches?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
       window.addEventListener('keydown', event => {
         if (isEditable(event.target) || dialog.open) return;
@@ -1066,7 +1092,7 @@
         btn.addEventListener('pointerleave', up);
       });
 
-      const rhythmNames = { active: '专注', calm: '安静', drowsy: '犯困', yawn: '打哈欠', sleep: '睡着', waking: '醒来' };
+      const rhythmNames = { active: '专注', calm: '安静', drowsy: '犯困', yawn: '打哈欠', sleep: '睡着', waking: '醒来', deep: '深睡' };
       function setRhythm(value) {
         $$('.rhythm-card').forEach(el => el.classList.toggle('active', el.dataset.idle === value));
         $('#rhythmState').textContent = rhythmNames[value] || value;
