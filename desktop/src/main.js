@@ -1210,8 +1210,7 @@ function restorePointerState() {
   const panelOpen = !!(catCard && catCard.style.display === 'block');
   const guideOpen = !!(onboardingEl && onboardingEl.style.display === 'block');
   const campaignOpen = !!(typeof christmasOverlay !== 'undefined' && christmasOverlay && christmasOverlay.style.display === 'flex');
-  const updateToastOpen = !!(typeof updateToast !== 'undefined' && updateToast && updateToast.style.display === 'flex');
-  setUiPinned(menuOpen || panelOpen || guideOpen || campaignOpen || updateToastOpen);
+  setUiPinned(menuOpen || panelOpen || guideOpen || campaignOpen);
 }
 
 function localizeMouse(x, y) {
@@ -1843,7 +1842,14 @@ function buildCatCard() {
       if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); }
     });
   }
-  catCard.querySelector('#checkUpdateBtn').addEventListener('click', () => checkForUpdate('manual'));
+  catCard.querySelector('#checkUpdateBtn').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    if (btn.dataset.action === 'download') {
+      if (invoke) invoke('open_download_page').catch(() => {});
+      return;
+    }
+    checkForUpdate('manual');
+  });
   catCard.querySelector('#autoChk').addEventListener('change', (ev) => {
     if (invoke) invoke('set_autostart', { enable: ev.target.checked }).catch(() => {});
   });
@@ -5444,23 +5450,11 @@ function showUpdateToast(message, opts = {}) {
   if (!updateToast) {
     updateToast = document.createElement('div');
     updateToast.id = 'updatetoast';
-    updateToast.innerHTML =
-      '<span class="ut-msg"></span>' +
-      '<div class="ut-actions">' +
-        '<button class="ut-download" type="button">去下载</button>' +
-        '<button class="ut-close" type="button" aria-label="关闭">×</button>' +
-      '</div>';
+    updateToast.innerHTML = '<span class="ut-msg"></span>';
     document.body.appendChild(updateToast);
-    updateToast.querySelector('.ut-download').addEventListener('click', () => {
-      if (invoke) invoke('open_download_page').catch(() => {});
-      hideUpdateToast();
-    });
-    updateToast.querySelector('.ut-close').addEventListener('click', hideUpdateToast);
   }
   updateToast.querySelector('.ut-msg').textContent = message;
-  updateToast.querySelector('.ut-download').style.display = opts.downloadable === false ? 'none' : '';
   updateToast.style.display = 'flex';
-  setUiPinned(true);
   clearTimeout(updateToastTimer);
   updateToastTimer = setTimeout(hideUpdateToast, opts.sticky ? 60000 : 12000);
 }
@@ -5492,7 +5486,9 @@ async function checkForUpdate(mode = 'auto') {
     } catch (e) { /* 网络不通时保持安静，不打扰桌宠氛围 */ }
     if (latest && isNewerVersion(latest, current)) {
       const firstNotice = known !== latest;
-      showUpdateToast('发现新版本 v' + latest + '，要去看看吗？', { sticky: firstNotice });
+      showUpdateToast('发现新版本 v' + latest + '，点猫猫卡片的“去下载”更新', { sticky: firstNotice });
+      const btn = catCard && catCard.style.display === 'block' ? catCard.querySelector('#checkUpdateBtn') : null;
+      if (btn) { btn.textContent = '去下载 v' + latest; btn.dataset.action = 'download'; }
       if (firstNotice) say('有新版本啦，叼给你看', 2400);
     } else if (mode === 'manual') {
       showUpdateToast('当前已是最新版本 v' + current, { downloadable: false });

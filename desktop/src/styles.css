@@ -162,7 +162,7 @@ html, body { background: transparent; overflow: hidden; width: 100%; height: 100
 
 /* ============ 更新提示条 ============ */
 #updatetoast {
-  position: fixed; right: 16px; bottom: 16px; z-index: 700; display: none;
+  pointer-events: none; position: fixed; right: 16px; bottom: 16px; z-index: 700; display: none;
   align-items: center; gap: 10px; max-width: 340px;
   padding: 10px 12px; color: var(--cat-text); background: var(--cat-bg);
   border: 2px solid var(--cat-accent); border-radius: 12px;
