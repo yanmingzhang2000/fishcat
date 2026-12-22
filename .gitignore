@@ -58,3 +58,6 @@ output/
 # Local repo archives / temp copies (see CONTRIBUTING.md rule 2)
 *.zip
 index.new.html
+
+# History-rewrite backup bundle
+*.bundle
