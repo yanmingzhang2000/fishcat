@@ -3197,7 +3197,7 @@ cv.addEventListener('dblclick', (e) => {
   petFx.releaseAt = 0;
   petFx.releaseZone = '';
   refreshPointerState(e.clientX, e.clientY);
-  if (cardOpenClick(e.clientX, e.clientY)) openCatCard();
+  openCatCard();
 });
 
 catMenu.addEventListener('click', (e) => {
@@ -5455,6 +5455,17 @@ function showUpdateToast(message, opts = {}) {
   }
   updateToast.querySelector('.ut-msg').textContent = message;
   updateToast.style.display = 'flex';
+  // 提示条跟随猫的位置弹出，避免落到多屏虚拟桌面的角落里看不见。
+  {
+    const tw = updateToast.offsetWidth || 320;
+    const th = updateToast.offsetHeight || 44;
+    const left = Math.max(12, Math.min(innerWidth - tw - 12, cat.x - tw / 2));
+    const top = Math.max(12, Math.min(innerHeight - th - 12, cat.y + 40));
+    updateToast.style.left = left + 'px';
+    updateToast.style.top = top + 'px';
+    updateToast.style.right = 'auto';
+    updateToast.style.bottom = 'auto';
+  }
   clearTimeout(updateToastTimer);
   updateToastTimer = setTimeout(hideUpdateToast, opts.sticky ? 60000 : 12000);
 }
@@ -5499,6 +5510,9 @@ async function checkForUpdate(mode = 'auto') {
     updateCheckInFlight = false;
   }
 }
+
+// 诊断钩子：远程排查用（只读内部状态与手动触发，无网络副作用）。
+window.__fcDebug = { checkForUpdate, openCatCard, overCat, cardOpenClick, get version() { return typeof APP_VERSION !== 'undefined' ? APP_VERSION : null; } };
 
 // ============ 启动：存档 + 皮肤列表 ============
 async function init() {
