@@ -30,8 +30,7 @@ fishcat/
 | 网页体验页 | [`website/index.html`](website/index.html) |
 | 中文运营看板 | [`website/dashboard/index.html`](website/dashboard/index.html) |
 | FishCat 发布记录 | [RELEASE.md](RELEASE.md) |
-| Windows 便携版 | [website/FishCat-portable.exe](website/FishCat-portable.exe) |
-| Windows NSIS 安装版 | [website/FishCat-Setup.exe](website/FishCat-Setup.exe) |
+| Windows 下载 | [GitHub Releases](https://github.com/yanmingzhang2000/fishcat/releases) |
 | 落地页与小红书营销方案 | [marketing/落地页改造与小红书营销.md](marketing/落地页改造与小红书营销.md) |
 | P0 埋点、漏斗与回传说明 | [marketing/analytics.md](marketing/analytics.md) |
 | 桌面交互验收 | [`qa/desktop-app/`](qa/desktop-app/) |
@@ -42,7 +41,7 @@ fishcat/
 - **技术栈**：Tauri 2 + Rust + 原生 HTML/CSS/JavaScript
 - **发布状态**：当前版本、下载文件、文件大小与 SHA-256 见 [RELEASE.md](RELEASE.md)
 - **核心体验**：透明全屏桌宠、高清橘猫形象（走路/转身/摆尾/舔毛动作序列与坐立行走过渡）、键鼠感知、摸摸/投喂/逗猫棒/跳舞/睡觉互动、自主行为状态机与随机小睡、叼物与献宝彩蛋、状态与亲密度、三档尺寸、托盘、开机自启和本地存档
-- **发布文件**：`website/FishCat-portable.exe`（便携版）与 `website/FishCat-Setup.exe`（NSIS 安装版）
+- **发布文件**：只通过 GitHub Releases 分发（便携版与 NSIS 安装版），仓库与落地页不再存放安装包
 - **本版要点**：新增「上班摸鱼（打字猫）」与「互动贴贴」双模式；打字猫支持四品种、键盘按键光点、拖动与尺寸调节、右键动作；托盘菜单按模式、大小、品种和动作分层；互动贴贴保留高清橘猫与原有动作体验
 - **发布提示**：当前版本保持未签名，首次运行可能出现 SmartScreen 提示；下载前请核对 [RELEASE.md](RELEASE.md) 中的 SHA-256
 
@@ -71,7 +70,7 @@ desktop/src-tauri/target/release/bundle/
 
 ## 网页与部署
 
-网页文件集中在 `website/`。GitHub Pages 工作流配置为发布该目录；其中的下载链接使用相对路径，因此网页、`FishCat-portable.exe` 与 `FishCat-Setup.exe` 必须保持在同一目录。
+网页文件集中在 `website/`。GitHub Pages 工作流配置为发布该目录；下载链接直接指向 GitHub Releases 附件，安装包不进入仓库。
 
 - 线上落地页：<https://yanmingzhang2000.github.io/fishcat/>
 - 中文运营看板：<https://yanmingzhang2000.github.io/fishcat/dashboard/>

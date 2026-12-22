@@ -10,11 +10,11 @@
 | 发布版本 | `v0.3.3` |
 | 源码/配置版本 | `0.3.3` |
 | 发布形态 | Windows 便携版 + NSIS 安装版 |
-| 便携版文件 | `website/FishCat-portable.exe` |
+| 便携版文件 | GitHub Release 附件（仓库内不存放） |
 | 便携版大小 | 27,253,248 bytes（约 25.99 MiB） |
 | 便携版内嵌版本 | `0.3.3`（FileVersion / ProductVersion） |
 | 便携版 SHA-256 | `D8457E29FA01C691FBE032DAFF99F963A7B5ACF0C1D8E042E23C88AF7A3548BF` |
-| NSIS 文件 | `website/FishCat-Setup.exe` |
+| NSIS 文件 | GitHub Release 附件（仓库内不存放） |
 | NSIS 大小 | 23,837,454 bytes（约 22.73 MiB） |
 | NSIS 内嵌版本 | `0.3.3`（FileVersion / ProductVersion） |
 | NSIS SHA-256 | `8C30D3474B1460A5306B39EBE8BDB57107B78FA1DBB8A971F70783262A75D0FE` |
@@ -47,8 +47,7 @@
 PowerShell：
 
 ```powershell
-Get-FileHash .\FishCat-Setup.exe -Algorithm SHA256
-Get-FileHash .\FishCat-portable.exe -Algorithm SHA256
+从 GitHub Release 下载安装包后执行同样命令核对。
 ```
 
 也可以直接查看两个文件的属性 →「详细信息」，确认文件版本和产品版本均为 `0.3.3`。
