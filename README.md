@@ -1,5 +1,7 @@
 # 摸鱼喵 FishCat
 
+> ⚠️ 开始任何开发前，先读 [CONTRIBUTING.md](CONTRIBUTING.md)：构建产物不进 git、不用副本管理版本、调试截图不入库。
+
 FishCat 是一个 Windows 桌面电子宠物项目，包含 Tauri 桌面应用源码、网页落地页、发布文件、运营文档和 QA 材料。
 
 ## 项目结构
@@ -14,6 +16,7 @@ fishcat/
 ├─ archive/       历史版本、重复构建和开发补丁
 ├─ .github/       GitHub Pages 自动部署
 ├─ README.md      项目入口与开发说明
+├─ CONTRIBUTING.md 开发规范与发版检查清单（开发前必读）
 └─ RELEASE.md     当前发布状态、哈希与发版清单
 ```
 
@@ -22,6 +25,7 @@ fishcat/
 | 用途 | 位置 |
 |---|---|
 | 桌面应用源码 | [`desktop/`](desktop/) |
+| **开发规范（开发前必读）** | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | 桌面应用使用与构建说明 | [`desktop/README.md`](desktop/README.md) |
 | 网页体验页 | [`website/index.html`](website/index.html) |
 | 中文运营看板 | [`website/dashboard/index.html`](website/dashboard/index.html) |

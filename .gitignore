@@ -48,3 +48,13 @@ prototypes/typing-cat/dist/
 
 # QA debug screenshots
 output/
+
+# Build artifacts / installers: NEVER commit (see CONTRIBUTING.md rule 1)
+*.exe
+*.msi
+!website/FishCat-portable.exe
+!website/FishCat-Setup.exe
+
+# Local repo archives / temp copies (see CONTRIBUTING.md rule 2)
+*.zip
+index.new.html
