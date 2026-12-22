@@ -10,19 +10,41 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build desktop app (NSIS)
+        working-directory: desktop
+        run: npm run build -- --bundles nsis
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist-release
+          cp desktop/src-tauri/target/release/fishcat.exe dist-release/FishCat-portable.exe
+          cp desktop/src-tauri/target/release/bundle/nsis/fishcat_*_x64-setup.exe dist-release/FishCat-Setup.exe
 
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          SETUP=website/FishCat-Setup.exe
-          PORTABLE=website/FishCat-portable.exe
+          SETUP=dist-release/FishCat-Setup.exe
+          PORTABLE=dist-release/FishCat-portable.exe
           SETUP_SIZE=$(stat -c%s "$SETUP")
           PORTABLE_SIZE=$(stat -c%s "$PORTABLE")
           SETUP_MIB=$(awk "BEGIN { printf \"%.2f\", $SETUP_SIZE / 1048576 }")
@@ -34,9 +56,9 @@ jobs:
           - FishCat-Setup.exe：NSIS 安装版（${SETUP_SIZE} bytes，约 ${SETUP_MIB} MiB）
           - FishCat-portable.exe：免安装便携版（${PORTABLE_SIZE} bytes，约 ${PORTABLE_MIB} MiB）
 
-          本版为官网与打字猫演示更新：落地页整体改版（打字猫主推、真实 Live2D 演示嵌入、页面精简）；打字猫演示修复——按下按键显示「猫爪拍键+键帽发光」贴图、移除点按猫误触发的循环摇摆动作、空格/Tab 不再滚动页面。
+          本版为 CI 自动构建，更新内容以 RELEASE.md 为准。
 
-          本版尚未数字签名。首次运行如遇 Windows SmartScreen 提示，请点「更多信息」→「仍要运行」。请只从本项目 GitHub Release 或官网下载，并核对 SHA-256。
+          本应用未数字签名，首次运行如遇 Windows SmartScreen 提示，请点「更多信息」→「仍要运行」。请只从本项目 GitHub Release 或官网下载，并核对 SHA-256。
 
           SHA-256
           FishCat-Setup.exe
@@ -47,19 +69,8 @@ jobs:
           EOF
           )
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" \
-              "website/FishCat-Setup.exe#FishCat-Setup.exe" \
-              "website/FishCat-portable.exe#FishCat-portable.exe" \
-              --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$GITHUB_REF_NAME" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "摸鱼喵 FishCat $GITHUB_REF_NAME" \
-              --notes "$NOTES"
+            gh release upload "$GITHUB_REF_NAME" "$SETUP#FishCat-Setup.exe" "$PORTABLE#FishCat-portable.exe" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "摸鱼喵 FishCat $GITHUB_REF_NAME" --notes "$NOTES"
           else
-            gh release create "$GITHUB_REF_NAME" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "摸鱼喵 FishCat $GITHUB_REF_NAME" \
-              --notes "$NOTES" \
-              "website/FishCat-Setup.exe#FishCat-Setup.exe" \
-              "website/FishCat-portable.exe#FishCat-portable.exe"
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "摸鱼喵 FishCat $GITHUB_REF_NAME" --notes "$NOTES" "$SETUP#FishCat-Setup.exe" "$PORTABLE#FishCat-portable.exe"
           fi
