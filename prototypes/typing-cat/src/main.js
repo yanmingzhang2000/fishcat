@@ -212,6 +212,8 @@ function applyIdleParameters(now) {
       sleepFx.text.visible = false;
       sleepFx.drool.visible = false;
     }
+    // 彩蛋（眩晕/摸头等）优先于普通待机状态。
+    applyEggOverrides(now);
     return;
   }
 
@@ -553,6 +555,7 @@ function updateFireMode(now) {
 
 // ============ 互动彩蛋 ============
 // 全部走「事件检测 -> 临时状态 -> 模型参数/叠加层」，互不冲突，带冷却防刷屏。
+const DIZZY_FX_SCALE = 0.64;
 const EGG = {
   dizzyUntil: -100000, dizzyStart: 0,
   petActive: false, petAccum: 0, petLastMove: 0, petLastPoint: null,
@@ -578,13 +581,17 @@ function eggSetCheek(value) {
 
 function ensureEggLayer() {
   if (!app) return null;
-  if (!eggLayer) {
-    eggLayer = new Container();
-    app.stage.addChild(eggLayer);
-  }
+  if (!eggLayer) eggLayer = new Container();
+  // 模型切换后要确保彩蛋层继续叠在模型之上。
+  app.stage.addChild(eggLayer);
   return eggLayer;
 }
 
+function eggSetDegrees(id, degrees) {
+  const range = parameterRange(id);
+  if (!range) return;
+  coreModel.setParameterValueById(id, range.defaultValue + degrees);
+}
 function eggStarGraphic(size, color) {
   const g = new Graphics();
   g.beginFill(color, 0.92);
@@ -630,7 +637,7 @@ function trackDizzyEgg(now, dx, dy, dist, speed) {
   EGG.dizzyLastAngle = angle;
   EGG.dizzyLastAt = now;
   const dizzyCool = EGG.dizzyUntil + 20000;
-  if (Math.abs(EGG.dizzyAccum || 0) >= Math.PI * 10 && now > dizzyCool) {
+  if (Math.abs(EGG.dizzyAccum || 0) >= Math.PI * 4 && now > dizzyCool) {
     EGG.dizzyAccum = 0;
     EGG.dizzyUntil = now + 2600;
     EGG.dizzyStart = now;
@@ -689,11 +696,11 @@ function updateEggOverlays(now) {
     if (!eggFx.swirls) {
       eggFx.swirls = [0, 1].map(() => {
         const g = new Graphics();
-        g.lineStyle({ width: model.width * 0.011, color: 0x1c1a17, cap: 1 });
+        g.lineStyle({ width: model.width * 0.011 * DIZZY_FX_SCALE, color: 0x1c1a17, cap: 1 });
         const pts = 44;
         for (let i = 1; i <= pts; i++) {
           const th = (i / pts) * 2.3 * Math.PI * 2;
-          const r = (i / pts) * model.width * 0.05;
+          const r = (i / pts) * model.width * 0.05 * DIZZY_FX_SCALE;
           if (i === 1) g.moveTo(Math.cos(th) * r, Math.sin(th) * r);
           else g.lineTo(Math.cos(th) * r, Math.sin(th) * r);
         }
@@ -706,8 +713,11 @@ function updateEggOverlays(now) {
     const sinA = Math.sin(az);
     eggFx.swirls.forEach((sw, i) => {
       sw.visible = true;
-      const ox = (i === 0 ? 0.40 : 0.545) - 0.47;
-      const oy = 0.345 - 0.30;
+      const eyePos = i === 0
+        ? { x: 0.38, y: 0.395 }
+        : { x: 0.590, y: 0.455 };
+      const ox = eyePos.x - 0.47;
+      const oy = eyePos.y - 0.30;
       const rx = ox * cosA - oy * sinA;
       const ry = ox * sinA + oy * cosA;
       sw.x = model.x - model.width * 0.5 + model.width * (0.47 + rx);
@@ -716,15 +726,15 @@ function updateEggOverlays(now) {
       sw.alpha = 0.92;
     });
     while (eggFx.stars.length < 3) {
-      const star = eggStarGraphic(model.width * 0.028, 0xffd54a);
+      const star = eggStarGraphic(model.width * 0.028 * DIZZY_FX_SCALE, 0xffd54a);
       eggFx.stars.push(star);
       layer.addChild(star);
     }
     eggFx.stars.forEach((star, i) => {
       star.visible = true;
       const angle = t * 3.4 + (i * Math.PI * 2) / 3;
-      star.x = model.x + Math.cos(angle) * model.width * 0.13;
-      star.y = top + model.height * 0.02 + Math.sin(angle) * model.height * 0.05;
+      star.x = model.x + Math.cos(angle) * model.width * 0.13 * DIZZY_FX_SCALE;
+      star.y = top + model.height * 0.02 + Math.sin(angle) * model.height * 0.05 * DIZZY_FX_SCALE;
       star.alpha = 0.85;
       star.rotation = angle;
     });
@@ -844,6 +854,8 @@ function applyEggOverrides(now) {
     setUnitParameter('ParamEyeBallY', 0.5);
     setUnitParameter('ParamEyeLOpen', 0);
     setUnitParameter('ParamEyeROpen', 0);
+    setUnitParameter('ParamEyeLSmile', 0);
+    setUnitParameter('ParamEyeRSmile', 0);
     return;
   }
 
@@ -1274,6 +1286,10 @@ async function init() {
     button.addEventListener('click', () => forceIdleState(button.dataset.idle));
   });
 
+  document.querySelectorAll('[data-egg]').forEach((button) => {
+    button.addEventListener('click', () => triggerEggPreview(button.dataset.egg));
+  });
+
 
   nameInput.addEventListener('input', () => {
     catName.textContent = normalizedName(nameInput.value);
@@ -1289,6 +1305,35 @@ async function init() {
     });
   });
 
+  function triggerEggPreview(name) {
+    const now = performance.now();
+    if (name === 'dizzy') {
+      EGG.dizzyStart = now;
+      EGG.dizzyUntil = now + 2600;
+    } else if (name === 'pet') {
+      EGG.petActive = true;
+      EGG.petAccum = 999;
+      EGG.petLastMove = now;
+    } else if (name === 'anger') {
+      EGG.annoyedUntil = now + 2600;
+    } else if (name === 'hover') {
+      EGG.hoverShownAt = now;
+      EGG.hoverUntil = now + 2200;
+    } else if (name === 'swat') {
+      EGG.swatStart = now;
+      EGG.swatUntil = now + 800;
+    } else if (name === 'night') {
+      forceIdleState('sleep');
+      EGG.nightShownAt = now;
+    } else if (name === 'reset') {
+      EGG.dizzyUntil = -100000;
+      EGG.petActive = false;
+      EGG.annoyedUntil = -100000;
+      EGG.hoverUntil = -100000;
+      EGG.swatUntil = 0;
+      EGG.nightShownAt = 0;
+    }
+  }
   window.FishCatTyping = {
     __egg: EGG,
     setKey,
