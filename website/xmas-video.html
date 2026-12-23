@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摸鱼喵 · 圣诞篇 · 戴圣诞帽的摸鱼猫</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{height:100%;margin:0;background:#070915;overflow:hidden}
+  body{display:grid;place-items:center;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  #stage{height:100vh;aspect-ratio:9/16;position:relative;background:linear-gradient(#1a2442,#141d38 55%,#0d1122);overflow:hidden}
+  iframe#catframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;transition:opacity .4s}
+  iframe#catframe.hide{opacity:0}
+  .overlay{position:absolute;inset:0;pointer-events:none}
+  .sub{position:absolute;left:4%;right:4%;top:7%;text-align:center;font-size:4.6vh;line-height:1.55;color:#2d2925;
+       font-weight:700;opacity:0;transition:opacity .26s;white-space:pre-line}
+  .sub.light{color:#fff8ee;text-shadow:0 3px 14px rgba(8,10,22,.7)}
+  .sub.show{opacity:1}
+  #gift{position:absolute;left:50%;top:58%;font-size:29vh;line-height:1;transform:translate(-50%,-50%) scale(0);
+        transition:transform .55s cubic-bezier(.34,1.56,.64,1);filter:drop-shadow(0 16px 34px rgba(0,0,0,.5));opacity:0}
+  #gift.drop{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #gift.opening{transition:transform .3s ease-out;transform:translate(-50%,-50%) scale(1) rotate(-8deg)}
+  #miniKb{position:absolute;left:50%;top:44%;font-size:13.5vh;line-height:1;transform:translate(-50%,-50%);
+          opacity:0;transition:opacity .3s;filter:drop-shadow(0 10px 22px rgba(0,0,0,.4))}
+  #miniKb.show{opacity:1}
+  #chip{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;padding:1.9vh 4.2vh;
+        border:0.3vh solid #f5c542;border-radius:999px;background:rgba(20,26,48,.92);color:#ffe9a8;font-size:4.4vh;font-weight:700;
+        transition:all .35s;white-space:nowrap}
+  #chip.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .card{position:absolute;left:50%;top:44%;transform:translate(-50%,-46%);width:74%;padding:6.6vh 3vh 5.8vh;text-align:center;
+        border:0.4vh solid #17192f;border-radius:4vh;background:#fff6e7;color:#17192f;opacity:0;transition:opacity .4s,transform .4s;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+  .card.show{opacity:1;transform:translate(-50%,-50%)}
+  .card .emoji{font-size:15.5vh;line-height:1.2}
+  .card h3{margin:2vh 0 1.2vh;font-size:5.8vh}
+  .card p{margin:0;font-size:3.5vh;color:#5c6270;font-weight:400}
+  #finale{position:absolute;inset:0;opacity:0;transition:opacity .4s}
+  #finale.show{opacity:1}
+  #finale .row{position:absolute;left:0;right:0;top:26%;display:flex;justify-content:center;gap:1.5%}
+  #finale img{width:23.5%;border-radius:1.5vh;border:0.3vh solid rgba(255,255,255,.9);filter:drop-shadow(0 14px 30px rgba(0,0,0,.4))}
+  #finale .cta{position:absolute;left:0;right:0;top:60%;text-align:center;font-size:4.4vh;white-space:nowrap;color:#fff8ee;font-weight:700;
+               text-shadow:0 4px 16px rgba(8,10,22,.7)}
+  #finale .cta2{position:absolute;left:0;right:0;top:69%;text-align:center;font-size:4.6vh;color:#ffd76a;font-weight:700;
+                text-shadow:0 4px 16px rgba(8,10,22,.7)}
+  #finale .url{position:absolute;left:0;right:0;top:82%;text-align:center;font-size:2.7vh;color:rgba(255,248,238,.55);font-weight:400}
+  #bar{position:fixed;left:16px;top:16px;display:flex;gap:8px;z-index:9}
+  #bar button{border:1px solid rgba(255,255,255,.18);background:rgba(20,24,42,.86);color:#f1f4ff;border-radius:999px;
+    padding:8px 14px;font-size:13px;cursor:pointer}
+  #bar button:hover{background:rgba(43,49,75,.94)}
+  #tip{position:fixed;left:18px;bottom:14px;color:rgba(255,255,255,.32);font-size:11px;z-index:9}
+  @media (max-width:700px){#tip{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <iframe id="catframe" src="typing-cat/index.html?embed=1"></iframe>
+  <div class="overlay">
+    <div id="gift">🎁</div>
+    <div id="miniKb">⌨️</div>
+    <div id="chip">12/23 · 解锁上班摸鱼模式</div>
+    <div class="card" id="cardA"><div class="emoji">🍎</div><h3>平安夜的小苹果</h3><p>记得休息，平安夜快乐</p></div>
+    <div class="card" id="cardB"><div class="emoji">🎄</div><h3>圣诞快乐</h3><p>谢谢你陪我敲键盘、摸鱼和发呆</p></div>
+    <div id="finale">
+      <div class="row">
+        <img src="../output/typing-shots/cat-orange.png" alt="橘猫">
+        <img src="../output/typing-shots/cat-black.png" alt="黑猫">
+        <img src="../output/typing-shots/cat-gray.png" alt="灰猫">
+        <img src="../output/typing-shots/cat-calico.png" alt="三花猫">
+      </div>
+      <div class="cta">能在工位养的圣诞猫猫🎄</div>
+      <div class="cta2">免费，看主页👀</div>
+      <div class="url">github.com/yanmingzhang2000/fishcat</div>
+    </div>
+    <div class="sub" id="sub"></div>
+  </div>
+</div>
+<div id="bar"><button id="rplBtn">↺ 重播</button></div>
+<div id="tip">R 重播 · F 全屏 · 加 ?t=8 可跳到第 8 秒 · ?clean=1 隐藏按钮（录屏用）</div>
+<script>
+"use strict";
+const params=new URLSearchParams(location.search);
+const previewAt=params.has("t")?Math.max(0,Number(params.get("t"))*1000):null;
+const clean=params.get("clean")==="1";
+if(clean){document.getElementById("bar").style.display="none";document.getElementById("tip").style.display="none";}
+
+const frameEl=document.getElementById("catframe");
+const subEl=document.getElementById("sub");
+const giftEl=document.getElementById("gift");
+const miniKbEl=document.getElementById("miniKb");
+const chipEl=document.getElementById("chip");
+const cardAEl=document.getElementById("cardA");
+const cardBEl=document.getElementById("cardB");
+const finaleEl=document.getElementById("finale");
+
+function catApi(){
+  try{return frameEl.contentWindow.FishCatTyping||null}catch(e){return null}
+}
+function send(cmd,value,extra){
+  const api=catApi();
+  if(api){
+    if(cmd==="set-key"&&extra)api.setKey(extra,Boolean(value));
+    else if(cmd==="force-idle")api.forceIdleState(value);
+    else if(cmd==="notify-activity")api.notifyActivity();
+    else if(cmd==="set-christmas-hat")api.setChristmasHat(Boolean(value));
+    return;
+  }
+  try{
+    frameEl.contentWindow.postMessage({type:"fishcat:command",command:cmd,value:value,code:extra},"*");
+  }catch(e){}
+}
+
+const SUBS=[
+  [400,3200,"圣诞快到了，\n我给工位上的猫也准备了礼物"],
+  [3400,5600,"我打字，它也跟着敲"],
+  [5800,7900,"我一停下，它就先睡了"],
+  [8100,10200,"连帽子都睡歪了"],
+  [10400,12900,"结果它半夜偷偷爬起来\n给我拆了个礼物？"],
+  [13100,15200,"平安夜，它还准备了一颗平安果🍎"],
+  [15300,17300,"圣诞当天，还有拆礼物惊喜🎄"],
+  [17500,19300,"能在工位养的圣诞猫猫"],
+  [19400,20700,"免费，看主页👀"]
+];
+
+let timers=[];
+function at(ms,fn){timers.push(setTimeout(fn,Math.max(0,ms)))}
+function showSub(start,end,text){
+  at(start,()=>{subEl.textContent=text;subEl.classList.add("show")});
+  at(end,()=>subEl.classList.remove("show"));
+}
+
+const KEY_CODES=["KeyA","KeyB","KeyC","KeyD","KeyE","KeyF","KeyG","KeyH","KeyJ","KeyK","KeyL","KeyS","Space"];
+let typingTimer=null;
+function startTyping(){
+  stopTyping();
+  typingTimer=setInterval(()=>{
+    const code=KEY_CODES[Math.floor(Math.random()*KEY_CODES.length)];
+    send("set-key",true,code);
+    setTimeout(()=>send("set-key",false,code),110);
+    send("notify-activity");
+  },170);
+}
+function stopTyping(){if(typingTimer){clearInterval(typingTimer);typingTimer=null}}
+
+function play(){
+  timers.forEach(clearTimeout);timers=[];
+  stopTyping();
+  subEl.classList.remove("show","light");
+  giftEl.classList.remove("drop","opening");
+  miniKbEl.classList.remove("show");
+  chipEl.classList.remove("show");
+  cardAEl.classList.remove("show");
+  cardBEl.classList.remove("show");
+  finaleEl.classList.remove("show");
+  frameEl.classList.remove("hide");
+
+  const t=previewAt!==null?previewAt:0;
+
+  const begin=()=>{
+    send("set-christmas-hat",true);
+    // 按 t 补齐当前应处的状态
+    if(t<11400){
+      if(t>=7600)send("force-idle","sleep");
+      else if(t>=6900)send("force-idle","yawn");
+      else if(t>=5800)send("force-idle","drowsy");
+    }
+    if(t<5800)startTyping();
+  };
+  let waited=0;
+  const waitReady=()=>{
+    const a=catApi();
+    if(a&&a.getState&&a.getState().ready){begin();}
+    else if(waited<10000){waited+=120;setTimeout(waitReady,120);}
+    else begin();
+  };
+  waitReady();
+
+  at(5800-t,()=>{stopTyping();send("force-idle","drowsy")});
+  at(6900-t,()=>send("force-idle","yawn"));
+  at(7600-t,()=>send("force-idle","sleep"));
+  at(10800-t,()=>send("force-idle","wake"));
+  if(t<13100){
+  at(11400-t,()=>giftEl.classList.add("drop"));
+  at(12300-t,()=>{
+    giftEl.classList.add("opening");
+    setTimeout(()=>{giftEl.classList.remove("drop","opening");miniKbEl.classList.add("show");chipEl.classList.add("show")},260);
+  });
+  at(12950-t,()=>{miniKbEl.classList.remove("show");chipEl.classList.remove("show")});
+}
+  at(13100-t,()=>cardAEl.classList.add("show"));
+  at(15300-t,()=>{cardAEl.classList.remove("show");cardBEl.classList.add("show")});
+  at(17400-t,()=>{
+    cardBEl.classList.remove("show");
+    frameEl.classList.add("hide");
+    finaleEl.classList.add("show");
+    subEl.classList.add("light");
+  });
+  for(const s of SUBS){
+    if(s[1]<=t)continue; // 已经过去的时间段不再排
+    showSub(Math.max(0,s[0]-t),s[1]-t,s[2]);
+  }
+}
+
+function replay(){play()}
+window.addEventListener("load",()=>play());
+document.getElementById("rplBtn").addEventListener("click",replay);
+window.addEventListener("keydown",e=>{
+  if(e.key==="r"||e.key==="R")replay();
+  if(e.key==="f"||e.key==="F"){
+    if(document.fullscreenElement)document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  }
+});
+</script>
+</body>
+</html>
