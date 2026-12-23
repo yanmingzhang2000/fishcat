@@ -3,15 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>摸鱼喵 · 打字猫</title>
+  <title>摸鱼喵 · 打字猫 P0</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   <script src="./vendor/live2dcubismcore.min.js"></script>
   <script src="./embed-bridge.js"></script>
-  <script type="module" crossorigin src="./assets/index-CW3j9Xjj.js"></script>
+  <script type="module" crossorigin src="./assets/index-BDXtwSID.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-COqAFT7p.css">
-  <script>
-    if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
-  </script>
 </head>
 <body>
   <main class="shell">
@@ -28,7 +25,18 @@
         <div class="status-chip" id="statusChip"><i></i><span>模型加载中</span></div>
       </div>
 
-      <div class="hint">敲键盘点亮按键 · 按住拖动 · 右键出菜单</div>
+      <div class="key-bubble" id="keyBubble" aria-live="polite">
+        <span class="keycap" id="lastKey">A</span>
+        <small id="keySide">左手</small>
+      </div>
+
+      <div class="model-note">
+        <span>当前模型限制</span>
+        <b>两只爪子联动</b>
+        <small>现成 BongoCat 模型只有一个爪部参数</small>
+      </div>
+
+      <div class="hint">直接敲键盘 · 移动鼠标 · 点按左右键</div>
     </section>
 
     <aside class="panel">
@@ -54,12 +62,45 @@
       </section>
 
       <section class="control-block">
+        <div class="block-title"><span>按键状态</span><small>按一下试试</small></div>
+        <div class="hand-grid">
+          <div class="hand-card" id="leftHand"><span>左手区</span><b>待机</b><small>QWER / ASDF / ZXCV</small></div>
+          <div class="hand-card" id="rightHand"><span>右手区</span><b>待机</b><small>YUIOP / HJKL / NM</small></div>
+        </div>
+      </section>
+
+      <section class="control-block">
         <div class="block-title"><span>模型动作</span><small>验证扩展能力</small></div>
         <div class="button-row">
           <button class="action" data-motion="0">雷霆喵</button>
           <button class="action" data-motion="1">摇摆喵</button>
           <button class="action" data-expression="1">社会喵</button>
           <button class="action" data-expression="2">天使喵</button>
+        </div>
+      </section>
+
+      <section class="control-block idle-debug">
+        <div class="block-title"><span>待机调试</span><small>仅开发预览</small></div>
+        <div class="button-row">
+          <button class="action" data-idle="calm">发呆</button>
+          <button class="action" data-idle="drowsy">犯困</button>
+          <button class="action" data-idle="yawn">哈欠</button>
+          <button class="action" data-idle="sleep">睡着</button>
+          <button class="action" data-idle="wake">唤醒</button>
+          <button class="action" data-idle="reset">重置</button>
+        </div>
+      </section>
+
+      <section class="control-block idle-debug">
+        <div class="block-title"><span>彩蛋调试</span><small>仅开发预览</small></div>
+        <div class="button-row">
+          <button class="action" data-egg="dizzy">眩晕</button>
+          <button class="action" data-egg="pet">摸头</button>
+          <button class="action" data-egg="anger">生气</button>
+          <button class="action" data-egg="hover">歪头</button>
+          <button class="action" data-egg="swat">拍开</button>
+          <button class="action" data-egg="night">夜晚</button>
+          <button class="action" data-egg="reset">重置</button>
         </div>
       </section>
 
@@ -77,12 +118,3 @@
   </main>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
