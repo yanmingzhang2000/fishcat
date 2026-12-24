@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>领养 · 摸鱼喵</title>
+  <link rel="icon" href="../../website/favicon.png" type="image/png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../../website/index.html">
+      <span class="mark"></span>
+      <b>摸鱼喵</b>
+      <small>领养预览</small>
+    </a>
+    <span class="step" id="stepLabel">01 遇见</span>
+  </header>
+
+  <main>
+    <section class="view on" id="meet">
+      <p class="kicker">ADOPT</p>
+      <h1>桌上还空着<br>一个位置。</h1>
+      <p class="lead">把你家猫的照片放进来。两分钟后，它会从这颗蛋里出来，坐到你的键盘旁边。</p>
+      <button class="go" id="toUpload" type="button">放进第一张照片</button>
+    </section>
+
+    <section class="view" id="upload">
+      <div class="split">
+        <div class="stage-col">
+          <div class="nest" id="nest">
+            <div class="egg" id="egg">
+              <i class="shine"></i>
+              <i class="seam"></i>
+              <div class="photos" id="eggPhotos"></div>
+            </div>
+            <p class="whisper" id="whisper">蛋还是空的</p>
+          </div>
+        </div>
+        <div class="copy-col">
+          <p class="kicker">01</p>
+          <h1>先让它<br>看见你的猫。</h1>
+          <p class="lead">一张就够。正面、侧面、睡觉都行。最多三张，它会自己挑认得出来的部分。</p>
+          <button class="drop" id="drop" type="button">
+            <strong>把照片放在这里</strong>
+            <span>或点击选择 · JPG / PNG</span>
+            <input id="files" type="file" accept="image/*" multiple hidden />
+          </button>
+          <button class="go" id="toShape" type="button" disabled>放进蛋里</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="shape">
+      <div class="split">
+        <div class="stage-col">
+          <div class="nest">
+            <div class="egg cracked" id="eggShape">
+              <i class="shine"></i>
+              <i class="seam"></i>
+              <div class="cat-ghost" id="ghost"></div>
+            </div>
+            <p class="whisper">雾还没散</p>
+          </div>
+        </div>
+        <div class="copy-col">
+          <p class="kicker">02</p>
+          <h1>告诉它<br>哪里像。</h1>
+          <div class="dials">
+            <div class="dial">
+              <span>毛色</span>
+              <div class="pills" id="colors">
+                <button type="button" data-color="orange" class="on"><i style="--dot:#ff9f4a"></i>橘</button>
+                <button type="button" data-color="black"><i style="--dot:#3a3a42"></i>黑</button>
+                <button type="button" data-color="gray"><i style="--dot:#9aa0aa"></i>灰</button>
+                <button type="button" data-color="white"><i style="--dot:#f4eee4"></i>白</button>
+                <button type="button" data-color="calico"><i style="--dot:#e5b868"></i>三花</button>
+              </div>
+            </div>
+            <div class="dial">
+              <span>花纹 <b id="patternValue">一点点</b></span>
+              <input id="pattern" type="range" min="0" max="100" value="28" />
+            </div>
+            <div class="dial">
+              <span>眼睛</span>
+              <div class="eyes" id="eyes">
+                <button type="button" data-eye="#c9a227" class="on" style="--dot:#c9a227"></button>
+                <button type="button" data-eye="#6f8f62" style="--dot:#6f8f62"></button>
+                <button type="button" data-eye="#4d6d8a" style="--dot:#4d6d8a"></button>
+                <button type="button" data-eye="#d8d2c6" style="--dot:#d8d2c6"></button>
+              </div>
+            </div>
+          </div>
+          <button class="go" id="toHatch" type="button">就这样，开始孵</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="hatch">
+      <div class="nest big">
+        <div class="egg live" id="eggLive">
+          <i class="shine"></i>
+          <i class="seam"></i>
+          <div class="motes" id="motes"></div>
+        </div>
+      </div>
+      <p class="kicker" id="hatchKicker">孵化中</p>
+      <h1 id="hatchLine">毛还没长出来。</h1>
+      <div class="meter"><i id="meter"></i></div>
+      <p class="lead quiet">两分钟。你可以去倒杯水，蛋会自己摇。</p>
+      <button class="text" id="skip" type="button">预览里跳过等待</button>
+    </section>
+
+    <section class="view" id="born">
+      <p class="kicker">它出来了</p>
+      <h1 id="bornTitle">还没有名字。</h1>
+      <div class="pair">
+        <figure>
+          <div class="portrait" id="portraitA"></div>
+          <figcaption>坐在桌面上</figcaption>
+        </figure>
+        <figure>
+          <div class="portrait typing" id="portraitB"></div>
+          <figcaption>趴在键盘上</figcaption>
+        </figure>
+      </div>
+      <form class="name-form" id="nameForm">
+        <input id="name" maxlength="12" placeholder="叫它什么" autocomplete="off" />
+        <button class="go" id="finish" type="submit" disabled>带它回家</button>
+      </form>
+    </section>
+
+    <section class="view" id="home">
+      <p class="kicker">HOME</p>
+      <h1 id="homeTitle">到家了。</h1>
+      <p class="lead" id="homeLead">同一只猫，一个坐着陪你，一个趴着敲键盘。</p>
+      <div class="portrait hero-cat" id="portraitHome"></div>
+      <div class="end-actions">
+        <button class="go" id="save" type="button">收下这只猫</button>
+        <button class="text" id="again" type="button">再孵一只</button>
+      </div>
+      <p class="fine">预览只保存你的选择。真实的猫，等互动猫 Live2D 上线后再长出来。</p>
+    </section>
+  </main>
+  <script src="./main.js"></script>
+</body>
+</html>
