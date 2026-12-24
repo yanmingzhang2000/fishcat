@@ -927,9 +927,9 @@
         <div class="download-panel">
           <div class="download-copy">
             <span class="kicker">Download</span><h2>带一只小猫回家</h2>
-            <p>免费下载 Windows 版。安装版或便携版，选你习惯的。</p>
+            <p>免费下载 Windows 版。免安装，双击即运行。</p>
             <div class="download-actions"><button class="button" type="button" data-open-download>打开下载说明</button><a class="button secondary" href="https://github.com/yanmingzhang2000/fishcat" target="_blank" rel="noopener noreferrer">查看源码</a></div>
-            <div class="download-meta"><span>v0.3.5</span><span>安装 15.8 MB</span><span>便携 19.1 MB</span></div>
+            <div class="download-meta"><span>v0.3.5</span><span>免安装</span><span>19.1 MB</span></div>
           </div>
           <div class="download-cats"><img src="./assets/typing-cat/cat-orange-nohat.png" alt=""><span class="download-sticker one">Live2D</span><span class="download-sticker two">2 modes</span></div>
         </div>
@@ -955,19 +955,17 @@
     <div class="dialog-shell">
       <button class="dialog-close" id="dialogClose" type="button" aria-label="关闭下载说明">×</button>
       <span class="kicker">WINDOWS 下载</span>
-      <h2 id="downloadDialogTitle">安装版或便携版，选你习惯的</h2>
-      <p class="dialog-intro">两者都在本地运行。当前版本还没有数字签名，首次运行可能提示 SmartScreen。</p>
-      <div class="dialog-meta"><span>v0.3.5</span><span>Windows 10 / 11</span><span>本机运行</span><span>未数字签名</span></div>
+      <h2 id="downloadDialogTitle">免安装，双击即运行</h2>
+      <p class="dialog-intro">无需安装，下载后双击即可使用。当前版本还没有数字签名，首次运行可能提示 SmartScreen。</p>
+      <div class="dialog-meta"><span>v0.3.5</span><span>Windows 10 / 11</span><span>免安装</span><span>未数字签名</span></div>
       <div class="download-options">
-        <a class="download-option recommended" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-Setup.exe" download="FishCat-Setup.exe" data-track-position="dialog-installer" data-download-mode="installer"><em>推荐</em><strong>安装版</strong><small>标准向导，适合常驻使用</small><span>下载 · 15.8 MB</span></a>
-        <a class="download-option" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="FishCat-portable.exe" data-track-position="dialog-portable" data-download-mode="portable"><em>免安装</em><strong>便携版</strong><small>双击运行，方便放在 U 盘</small><span>下载 · 19.1 MB</span></a>
+        <a class="download-option" href="https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe" download="FishCat-portable.exe" data-track-position="dialog-portable" data-download-mode="portable"><strong>便携版</strong><small>双击运行，方便放在 U 盘</small><span>下载 · 19.1 MB</span></a>
       </div>
       <div class="security-note"><strong>首次运行可能提示 SmartScreen。</strong>请从本页或 GitHub Release 下载。</div>
       <div class="hash-list">
-        <div class="hash-row"><span>安装版</span><code data-hash="8C30D3474B1460A5306B39EBE8BDB57107B78FA1DBB8A971F70783262A75D0FE">8C30D3474B1460A5306B39EBE8BDB57107B78FA1DBB8A971F70783262A75D0FE</code><button type="button" data-copy-hash="8C30D3474B1460A5306B39EBE8BDB57107B78FA1DBB8A971F70783262A75D0FE">复制</button></div>
         <div class="hash-row"><span>便携版</span><code data-hash="D8457E29FA01C691FBE032DAFF99F963A7B5ACF0C1D8E042E23C88AF7A3548BF">D8457E29FA01C691FBE032DAFF99F963A7B5ACF0C1D8E042E23C88AF7A3548BF</code><button type="button" data-copy-hash="D8457E29FA01C691FBE032DAFF99F963A7B5ACF0C1D8E042E23C88AF7A3548BF">复制</button></div>
       </div>
-      <button class="button secondary dialog-mobile-copy" id="mobileCopy" type="button">复制电脑版下载链接</button>
+      <button class="button secondary dialog-mobile-copy" id="mobileCopy" type="button">复制下载链接</button>
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1143,7 +1141,7 @@
         return Promise.resolve(fallbackCopy(text));
       }
       $$('[data-copy-hash]').forEach(btn => btn.addEventListener('click', () => copyText(btn.dataset.copyHash, 'SHA-256 已复制。')));
-      $('#mobileCopy').addEventListener('click', () => copyText('https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe', '电脑版下载链接已复制。'));
+      $('#mobileCopy').addEventListener('click', () => copyText('https://github.com/yanmingzhang2000/fishcat/releases/latest/download/FishCat-portable.exe', '下载链接已复制。'));
 
       $$('.download-option').forEach(link => {
         link.addEventListener('click', event => {
