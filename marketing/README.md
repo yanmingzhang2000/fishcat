@@ -12,6 +12,10 @@
 
 ## 当前内容
 
+`posts/2026-12-24-typing-cat-cafe/`
+
+- `xhs-video.md`：电子猫咖视频的标题、正文、置顶评论和画面顺序
+
 `posts/2026-12-13-sunday-night/`
 
 - `dy-ep1-sunday-v7.mp4`：最终发布成片
