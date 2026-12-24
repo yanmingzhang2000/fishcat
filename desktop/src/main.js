@@ -554,8 +554,9 @@ const TYPING_MODELS = new Set(['orange', 'black', 'gray', 'calico']);
 const TYPING_SIZES = { small: 0.32, medium: 0.42, large: 0.55 };
 function storedCatForm() {
   try {
-    return localStorage.getItem(CAT_FORM_KEY) === 'typing' ? 'typing' : 'classic';
-  } catch (e) { return 'classic'; }
+    const stored = localStorage.getItem(CAT_FORM_KEY);
+    return stored === 'classic' || stored === 'typing' ? stored : 'typing';
+  } catch (e) { return 'typing'; }
 }
 function storedTypingModel() {
   try {
@@ -5587,6 +5588,15 @@ async function init() {
   companion.displayMigrated = true;
 
   if (loadedForm) catFormMode = loadedForm;
+  else if (hadSave) {
+    // 旧存档没有形态字段且本地也没有明确偏好时保留经典模式，避免升级后被默认切换。
+    let hasFormPreference = false;
+    try {
+      const storedForm = localStorage.getItem(CAT_FORM_KEY);
+      hasFormPreference = storedForm === 'typing' || storedForm === 'classic';
+    } catch (e) { /* ignore */ }
+    if (!hasFormPreference) catFormMode = 'classic';
+  }
   if (loadedModel) typingCatModel = loadedModel;
 
   normalizeCompanionState();
