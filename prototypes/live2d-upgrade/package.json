@@ -1,0 +1,27 @@
+{
+  "name": "fishcat-live2d-preview",
+  "version": "0.1.0",
+  "description": "FishCat Live2D主猫预览项目",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "npx live-server --port=3000 --host=localhost --no-browser",
+    "start": "npx live-server --port=3000 --host=localhost",
+    "test": "echo \"预览工具，直接在浏览器中测试\" && exit 0"
+  },
+  "keywords": [
+    "fishcat",
+    "live2d",
+    "preview",
+    "visual-upgrade"
+  ],
+  "author": "FishCat Team",
+  "license": "PolyForm-Strict-1.0.0",
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  },
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yanmingzhang2000/fishcat.git"
+  }
+}

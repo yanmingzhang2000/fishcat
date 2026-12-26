@@ -1,0 +1,510 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FishCat Live2D 主猫预览</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+            background: #202124;
+            color: #e8eaed;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #2d2e30;
+            padding: 16px 24px;
+            border-bottom: 1px solid #5f6368;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .header .subtitle {
+            color: #9aa0a6;
+            font-size: 13px;
+        }
+
+        .header .version {
+            color: #8ab4f8;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .preview-area {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .canvas-container {
+            background: repeating-conic-gradient(#3c4043 0% 25%, #202124 0% 50%) 0 0 / 32px 32px;
+            border-radius: 12px;
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #5f6368;
+        }
+
+        #live2d-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .preview-controls {
+            background: #2d2e30;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #5f6368;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-group h3 {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #e8eaed;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-label {
+            font-size: 13px;
+            color: #9aa0a6;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-value {
+            color: #8ab4f8;
+            font-family: monospace;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #5f6368;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #8ab4f8;
+            cursor: pointer;
+            border: 2px solid #202124;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #8ab4f8;
+            cursor: pointer;
+            border: 2px solid #202124;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 8px 16px;
+            background: #5f6368;
+            border: none;
+            border-radius: 6px;
+            color: #e8eaed;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background: #70757a;
+        }
+
+        button.primary {
+            background: #8ab4f8;
+            color: #202124;
+        }
+
+        button.primary:hover {
+            background: #aecbfa;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: #2d2e30;
+            border-left: 1px solid #5f6368;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .info-section {
+            background: #3c4043;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .info-section h3 {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #e8eaed;
+        }
+
+        .info-list {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .info-label {
+            color: #9aa0a6;
+        }
+
+        .info-value {
+            color: #8ab4f8;
+            font-family: monospace;
+        }
+
+        .params-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .param-item {
+            padding: 8px 12px;
+            background: #3c4043;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .param-name {
+            color: #e8eaed;
+        }
+
+        .param-id {
+            color: #9aa0a6;
+            font-family: monospace;
+            font-size: 11px;
+        }
+
+        .status-bar {
+            background: #2d2e30;
+            border-top: 1px solid #5f6368;
+            padding: 12px 24px;
+            font-size: 12px;
+            color: #9aa0a6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #34a853;
+        }
+
+        .status-dot.loading {
+            background: #fbbc04;
+        }
+
+        .status-dot.error {
+            background: #ea4335;
+        }
+
+        .instructions {
+            font-size: 12px;
+            color: #9aa0a6;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 1024px) {
+            .main {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid #5f6368;
+            }
+        }
+        .canvas-container { flex: none; height: 60vh; }
+        #live2d-canvas { position: absolute; inset: 0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>FishCat Live2D 主猫预览</h1>
+        <div class="subtitle">独立预览页 - 按 <code>VISUAL_UPGRADE_EXECUTION.md</code> 创建</div>
+        <div class="version">模型版本: fishcat_v3 | Cubism 版本: 3</div>
+    </div>
+
+    <div class="main">
+        <div class="preview-area">
+            <div class="canvas-container">
+                <canvas id="live2d-canvas"></canvas>
+            </div>
+            
+            <div class="preview-controls">
+                <div class="control-group">
+                    <h3>基本动作控制</h3>
+                    <div class="button-group">
+                        <button class="primary" onclick="resetAllParameters()">重置所有参数</button>
+                        <button onclick="toggleBreath()">呼吸开关</button>
+                        <button onclick="triggerBlink()">眨眼</button>
+                        <button onclick="triggerYawn()">打哈欠</button>
+                        <button onclick="triggerSleep()">睡觉</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>头部控制</h3>
+                    <div class="controls-grid">
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>头部左右转</span>
+                                <span class="control-value" id="angleX-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="angleX" min="-30" max="30" value="0" step="0.1" oninput="updateAngleX(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>头部歪头</span>
+                                <span class="control-value" id="angleZ-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="angleZ" min="-15" max="15" value="0" step="0.1" oninput="updateAngleZ(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>尾巴摆动</span>
+                                <span class="control-value" id="tailSwing-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="tailSwing" min="-1" max="1" value="0" step="0.01" oninput="updateTailSwing(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>呼吸强度</span>
+                                <span class="control-value" id="breath-value">1.00</span>
+                            </div>
+                            <input type="range" class="slider" id="breath" min="0" max="2" value="1" step="0.05" oninput="updateBreath(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>眼睛控制</h3>
+                    <div class="controls-grid">
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>左眼开闭</span>
+                                <span class="control-value" id="eyeLOpen-value">1.00</span>
+                            </div>
+                            <input type="range" class="slider" id="eyeLOpen" min="0" max="1" value="1" step="0.05" oninput="updateEyeLOpen(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>右眼开闭</span>
+                                <span class="control-value" id="eyeROpen-value">1.00</span>
+                            </div>
+                            <input type="range" class="slider" id="eyeROpen" min="0" max="1" value="1" step="0.05" oninput="updateEyeROpen(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>眼珠X</span>
+                                <span class="control-value" id="eyeBallX-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="eyeBallX" min="-1" max="1" value="0" step="0.05" oninput="updateEyeBallX(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>眼珠Y</span>
+                                <span class="control-value" id="eyeBallY-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="eyeBallY" min="-1" max="1" value="0" step="0.05" oninput="updateEyeBallY(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>表情控制</h3>
+                    <div class="controls-grid">
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>嘴巴开闭</span>
+                                <span class="control-value" id="mouthOpenY-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="mouthOpenY" min="0" max="1" value="0" step="0.05" oninput="updateMouthOpenY(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>脸颊泛红</span>
+                                <span class="control-value" id="cheek-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="cheek" min="0" max="1" value="0" step="0.05" oninput="updateCheek(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>左眼微笑</span>
+                                <span class="control-value" id="eyeLSmile-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="eyeLSmile" min="0" max="1" value="0" step="0.05" oninput="updateEyeLSmile(this.value)">
+                        </div>
+                        <div class="control-item">
+                            <div class="control-label">
+                                <span>右眼微笑</span>
+                                <span class="control-value" id="eyeRSmile-value">0.00</span>
+                            </div>
+                            <input type="range" class="slider" id="eyeRSmile" min="0" max="1" value="0" step="0.05" oninput="updateEyeRSmile(this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="info-section">
+                <h3>模型信息</h3>
+                <div class="info-list">
+                    <div class="info-item">
+                        <span class="info-label">模型名称:</span>
+                        <span class="info-value" id="model-name">fishcat_v3</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">版本:</span>
+                        <span class="info-value">3</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">参数数量:</span>
+                        <span class="info-value" id="param-count">29</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">纹理尺寸:</span>
+                        <span class="info-value">1024×1024</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">部件数量:</span>
+                        <span class="info-value">8</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>控制说明</h3>
+                <div class="instructions">
+                    <p>• 拖动滑块可调整对应参数</p>
+                    <p>• 按钮可触发预设动作</p>
+                    <p>• 鼠标在画布上移动可控制视线跟随</p>
+                    <p>• 按住空格键拖动可调整模型位置</p>
+                    <p>• 鼠标滚轮可调整模型大小</p>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>模型参数列表</h3>
+                <div class="params-list" id="params-list">
+                    <!-- 参数列表将由JavaScript动态生成 -->
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>测试模式</h3>
+                <div class="button-group">
+                    <button onclick="testIdle()">待机测试</button>
+                    <button onclick="testPet()">摸猫测试</button>
+                    <button onclick="testFollowMouse()">视线跟随</button>
+                    <button onclick="exportScreenshot()">截图</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-dot loading" id="status-dot"></div>
+            <span id="status-text">正在加载模型...</span>
+        </div>
+        <div class="status-item">
+            <span id="model-size">-</span>
+            <span>|</span>
+            <span id="fps-counter">FPS: 0</span>
+            <span>|</span>
+            <span id="model-position">位置: 0, 0</span>
+        </div>
+    </div>
+
+    <!-- 依赖库 -->
+    <script src="public/vendor/live2dcubismcore.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/6.5.10/browser/pixi.min.js"></script>
+    <script src="https://unpkg.com/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
+    
+    <!-- 主脚本 -->
+    <script src="src/main.js"></script>
+</body>
+</html>

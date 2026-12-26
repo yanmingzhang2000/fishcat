@@ -1,0 +1,10 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "fishcat_v5_recut.moc3",
+		"Textures": [
+			"fishcat_v5_recut.1024/texture_00.png"
+		],
+		"DisplayInfo": "fishcat_v5_recut.cdi3.json"
+	}
+}

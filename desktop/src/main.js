@@ -1781,6 +1781,7 @@ function buildCatCard() {
         '<span class="opt" data-color="calico">三花</span></div></div>' +
       '<button id="fitBtn" class="sp-action">重新适配屏幕</button>' +
       '<div class="sp-row decoration-row"><span>装饰</span><label><input type="checkbox" id="christmasHatToggle" /> 圣诞帽</label></div>' +
+    '<div class="sp-row decoration-row" id="live2dTrialRow"><span>新形象</span><label><input type="checkbox" id="live2dTrialToggle" /> Live2D 试用</label></div>' +
     '</div>' +
     '<details class="sp-book" id="unlockBook"><summary><span>关系动作</span><b id="spUnlock">--</b></summary><div id="unlockList" class="sp-book-list"></div></details>' +
     '<details class="card-settings" id="cardSettings"><summary>更多设置</summary>' +
@@ -1826,6 +1827,11 @@ function buildCatCard() {
   });
   catCard.querySelector('#christmasHatToggle').addEventListener('change', (ev) => {
     setChristmasHat(ev.target.checked);
+  });
+  const live2dTrialToggle = catCard.querySelector('#live2dTrialToggle');
+  live2dTrialToggle.checked = !!window.FishCatLive2D?.isEnabled();
+  live2dTrialToggle.addEventListener('change', (ev) => {
+    window.FishCatLive2D?.setEnabled(ev.target.checked);
   });
   catCard.querySelector('#fitBtn').addEventListener('click', fitScreensAndReturnHome);
   catCard.querySelectorAll('#freqSeg .opt').forEach((el) => {
@@ -1881,6 +1887,8 @@ function syncFormUI() {
   });
   const breedRow = catCard.querySelector('#typingBreedRow');
   if (breedRow) breedRow.style.display = catFormMode === 'typing' ? '' : 'none';
+  const trialRow = catCard.querySelector('#live2dTrialRow');
+  if (trialRow) trialRow.style.display = catFormMode === 'classic' ? '' : 'none';
   const unlockBook = catCard.querySelector('#unlockBook');
   if (unlockBook) {
     unlockBook.style.display = catFormMode === 'classic' ? '' : 'none';
@@ -4251,8 +4259,17 @@ function drawRasterCat(now) {
   ctx.translate(motion.dx * cat.dir / unit, motion.dy / unit);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(frame.image, -512, -938, 1024, 1024);
-  if (frame.overlay) ctx.drawImage(frame.overlay, -512, -938, 1024, 1024);
+  // 新形象试用只接管正坐和被摸；其余动作仍用位图
+  const usedLive2d = (frame.kind === 'sit' || frame.kind === 'pet') && window.FishCatLive2D?.draw(ctx, now, {
+    petting: frame.kind === 'pet',
+    blink: !!cat.blink,
+    gazeX: Math.max(-1, Math.min(1, (lastMouse.x - cat.x) / 400)) * cat.dir,
+    gazeY: Math.max(-1, Math.min(1, (cat.y - lastMouse.y) / 400)),
+  });
+  if (!usedLive2d) {
+    ctx.drawImage(frame.image, -512, -938, 1024, 1024);
+    if (frame.overlay) ctx.drawImage(frame.overlay, -512, -938, 1024, 1024);
+  }
   drawChristmasHatLocal(frame.kind, now);
   ctx.restore();
 
