@@ -2,7 +2,9 @@
  * 模型画布与 a-sit 母版对齐，所以缩放、镜像、命中区域沿用原逻辑。默认关闭。 */
 (() => {
   const KEY = 'fishcat.live2dTrial.v1';
-  const SIZE = 1024;
+  const ART = 1024;       // 模型与母版画布边长
+  const FRAME_MS = 1000 / 30;
+  let size = 512;         // 离屏画布边长，按屏幕上的实际大小调整
   let enabled = false;
   let loading = null;
   let app = null;
@@ -106,17 +108,33 @@
     document.head.appendChild(el);
   });
 
+  /** 对齐位图正坐猫的颜色：加载时给纹理调一次饱和度，避免每帧跑滤镜。 */
+  function saturate(texture) {
+    const source = texture.baseTexture.resource.source;
+    const canvas = document.createElement('canvas');
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const g = canvas.getContext('2d');
+    g.filter = 'saturate(1.14)';
+    g.drawImage(source, 0, 0);
+    texture.destroy(true);
+    // mipmap：缩小渲染时描边不闪
+    return PIXI.Texture.from(canvas, { mipmap: PIXI.MIPMAP_MODES.ON });
+  }
+
   async function load() {
     // 依赖只在开启试用时加载，默认用户不受影响
     await script('live2d-cat/vendor/live2dcubismcore.min.js');
     await script('live2d-cat/vendor/pixi.min.js');
     await script('live2d-cat/vendor/cubism4.min.js');
-    app = new PIXI.Application({ width: SIZE, height: SIZE, backgroundAlpha: 0, antialias: true, autoStart: false });
+    // preserveDrawingBuffer：两次渲染之间 main.js 仍能拷到上一帧
+    app = new PIXI.Application({ width: size, height: size, backgroundAlpha: 0, preserveDrawingBuffer: true, autoStart: false });
     const loaded = await PIXI.live2d.Live2DModel.from('live2d-cat/model/fishcat_v5_recut.model3.json', {
       autoInteract: false,
       autoUpdate: false,
     });
-    loaded.scale.set(SIZE / loaded.internalModel.height);
+    loaded.scale.set(size / loaded.internalModel.height);
+    loaded.textures = loaded.textures.map(saturate);
     loaded.internalModel.breath = undefined;
     loaded.internalModel.on('beforeModelUpdate', () => {
       const core = loaded.internalModel.coreModel;
@@ -147,20 +165,30 @@
     ensure();
     if (!model) return false;
     input = next;
-    const dt = Math.min(100, Math.max(0, now - lastAt));
-    lastAt = now;
-    step(dt);
-    model.update(dt);
-    app.renderer.render(app.stage);
+    // 画布够屏幕上那么大就行（按 64 像素取整，避免缩放动画时反复重建）
+    const m = ctx.getTransform();
+    const wanted = Math.max(256, Math.min(ART, Math.ceil((Math.hypot(m.a, m.b) * ART) / 64) * 64));
+    const resized = wanted > size || wanted < size - 64;
+    if (resized) {
+      size = wanted;
+      app.renderer.resize(size, size);
+      model.scale.set(size / model.internalModel.height);
+    }
+    // main.js 是 60 帧，模型 30 帧就够；留 2ms 容差吸收帧间抖动
+    if (resized || now - lastAt >= FRAME_MS - 2) {
+      const dt = Math.min(100, Math.max(0, now - lastAt));
+      lastAt = now;
+      step(dt);
+      model.update(dt);
+      app.renderer.render(app.stage);
+    }
     ctx.save();
-    ctx.filter = 'saturate(1.14)'; // 对齐位图正坐猫的颜色
     const breath = (Math.sin((clock / 1000) * 1.8) + 1) / 2;
     ctx.scale(1 + 0.004 * breath, 1 + 0.012 * breath); // 原点在脚底，脚不离地
-    ctx.drawImage(app.view, -512, -938, 1024, 1024);
+    ctx.drawImage(app.view, -512, -938, ART, ART);
     ctx.restore();
     return true;
   }
-
   function setEnabled(value) {
     enabled = !!value;
     try { localStorage.setItem(KEY, enabled ? '1' : '0'); } catch (e) { /* ignore */ }
