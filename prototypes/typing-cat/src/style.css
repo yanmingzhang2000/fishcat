@@ -192,15 +192,9 @@ html.embed .ambient,
 html.embed .panel,
 html.embed .statusbar,
 html.embed .model-note,
-html.embed .hint {
+html.embed .hint,
+html.embed .key-bubble {
   display: none !important;
 }
-html.embed .key-bubble {
-  top: 5%;
-  padding: 7px 11px 7px 7px;
-  transform-origin: top center;
-  scale: .92;
-}
-html.embed .key-bubble small { color: #786d60; }
 /* 待机调试仅开发预览可见 */
 .embed .idle-debug { display: none; }
