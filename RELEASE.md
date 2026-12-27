@@ -7,18 +7,18 @@
 
 | 项目 | 当前值 |
 |---|---|
-| 发布版本 | `v0.4.0`（待正式打包） |
+| 发布版本 | `v0.4.0` |
 | 源码/配置版本 | `0.4.0` |
 | 发布形态 | Windows 便携版 + NSIS 安装版 |
-| 便携版文件 | 待构建并上传 GitHub Release |
-| 便携版大小 | 待生成 |
-| 便携版内嵌版本 | 待构建确认 `0.4.0`（FileVersion / ProductVersion） |
-| 便携版 SHA-256 | 待生成 |
-| NSIS 文件 | 待构建并上传 GitHub Release |
-| NSIS 大小 | 待生成 |
-| NSIS 内嵌版本 | 待构建确认 `0.4.0`（FileVersion / ProductVersion） |
-| NSIS SHA-256 | 待生成 |
-| 代码签名 | 未签名（`NotSigned`） |
+| 便携版文件 | GitHub Release 附件（仓库内不存放） |
+| 便携版大小 | 21,004,800 bytes（约 20.03 MiB，NSIS-only 本地候选） |
+| 便携版内嵌版本 | `0.4.0`（FileVersion / ProductVersion） |
+| 便携版 SHA-256 | `6A47034D95844C0E661778DB731DDF155B6E6D04616EB0CD76406D54066D266B`（NSIS-only 本地候选） |
+| NSIS 文件 | GitHub Release 附件（仓库内不存放） |
+| NSIS 大小 | 17,614,127 bytes（约 16.80 MiB，NSIS-only 本地候选） |
+| NSIS 内嵌版本 | `0.4.0`（FileVersion / ProductVersion） |
+| NSIS SHA-256 | `377D2DF82F46ADF7B9AF73185D15D0C792119ACACC6C9C7C6B96141E328B3442`（NSIS-only 本地候选） |
+| 代码签名 | 未签名（`NotSigned`，本地候选包已检查） |
 | MSI | 本版不发布 |
 | 产品阶段 | v0.4.0：经典（互动猫）模式新增橘猫 Live2D 新形象试用，默认关闭，在猫卡片中开启；支持歪头、转头、抖耳、眨眼、视线跟随、甩尾与摸头反应，走路等其余动作继续使用原位图；沿用 v0.3.6 的打字猫默认模式与 Live2D bundle |
 
@@ -38,7 +38,7 @@
 - 未签名应用首次运行时可能触发 Windows SmartScreen。正确路径是「更多信息」→「仍要运行」；浏览器拦截时选择「保留」。
 - 本机 MSI 构建曾因 Windows Installer ICE 校验失败（`LGHT0217`、`0x643`）中止，因此本版只发布便携版和 NSIS。
 - NSIS/Tauri 构建日志中的 `__TAURI_BUNDLE_TYPE variable not found` 警告来自当前无 updater 的打包流程，暂不阻塞本版。
-- 本版完整 Release 构建尚未完成；最终产物、大小和 SHA-256 以 GitHub Release 附件为准。
+- 本版 NSIS-only Release 构建已在本地验证通过；最终产物、大小和 SHA-256 以 GitHub Release 附件为准。
 - `v0.3.2` 待从 GitHub Release 和 GitHub Pages 各下载一次，核对版本、大小与 SHA-256。
 - `v0.2.9` 的标题区拖动、窗口边界限制与位置记忆已通过自动化检查；真实卡片拖动与关机冷启动仍需实机反馈。
 
@@ -78,14 +78,14 @@ PowerShell：
 ## 发布前检查清单
 
 - [x] `desktop/package.json`、`desktop/package-lock.json`、`desktop/src-tauri/tauri.conf.json`、`desktop/src-tauri/Cargo.toml`、`desktop/src-tauri/Cargo.lock` 的版本号一致为 `0.4.0`。
-- [ ] 便携版与 NSIS 候选包构建成功。
+- [x] 便携版与 NSIS 候选包构建成功。
 - [x] Zone 检查、Live2D 模型资源检查和前端生产构建通过。
-- [ ] 将便携版和 NSIS 放入 `website/`，并使用稳定下载文件名。
-- [ ] 用 PowerShell 重新计算两个文件的 SHA-256。
-- [ ] 确认便携版 FileVersion / ProductVersion 为 `0.4.0`。
-- [ ] 确认两个文件均为 `NotSigned`，落地页与 Release 文案明确提示 SmartScreen。
+- [ ] 将便携版和 NSIS 上传为 GitHub Release 附件，并使用稳定下载文件名。
+- [x] 用 PowerShell 重新计算本地候选包的 SHA-256。
+- [x] 确认本地候选包 FileVersion / ProductVersion 为 `0.4.0`。
+- [x] 确认本地候选包均为 `NotSigned`，落地页与 Release 文案明确提示 SmartScreen。
 - [x] 更新本文件、`website/index.html`、`README.md`、`ROADMAP.md` 与 `.github/workflows/release.yml` 文案。
-- [ ] 检查最终差异，提交代码并创建、推送 `v0.4.0` 标签。
+- [ ] 检查最终差异，合并主干，创建并推送 `v0.4.0` 标签。
 - [ ] 确认 GitHub Actions 成功，并从落地页和 GitHub Release 各下载一次，核对 SHA-256 一致。
 - [ ] 观察首批用户反馈，正式推广前再评估可信代码签名。
 
