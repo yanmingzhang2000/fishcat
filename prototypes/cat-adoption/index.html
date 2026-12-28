@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FishCat · 猫咪领养原型</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <h1>领养你的小猫</h1>
+        <p>上传照片、取一个名字，然后一起完成孵化仪式。</p>
+      </header>
+
+      <section class="grid">
+        <section class="panel">
+          <h2>1 · 上传猫咪照片</h2>
+          <p>最多 3 张，第一张会作为默认头像。</p>
+          <label class="file-button">
+            <input id="photoInput" type="file" accept="image/*" multiple />
+            选择照片
+          </label>
+          <div id="thumbs" class="thumbs"></div>
+          <p id="photoHint" class="hint">还没有选择照片</p>
+        </section>
+
+        <section class="panel">
+          <h2>2 · 给小猫取名字</h2>
+          <input id="nameInput" type="text" placeholder="比如：汤圆、豆包、小橘" />
+          <div id="suggestions" class="suggestions"></div>
+        </section>
+
+        <section class="panel">
+          <h2>3 · 孵化仪式</h2>
+          <div id="eggStage" class="egg-stage">
+            <div id="egg" class="egg">
+              <div class="egg-face">
+                <span class="eye"></span>
+                <span class="eye"></span>
+              </div>
+            </div>
+            <p id="eggText" class="hint">准备好照片和名字后开始孵化</p>
+            <button id="hatchBtn" class="primary" type="button" disabled>开始孵化</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="catCard" class="cat-card hidden" aria-live="polite">
+        <div class="portrait">
+          <img id="catImage" alt="小猫头像" />
+        </div>
+        <div class="meta">
+          <p class="eyebrow">欢迎回家</p>
+          <h2 id="catName"></h2>
+          <p id="catDesc" class="desc"></p>
+          <div id="palette" class="palette"></div>
+          <button id="exportBtn" class="secondary" type="button">导出皮肤文件</button>
+        </div>
+      </section>
+
+      <footer>本地原型 · 照片不会上传</footer>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
