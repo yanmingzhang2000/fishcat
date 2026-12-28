@@ -116,15 +116,15 @@ function buildCat() {
   catParts.head = head;
 
   // tail: tube along a curve, pivot at base
-  const tailPivot = new THREE.Group(); tailPivot.position.set(0, 0.34, -0.38);
+  const tailPivot = new THREE.Group(); tailPivot.position.set(0.28, 0.34, -0.3);
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0.1, 0.18, -0.24),
-    new THREE.Vector3(0.02, 0.42, -0.3),
+    new THREE.Vector3(0.3, 0.16, -0.2),
+    new THREE.Vector3(0.46, 0.44, -0.08),
   ]);
   const tail = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.05, 8), mats.fur);
   const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), mats.cream);
-  tailTip.position.set(0.02, 0.42, -0.3);
+  tailTip.position.set(0.46, 0.44, -0.08);
   tailPivot.add(tail, tailTip);
   cat.add(tailPivot);
   catParts.tail = tailPivot;
