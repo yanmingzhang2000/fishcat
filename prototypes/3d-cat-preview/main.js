@@ -411,7 +411,7 @@ function applyProceduralLayer(dt, t) {
   lookCur.y += (lookTargetY - lookCur.y) * Math.min(1, dt * 5);
   const clipName = activeAction ? activeAction.getClip().name : '';
   // wakefulness damping: a sleeping cat should not track the cursor
-  const wake = /sleep/i.test(clipName) ? 0.1 : /lie/i.test(clipName) ? 0.4 : 1;
+  const wake = /sleep/i.test(clipName) ? 0.1 : /lie/i.test(clipName) ? 0.4 : /walk|run/i.test(clipName) ? 0.2 : 1;
   const look = lookStrength * wake;
   addBoneRot("neck", -lookCur.y * 0.1 * look, lookCur.x * 0.14 * look, 0);
   addBoneRot("head", -lookCur.y * 0.2 * look, lookCur.x * 0.26 * look, tiltZ);
