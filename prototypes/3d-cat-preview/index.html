@@ -22,6 +22,7 @@
     color: #9aa3b2; font: 13px "Segoe UI", system-ui, sans-serif;
     background: rgba(20,22,28,.7); padding: 8px 14px; border-radius: 8px; }
   body.dragging #drop-tip { color: #ffd76e; border: 1px dashed #ffd76e; }
+  #panel span { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
   #panel button { background: #3a3f4d; color: #e8e4da; border: none; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
   #panel button.active { background: #f5a54a; color: #1c1f27; }
 </style>
@@ -48,6 +49,7 @@
       <button id="btn-proc">程序猫</button>
       <button id="btn-glb">虎斑猫</button>
       <button id="btn-real">真猫</button>
+      <button id="btn-test" style="display:none">测试猫</button>
     </span>
   </label>
   <div class="hint">点击猫有反应；把 .glb 拖进页面可替换为真实模型（Quaternius / Kenney 等免费低模均可）。</div>

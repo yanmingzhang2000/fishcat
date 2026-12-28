@@ -64,3 +64,5 @@ index.new.html
 
 # Local research repos (see CONTRIBUTING.md rule 8)
 .research/
+
+prototypes/3d-cat-preview/models/test-cat.glb

@@ -240,6 +240,9 @@ function setActive(btn) { btns.forEach(b => b.classList.toggle('active', b === b
 btnProc.addEventListener('click', () => { setActive(btnProc); showProcedural(); });
 btnTabby.addEventListener('click', () => { setActive(btnTabby); showBuiltIn('models/tabby-cat.glb', { toon: true }); });
 btnReal.addEventListener('click', () => { setActive(btnReal); showBuiltIn('models/ragdoll-cat.glb', { toon: false }); });
+const btnTest = document.getElementById('btn-test');
+if (new URLSearchParams(location.search).has('test')) btnTest.style.display = '';
+if (btnTest) btnTest.addEventListener('click', () => { setActive(btnTest); showBuiltIn('models/test-cat.glb', { toon: false }); });
 setActive(btnProc);
 
 // drag & drop any glb
