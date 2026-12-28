@@ -1,147 +1,394 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>领养 · 摸鱼喵</title>
-  <link rel="icon" href="../../website/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="./style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>猫咪领养 · 摸鱼喵 FishCat</title>
+  <link rel="icon" href="../../website/favicon.png" type="image/png">
+  <link rel="stylesheet" href="../../marketing/adoption-mvp/tokens.css">
+  <style>
+    .page { max-width: 1184px; margin: auto; padding: 0 36px 28px; }
+    .masthead { min-height: 65px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .kind { color: var(--muted); font-size: 13px; }
+    .view { display: none; }
+    .view.on { display: block; }
+    body[data-view="hatch"] { background: var(--hatch-deep); color: var(--paper); }
+    body[data-view="hatch"] .kind { color: var(--hatch-muted); }
+
+    .paper-panel {
+      max-width: 760px; margin: 8px auto 0; padding: clamp(22px, 4vw, 40px);
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel);
+    }
+    .kicker { margin: 0 0 8px; color: var(--muted); font-size: 13px; letter-spacing: .14em; }
+    h1 { margin: 0; font: 700 clamp(34px, 6vw, 56px)/1.12 var(--hatch-serif); letter-spacing: .03em; }
+    .lead { margin: 14px 0 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .go, .ghost, .text {
+      min-height: 46px; display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 18px; border-radius: var(--radius-control); font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .go { border: 1px solid #17192f; color: var(--paper); background: var(--ink); }
+    .go:hover { background: #2a2d4a; }
+    .go:disabled { opacity: .45; cursor: not-allowed; }
+    .ghost { border: 1px solid var(--line); color: var(--ink); background: transparent; }
+    .text { border: 0; background: transparent; color: var(--muted); padding-inline: 6px; }
+    .text:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 22px; }
+    .drop {
+      width: 100%; margin-top: 22px; padding: 28px 16px; border: 1px dashed #cbbba4; border-radius: 16px;
+      background: var(--paper); color: inherit; cursor: pointer; text-align: center;
+    }
+    .drop.over { border-color: var(--ink); background: #fff; }
+    .drop strong { display: block; font-size: 16px; }
+    .drop span { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+    .thumbs { display: flex; gap: 10px; min-height: 72px; margin-top: 14px; }
+    .thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+
+    .stage {
+      position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+      height: clamp(440px, 72svh, 690px); border: 1px solid #c69e7a62; border-radius: var(--radius-panel);
+      background:
+        radial-gradient(ellipse at 48% 40%, #b6784c 0%, #9b6345 22%, transparent 57%),
+        linear-gradient(155deg, #6a4838, var(--hatch-wall) 55%, #382825 95%);
+    }
+    .stage::before {
+      content: ""; position: absolute; z-index: 2; inset: 14px; border: 1px solid #f4c99a26;
+      border-radius: calc(var(--radius-panel) - 5px); pointer-events: none;
+    }
+    .room { position: absolute; inset: 0; pointer-events: none; }
+    .alcove {
+      position: absolute; inset: 7% auto 29% 50%; width: min(69%, 660px); transform: translateX(-50%);
+      border: 1px solid #e7b48d45; border-bottom: 0; border-radius: 48% 48% 0 0 / 80% 80% 0 0;
+      background: radial-gradient(ellipse at 48% 65%, #edb27e27, #502b181a 84%);
+      box-shadow: 0 0 0 9px #301b171c, inset 0 0 30px #ffd0a31a;
+    }
+    .lamp {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: clamp(63px, 11%, 116px); height: 15%;
+    }
+    .lamp::before {
+      content: ""; position: absolute; top: 0; left: 50%; width: 2px; height: 63%; background: #422b23;
+    }
+    .lamp::after {
+      content: ""; position: absolute; inset: 45% 0 0;
+      background: linear-gradient(174deg, #b77c58, #e5b489 63%, #fce0af 91%, #fff1cd 92%);
+      border-radius: 15% 15% 48% 48% / 0 0 18% 18%;
+      clip-path: polygon(31% 0, 69% 0, 100% 92%, 91% 100%, 9% 100%, 0 92%);
+    }
+    .floor {
+      position: absolute; inset: 71% 0 0;
+      background:
+        radial-gradient(ellipse at 50% -6%, #d59964a6, transparent 72%),
+        repeating-linear-gradient(174deg, #f2bb8d10 0 1px, transparent 1px 23px),
+        linear-gradient(#6b4736, #352724);
+      box-shadow: 0 -5px 0 #543629ad, inset 0 2px #b47c524d;
+    }
+    .cushion {
+      position: absolute; left: 50%; bottom: 13.5%; height: 21%; width: min(68%, 550px);
+      transform: translateX(-50%); transform-origin: 50% 95%;
+      border-radius: 34% 38% 31% 34% / 43% 47% 45% 44%;
+      background:
+        radial-gradient(ellipse at 24% 38%, #fff4d46e, transparent 39%),
+        radial-gradient(ellipse at 78% 32%, #fff4d433, transparent 39%),
+        radial-gradient(circle, #fff7e92b 0 .55px, transparent .95px) 0 0 / 4px 4px,
+        radial-gradient(circle, #70402b20 0 .55px, transparent .95px) 2px 1px / 5px 4px,
+        linear-gradient(176deg, #efd5ae 6%, var(--hatch-cushion) 68%, #a87456);
+      box-shadow: 0 19px 23px #261712a8, inset 0 3px 6px #fff1cd93, inset 0 -9px 15px #72432a69;
+    }
+    .cushion::before {
+      content: ""; position: absolute; inset: 12% 4% 16%;
+      border-bottom: 1px solid #92614375; border-radius: inherit;
+      box-shadow: 0 1px #fff3d25b;
+    }
+    .egg {
+      position: absolute; bottom: 25%; left: 50%; width: clamp(129px, 23vh, 218px); aspect-ratio: .8;
+      transform: translateX(-50%); isolation: isolate;
+      filter: drop-shadow(0 12px 13px #69432c73) drop-shadow(0 0 23px #f8daa12f);
+    }
+    .shell {
+      position: absolute; inset: 0; overflow: hidden;
+      border: 1px solid #fff4c9; border-radius: 50% 50% 48% 48% / 61% 61% 39% 39%;
+      background:
+        repeating-linear-gradient(101deg, #fff4d021 0 1px, transparent 1px 4px),
+        radial-gradient(ellipse at 25% 22%, #fffbe0 0%, #fff2c4 18%, transparent 53%),
+        radial-gradient(ellipse at 83% 77%, #b78c6a 3%, transparent 44%),
+        linear-gradient(118deg, #f3e2b8 8%, #eddaaa 42%, #d1a679 82%);
+      box-shadow: inset -15px -15px 30px #794b326e, inset 7px 8px 18px #fffbe359;
+    }
+    .shell::before, .shell::after {
+      content: ""; position: absolute; top: 61%; left: -9%; width: 118%; height: 13%;
+      border-bottom: 1px solid #986a4baa; border-radius: 50%; transform: rotate(-6deg);
+    }
+    .shell::after { top: 63%; border-color: #f7f1c7; opacity: .72; }
+    .upper { clip-path: polygon(0 0, 100% 0, 100% 57%, 69% 59%, 57% 53%, 46% 60%, 33% 55%, 0 61%); }
+    .lower { clip-path: polygon(0 61%, 33% 55%, 46% 60%, 57% 53%, 69% 59%, 100% 57%, 100% 100%, 0 100%); }
+    .stage[data-phase="waiting"] .upper { clip-path: none; }
+    .stage[data-phase="waiting"] .lower { visibility: hidden; }
+    .crack {
+      position: absolute; inset: 0; opacity: 0; color: var(--spark);
+      filter: drop-shadow(0 0 7px currentColor) drop-shadow(0 0 12px currentColor);
+    }
+    .crack::before {
+      content: ""; position: absolute; inset: 0; background: #fffae2;
+      clip-path: polygon(1% 61%, 33% 55%, 46% 60%, 57% 53%, 69% 59%, 99% 57%, 99% 58.8%, 69% 61%, 57% 55%, 46% 62%, 33% 57%, 1% 62.8%);
+    }
+    .burst {
+      position: absolute; width: 82%; height: 100%; left: 9%; top: 0; opacity: 0; pointer-events: none;
+      background: radial-gradient(ellipse at center, #fff5cbe6 0%, #e7e8a583 17%, transparent 52%);
+    }
+    .footing {
+      position: absolute; left: 50%; bottom: 17.7%; width: min(46%, 340px); height: 11%;
+      transform: translateX(-50%); opacity: 0; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(ellipse, #68433298 0%, #8d603d55 41%, transparent 73%);
+    }
+    .arrival {
+      position: absolute; left: 50%; bottom: 18%; width: min(42%, 320px); height: min(62%, 420px);
+      opacity: 0; pointer-events: none; transform: translateX(-50%); transform-origin: 50% 98%;
+      filter: drop-shadow(0 6px 8px #5a312a8c) drop-shadow(0 0 20px #f5c68d31);
+    }
+    .arrival canvas { display: block; width: 100%; height: 100%; }
+    .stage[data-phase="ready"] .egg { opacity: 0; }
+    .stage[data-phase="ready"] .footing { opacity: 1; }
+    .stage[data-phase="ready"] .arrival { opacity: 1; transform: translateX(-50%); }
+    .stage[data-play] .egg { animation: gather 1250ms ease-in-out both; }
+    .stage[data-play] .upper { animation: open-top 470ms 870ms var(--ease-ui) both; }
+    .stage[data-play] .lower { animation: open-bottom 470ms 900ms var(--ease-ui) both; }
+    .stage[data-play] .crack { animation: crack 400ms 690ms var(--ease-ui) both; }
+    .stage[data-play] .burst { animation: bloom 550ms 865ms var(--ease-ui) both; }
+    .stage[data-play] .arrival { animation: arrive 780ms 1010ms var(--ease-ui) both; }
+    .stage[data-play] .footing { animation: ground-in 470ms 1110ms var(--ease-ui) both; }
+    .stage[data-play] .cushion { animation: cushion-press 320ms 1510ms var(--ease-ui) both; }
+    @keyframes gather {
+      0% { transform: translateX(-50%); opacity: 1; }
+      18% { transform: translate(-50%, -2%) rotate(-6deg); }
+      34% { transform: translateX(-50%) rotate(4deg); }
+      48%, 55% { transform: translate(-50%, -3%) rotate(-2deg); }
+      68%, 87% { transform: translate(-50%, -5%) scale(1.025); opacity: 1; }
+      to { transform: translate(-50%, -8%) scale(1.06); opacity: 0; }
+    }
+    @keyframes open-top { from { transform: none; } to { transform: translate(-27%, -44%) rotate(-22deg); } }
+    @keyframes open-bottom { from { transform: none; } to { transform: translate(28%, 33%) rotate(16deg); } }
+    @keyframes crack { 0%, 100% { opacity: 0; } 36%, 62% { opacity: 1; } }
+    @keyframes bloom {
+      0%, 100% { opacity: 0; transform: scale(.83); }
+      28% { opacity: 1; transform: scale(1); }
+      73% { opacity: .18; transform: scale(1.18); }
+    }
+    @keyframes arrive {
+      from { opacity: 0; transform: translateX(-50%) translateY(26px) scale(.90); clip-path: inset(0 0 64% 0); }
+      36% { opacity: 1; transform: translateX(-50%); clip-path: inset(0 0 -9% 0); }
+      63% { transform: translateX(-50%) translateY(-12px) scale(1.015); }
+      86% { transform: translateX(-50%) scale(1.018, .984); }
+      to { opacity: 1; transform: translateX(-50%); clip-path: inset(0 0 -9% 0); }
+    }
+    @keyframes ground-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes cushion-press {
+      from, to { transform: translateX(-50%); }
+      48% { transform: translateX(-50%) scale(1.025, .91); }
+      79% { transform: translateX(-50%) scale(.997, 1.018); }
+    }
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 73px; }
+    .status h2 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+    .status p { margin: 0; color: var(--hatch-muted); font-size: 13px; }
+    .actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px 18px; }
+    body[data-view="hatch"] .go {
+      border-color: #f5db9a; color: var(--hatch-deep); background: #f2e0b3;
+    }
+    body[data-view="hatch"] .go:hover { background: #fff1ce; }
+    body[data-view="hatch"] .text { color: var(--hatch-muted); }
+    .meter { height: 4px; margin-top: 16px; border-radius: 99px; background: #ffffff22; overflow: hidden; }
+    .meter i { display: block; height: 100%; width: 0; background: #f2e0b3; }
+
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+    .pair figure { margin: 0; min-width: 0; }
+    .portrait-box {
+      height: 280px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 30%, #fff1bf, #ecd59c 70%);
+    }
+    .portrait-box.type {
+      position: relative;
+      background:
+        radial-gradient(ellipse at 50% 18%, #fff6d8, transparent 55%),
+        linear-gradient(180deg, #f6efe2, #e7d3b4 72%, #d7c09a);
+    }
+    .portrait-box canvas { width: 100%; height: 100%; display: block; }
+    .pair figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
+    label.field { display: block; margin-top: 18px; color: var(--muted); font-size: 13px; }
+    input[type="text"], select {
+      width: 100%; margin-top: 6px; min-height: 46px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+      color: var(--ink); font: inherit;
+    }
+    .fine { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+    .certificate {
+      display: grid; grid-template-rows: auto 1fr auto auto; gap: 0;
+      width: min(100%, 450px); aspect-ratio: 3 / 4; margin: 8px auto 0; padding: clamp(20px, 6vw, 32px);
+      background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius-panel);
+    }
+    .certificate-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .type { color: var(--muted); font-size: 13px; letter-spacing: .14em; }
+    .cert-portrait {
+      position: relative; overflow: hidden; min-height: 0; margin: 16px 0 0;
+      border: 1px solid var(--line); border-radius: 15px;
+      background: radial-gradient(ellipse at 52% 38%, #fff1bf, #ecd59c 65%, #dcc38e);
+    }
+    .cert-portrait canvas { position: absolute; inset: auto 0 4% 0; width: 100%; height: 88%; }
+    .cat-name { padding-block: 14px 12px; }
+    .cat-name h1 { font-size: clamp(36px, 8vw, 52px); overflow-wrap: anywhere; }
+    .cat-name p { margin: 6px 0 0; color: var(--muted); font-size: 14px; min-height: 1.4em; }
+    .profile { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+    .profile dt { color: var(--muted); font-size: 11px; }
+    .profile dd { margin: 4px 0 0; font-size: 14px; font-weight: 650; }
+    .certificate-footer { padding-top: 12px; border-top: 1px dashed #b7a78c; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 600px) {
+      .page { padding-inline: 16px; }
+      .masthead { min-height: 57px; }
+      .stage { height: clamp(350px, 68svh, 550px); }
+      .stage::before { inset: 8px; }
+      .cushion { width: 82%; }
+      .footer { flex-wrap: wrap; padding-top: 14px; }
+      .pair { grid-template-columns: 1fr; }
+      .portrait-box { height: 240px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .stage[data-play] *, .stage[data-play] *::before { animation: none; }
+    }
+    [hidden] { display: none !important; }
+  </style>
 </head>
-<body>
-  <header class="top">
-    <a class="brand" href="../../website/index.html">
-      <span class="mark"></span>
-      <b>摸鱼喵</b>
-      <small>领养预览</small>
-    </a>
-    <span class="step" id="stepLabel">01 遇见</span>
-  </header>
+<body data-view="upload">
+  <div class="page">
+    <header class="masthead">
+      <span class="brand"><img src="../../website/favicon.png" alt="">摸鱼喵 FishCat</span>
+      <span class="kind" id="step">01 放入</span>
+    </header>
 
-  <main>
-    <section class="view on" id="meet">
-      <p class="kicker">ADOPT</p>
-      <h1>桌上还空着<br>一个位置。</h1>
-      <p class="lead">把你家猫的照片放进来。两分钟后，它会从这颗蛋里出来，坐到你的键盘旁边。</p>
-      <button class="go" id="toUpload" type="button">放进第一张照片</button>
-    </section>
-
-    <section class="view" id="upload">
-      <div class="split">
-        <div class="stage-col">
-          <div class="nest" id="nest">
-            <div class="egg" id="egg">
-              <i class="shine"></i>
-              <i class="seam"></i>
-              <div class="photos" id="eggPhotos"></div>
-            </div>
-            <p class="whisper" id="whisper">蛋还是空的</p>
-          </div>
-        </div>
-        <div class="copy-col">
-          <p class="kicker">01</p>
-          <h1>先让它<br>看见你的猫。</h1>
-          <p class="lead">一张就够。正面、侧面、睡觉都行。最多三张，它会自己挑认得出来的部分。</p>
+    <main>
+      <section class="view on" id="upload">
+        <div class="paper-panel">
+          <p class="kicker">ADOPT</p>
+          <h1>先放进照片。</h1>
+          <p class="lead">一张就够，最多三张。正式版由自有服务器按这些照片生成皮肤。这一页只走仪式，猫用已经上线的互动猫 Live2D 出场。</p>
           <button class="drop" id="drop" type="button">
             <strong>把照片放在这里</strong>
-            <span>或点击选择 · JPG / PNG</span>
-            <input id="files" type="file" accept="image/*" multiple hidden />
+            <span>或点击选择 · JPG / PNG · 最多 3 张</span>
+            <input id="files" type="file" accept="image/*" multiple hidden>
           </button>
-          <button class="go" id="toShape" type="button" disabled>放进蛋里</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="view" id="shape">
-      <div class="split">
-        <div class="stage-col">
-          <div class="nest">
-            <div class="egg cracked" id="eggShape">
-              <i class="shine"></i>
-              <i class="seam"></i>
-              <div class="cat-ghost" id="ghost"></div>
-            </div>
-            <p class="whisper">雾还没散</p>
+          <div class="thumbs" id="thumbs"></div>
+          <div class="row">
+            <button class="go" id="toHatch" type="button" disabled>放进蛋里</button>
           </div>
         </div>
-        <div class="copy-col">
-          <p class="kicker">02</p>
-          <h1>告诉它<br>哪里像。</h1>
-          <div class="dials">
-            <div class="dial">
-              <span>毛色</span>
-              <div class="pills" id="colors">
-                <button type="button" data-color="orange" class="on"><i style="--dot:#ff9f4a"></i>橘</button>
-                <button type="button" data-color="black"><i style="--dot:#3a3a42"></i>黑</button>
-                <button type="button" data-color="gray"><i style="--dot:#9aa0aa"></i>灰</button>
-                <button type="button" data-color="white"><i style="--dot:#f4eee4"></i>白</button>
-                <button type="button" data-color="calico"><i style="--dot:#e5b868"></i>三花</button>
-              </div>
-            </div>
-            <div class="dial">
-              <span>花纹 <b id="patternValue">一点点</b></span>
-              <input id="pattern" type="range" min="0" max="100" value="28" />
-            </div>
-            <div class="dial">
-              <span>眼睛</span>
-              <div class="eyes" id="eyes">
-                <button type="button" data-eye="#c9a227" class="on" style="--dot:#c9a227"></button>
-                <button type="button" data-eye="#6f8f62" style="--dot:#6f8f62"></button>
-                <button type="button" data-eye="#4d6d8a" style="--dot:#4d6d8a"></button>
-                <button type="button" data-eye="#d8d2c6" style="--dot:#d8d2c6"></button>
-              </div>
-            </div>
+      </section>
+
+      <section class="view" id="hatch">
+        <div class="stage" id="stage" data-phase="waiting" aria-label="猫咪孵化">
+          <div class="room" aria-hidden="true">
+            <div class="alcove"></div>
+            <div class="lamp"></div>
+            <div class="floor"></div>
+            <div class="cushion"></div>
           </div>
-          <button class="go" id="toHatch" type="button">就这样，开始孵</button>
+          <div class="egg" aria-hidden="true">
+            <div class="shell upper"></div>
+            <div class="shell lower"></div>
+            <div class="crack"></div>
+          </div>
+          <div class="burst" aria-hidden="true"></div>
+          <div class="footing" aria-hidden="true"></div>
+          <div class="arrival" id="arrival"><canvas id="stageCanvas"></canvas></div>
         </div>
-      </div>
-    </section>
-
-    <section class="view" id="hatch">
-      <div class="nest big">
-        <div class="egg live" id="eggLive">
-          <i class="shine"></i>
-          <i class="seam"></i>
-          <div class="motes" id="motes"></div>
+        <div class="footer">
+          <div class="status" role="status">
+            <h2 id="hatchTitle">等待孵化</h2>
+            <p id="hatchNote">预计约 2 分钟</p>
+          </div>
+          <div class="actions">
+            <button class="go" id="previewOpen" type="button">预览里提前开壳</button>
+            <button class="text" id="replay" type="button" hidden>重播</button>
+            <button class="go" id="toName" type="button" hidden>给它起名</button>
+          </div>
         </div>
-      </div>
-      <p class="kicker" id="hatchKicker">孵化中</p>
-      <h1 id="hatchLine">毛还没长出来。</h1>
-      <div class="meter"><i id="meter"></i></div>
-      <p class="lead quiet">两分钟。你可以去倒杯水，蛋会自己摇。</p>
-      <button class="text" id="skip" type="button">预览里跳过等待</button>
-    </section>
+        <div class="meter" id="meterWrap"><i id="meter"></i></div>
+      </section>
 
-    <section class="view" id="born">
-      <p class="kicker">它出来了</p>
-      <h1 id="bornTitle">还没有名字。</h1>
-      <div class="pair">
-        <figure>
-          <div class="portrait" id="portraitA"></div>
-          <figcaption>坐在桌面上</figcaption>
-        </figure>
-        <figure>
-          <div class="portrait typing" id="portraitB"></div>
-          <figcaption>趴在键盘上</figcaption>
-        </figure>
-      </div>
-      <form class="name-form" id="nameForm">
-        <input id="name" maxlength="12" placeholder="叫它什么" autocomplete="off" />
-        <button class="go" id="finish" type="submit" disabled>带它回家</button>
-      </form>
-    </section>
+      <section class="view" id="name">
+        <div class="paper-panel">
+          <p class="kicker">相认</p>
+          <h1 id="nameTitle">还没有名字。</h1>
+          <div class="pair">
+            <figure>
+              <div class="portrait-box"><canvas id="canvasSit"></canvas></div>
+              <figcaption>坐在桌面上</figcaption>
+              <p class="fine" id="sitError" hidden></p>
+            </figure>
+            <figure>
+              <div class="portrait-box type"><canvas id="canvasType"></canvas></div>
+              <figcaption>趴在键盘上 · 同一只</figcaption>
+            </figure>
+          </div>
+          <label class="field">名字
+            <input id="nameInput" type="text" maxlength="12" placeholder="叫它什么" autocomplete="off">
+          </label>
+          <label class="field">一句小简介，可空
+            <input id="bioInput" type="text" maxlength="24" placeholder="爱蹲在光标旁边发呆" autocomplete="off">
+          </label>
+          <label class="field">性格，可空
+            <select id="traitInput">
+              <option value="">先不写</option>
+              <option>好奇 · 慢热</option>
+              <option>黏人 · 爱睡</option>
+              <option>高冷 · 挑食</option>
+              <option>活泼 · 爱闹</option>
+            </select>
+          </label>
+          <div class="row">
+            <button class="go" id="toCard" type="button" disabled>带它回家</button>
+          </div>
+          <p class="fine">名字会同时用在互动猫和打字猫上。正式接入后，两种模式和重启都读这一份。</p>
+        </div>
+      </section>
 
-    <section class="view" id="home">
-      <p class="kicker">HOME</p>
-      <h1 id="homeTitle">到家了。</h1>
-      <p class="lead" id="homeLead">同一只猫，一个坐着陪你，一个趴着敲键盘。</p>
-      <div class="portrait hero-cat" id="portraitHome"></div>
-      <div class="end-actions">
-        <button class="go" id="save" type="button">收下这只猫</button>
-        <button class="text" id="again" type="button">再孵一只</button>
-      </div>
-      <p class="fine">预览只保存你的选择。真实的猫，等互动猫 Live2D 上线后再长出来。</p>
-    </section>
-  </main>
+      <section class="view" id="home">
+        <div class="paper-panel" style="max-width:520px">
+          <p class="kicker">HOME</p>
+          <h1 id="homeTitle">到家了。</h1>
+          <article class="certificate" id="certificate" aria-label="领养证">
+            <header class="certificate-header">
+              <span class="brand"><img src="../../website/favicon.png" alt="">摸鱼喵 FishCat</span>
+              <span class="type">领养证</span>
+            </header>
+            <div class="cert-portrait"><canvas id="canvasCert"></canvas></div>
+            <div class="cat-name">
+              <h1 id="certName">小橘</h1>
+              <p id="certBio"></p>
+              <dl class="profile">
+                <div>
+                  <dt>桌面生日</dt>
+                  <dd id="certDate">2026.12.28</dd>
+                </div>
+                <div>
+                  <dt>性格</dt>
+                  <dd id="certTrait">未写</dd>
+                </div>
+              </dl>
+            </div>
+            <footer class="certificate-footer">yanmingzhang2000.github.io/fishcat</footer>
+          </article>
+          <div class="row">
+            <button class="go" id="bring" type="button">带回桌面</button>
+            <button class="ghost" id="saveCard" type="button">保存领养证</button>
+          </div>
+          <p class="fine" id="homeFine">预览不导入桌面，也不占用 3 套名额。生成完成后，「带回桌面」才会写入皮肤和名字。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../../desktop/src/live2d-cat/vendor/live2dcubismcore.min.js"></script>
+  <script src="../../desktop/src/live2d-cat/vendor/pixi.min.js"></script>
+  <script src="../../desktop/src/live2d-cat/vendor/cubism4.min.js"></script>
   <script src="./main.js"></script>
 </body>
 </html>
