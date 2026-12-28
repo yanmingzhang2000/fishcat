@@ -122,6 +122,19 @@ function buildCat() {
 }
 buildCat();
 
+// ---------- fur length control (shorthair experiment) ----------
+const furCut = { value: 0 }; // inward offset along normal, in model units
+function patchFurMaterial(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFurCut = furCut;
+    shader.vertexShader = 'uniform float uFurCut;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n transformed -= normal * uFurCut;'
+    );
+  };
+  mat.customProgramCacheKey = () => 'furcut';
+}
+
 // ---------- model loading ----------
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -132,6 +145,8 @@ const state = {
   mixer: null,
   clips: [],
   baseY: 0,
+  bones: {},          // named bones for procedural layer
+  skinMesh: null,     // morph target (blink)
 };
 
 function fitCamera(root) {
@@ -168,10 +183,21 @@ function showModelRoot(root, animations, { toon = false } = {}) {
   if (toon) applyToon(root);
   scene.add(root);
 
-  let headBone = null;
+  // patch fur material for length control
   root.traverse((o) => {
-    const n = (o.name || '').toLowerCase();
-    if (!headBone && (n === 'head' || n.includes('head') || n.includes('neck'))) headBone = o;
+    if (o.isMesh && o.material && /fur/i.test(o.material.name || '')) patchFurMaterial(o.material);
+  });
+
+  let headBone = null;
+  state.bones = {}; state.skinMesh = null;
+  root.traverse((o) => {
+    const n = o.name || '';
+    const nl = n.toLowerCase();
+    if (!headBone && (nl === 'head' || nl.includes('head') || nl.includes('neck'))) headBone = o;
+    if (/^(head|neck|earL|earR|tail[1-6]|chest_skin)$/.test(n)) state.bones[n] = o;
+    if (o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary && o.morphTargetDictionary.blink !== undefined) {
+      state.skinMesh = o;
+    }
   });
   state.headBone = headBone;
 
@@ -279,11 +305,113 @@ document.getElementById('fur').addEventListener('input', (e) => {
 });
 document.getElementById('look').addEventListener('input', (e) => { lookStrength = +e.target.value; });
 document.getElementById('breath').addEventListener('input', (e) => { breathRate = +e.target.value; });
+document.getElementById('furcut').addEventListener('input', (e) => { furCut.value = +e.target.value; });
 document.getElementById('toon').addEventListener('change', (e) => {
   useToon = e.target.checked;
   if (state.current) applyToon(state.current);
   else { buildCat(); }
 });
+
+// ---------- procedural action layer (additive, applied after mixer) ----------
+const tmpEuler = new THREE.Euler();
+const tmpQuat = new THREE.Quaternion();
+function addBoneRot(bone, x, y, z) {
+  if (!bone) return;
+  tmpEuler.set(x, y, z);
+  tmpQuat.setFromEuler(tmpEuler);
+  bone.quaternion.multiply(tmpQuat);
+}
+const procState = {
+  nextBlink: 2, blinkT: -1,
+  nextEarTwitch: 4, earTwitchT: -1, earSide: 1,
+  nextHeadTilt: 7, headTiltT: -1, headTiltDir: 1,
+};
+function applyProceduralLayer(dt, t) {
+  const b = state.bones;
+
+  // -- blink (morph target): quick close-open --
+  if (state.skinMesh) {
+    let close = 0;
+    if (procState.blinkT < 0 && t >= procState.nextBlink) procState.blinkT = 0;
+    if (procState.blinkT >= 0) {
+      procState.blinkT += dt;
+      const p = procState.blinkT / 0.18;
+      close = Math.sin(Math.min(1, p) * Math.PI);
+      if (procState.blinkT >= 0.18) {
+        procState.blinkT = -1;
+        procState.nextBlink = t + 1.5 + Math.random() * 4;
+      }
+    }
+    // double-blink occasionally
+    if (procState.blinkT < 0 && Math.random() < dt * 0.08) { procState.blinkT = 0; }
+    state.skinMesh.morphTargetInfluences[0] = close;
+  }
+
+  // -- ear twitch: quick rotate pulse --
+  if (procState.earTwitchT < 0 && t >= procState.nextEarTwitch) {
+    procState.earTwitchT = 0;
+    procState.earSide = Math.random() < 0.5 ? -1 : 1;
+  }
+  if (procState.earTwitchT >= 0) {
+    procState.earTwitchT += dt;
+    const p = procState.earTwitchT / 0.3;
+    const a = Math.sin(Math.min(1, p) * Math.PI) * 0.28 * procState.earSide;
+    addBoneRot(procState.earSide < 0 ? b.earL : b.earR, 0, 0, a);
+    if (procState.earTwitchT >= 0.3) {
+      procState.earTwitchT = -1;
+      procState.nextEarTwitch = t + 3 + Math.random() * 6;
+    }
+  }
+
+  // -- head tilt (歪头): hold briefly --
+  let tiltZ = 0;
+  if (procState.headTiltT < 0 && t >= procState.nextHeadTilt) {
+    procState.headTiltT = 0;
+    procState.headTiltDir = Math.random() < 0.5 ? -1 : 1;
+  }
+  if (procState.headTiltT >= 0) {
+    procState.headTiltT += dt;
+    const p = procState.headTiltT / 1.6;
+    // ease in, hold, ease out
+    const env = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1;
+    tiltZ = 0.3 * procState.headTiltDir * Math.max(0, env);
+    addBoneRot(b.head, 0, 0, 0.3 * procState.headTiltDir * Math.max(0, env));
+    if (procState.headTiltT >= 1.6) {
+      procState.headTiltT = -1;
+      procState.nextHeadTilt = t + 6 + Math.random() * 9;
+    }
+  }
+
+  // -- look follow: additive on head/neck (works on top of any clip) --
+  const look = lookStrength;
+  addBoneRot(b.neck, -pointer.y * 0.12 * look, pointer.x * 0.18 * look, 0);
+  addBoneRot(b.head, -pointer.y * 0.22 * look, pointer.x * 0.3 * look, tiltZ ? 0 : 0);
+
+  // -- tail wag: phase-offset sine along the chain --
+  const clipName = activeAction ? activeAction.getClip().name : '';
+  const locomotion = /walk|run/.test(clipName);
+  const wagAmp = locomotion ? 0.05 : 0.16 + reaction * 0.3;
+  const wagSpeed = locomotion ? 6 : 2.4 + reaction * 7;
+  for (let i = 1; i <= 6; i++) {
+    const bone = b['tail' + i];
+    if (!bone) continue;
+    const phase = (i - 1) * 0.55;
+    addBoneRot(bone, 0, Math.sin(t * wagSpeed + phase) * wagAmp * (0.6 + i * 0.08), 0);
+  }
+
+  // -- ears back when startled --
+  const startle = Math.sin(reaction * Math.PI);
+  if (startle > 0.01) {
+    addBoneRot(b.earL, -startle * 0.3, 0, startle * 0.2);
+    addBoneRot(b.earR, -startle * 0.3, 0, -startle * 0.2);
+  }
+
+  // -- breathing: subtle chest scale --
+  if (b.chest_skin) {
+    const s = 1 + Math.sin(t * breathRate) * 0.012;
+    b.chest_skin.scale.setScalar(s);
+  }
+}
 
 // ---------- animation loop ----------
 const clock = new THREE.Clock();
@@ -298,13 +426,14 @@ function animate() {
   if (state.current) {
     // animation mixer
     if (state.mixer) state.mixer.update(dt);
+    applyProceduralLayer(dt, t);
     // look: rotate head bone (if not animated) or gently turn whole body
     if (state.headBone && !state.mixer) {
       const targetY = pointer.x * 0.55 * lookStrength;
       const targetX = -pointer.y * 0.3 * lookStrength;
       state.headBone.rotation.y += (targetY - state.headBone.rotation.y) * Math.min(1, dt * 8);
       state.headBone.rotation.x += (targetX - state.headBone.rotation.x) * Math.min(1, dt * 8);
-    } else {
+    } else if (!state.mixer) {
       const targetRot = pointer.x * 0.22 * lookStrength;
       state.current.rotation.y += (targetRot - state.current.rotation.y) * Math.min(1, dt * 5);
     }
