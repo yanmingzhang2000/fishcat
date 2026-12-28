@@ -250,6 +250,19 @@ function applyPose(model, pose) {
   setParam(core, 'CatParamRightHandDown', 0);
 }
 
+// The Cubism runtime keeps one shader singleton for the whole page. A model
+// only rebinds it when it first renders in a context, so whichever canvas
+// set it up last wins and the others draw nothing. Force a rebind whenever
+// the context changes.
+let lastGL = null;
+function drawCat(model, app) {
+  if (lastGL !== app.renderer.gl) {
+    model.glContextID = -1;
+    lastGL = app.renderer.gl;
+  }
+  app.renderer.render(app.stage);
+}
+
 function copyModel(cat) {
   const shot = document.createElement('canvas');
   shot.width = cat.canvas.width;
@@ -267,7 +280,7 @@ function copyModel(cat) {
   parent.removeChild(model);
   app.stage.addChild(model);
   model.update(16);
-  app.renderer.render(app.stage);
+  drawCat(model, app);
   const page = document.createElement('canvas');
   page.width = shot.width;
   page.height = shot.height;
@@ -300,7 +313,7 @@ function paintCats() {
       || (cat.canvas.id === 'canvasCert' && active === 'home');
     if (!visible || cat.canvas.offsetWidth === 0) return;
     cat.model.update(16);
-    cat.app.renderer.render(cat.app.stage);
+    drawCat(cat.model, cat.app);
   });
   if (active === 'name') showSitStill();
 }
@@ -379,8 +392,9 @@ async function bootCats() {
           || ((cat.canvas.id === 'canvasSit' || cat.canvas.id === 'canvasType') && active === 'name')
           || (cat.canvas.id === 'canvasCert' && active === 'home');
         if (!visible || cat.canvas.offsetWidth === 0) return;
+        if (cat.canvas.style.visibility === 'hidden') return;
         cat.model.update(dt);
-        cat.app.renderer.render(cat.app.stage);
+        drawCat(cat.model, cat.app);
       });
       requestAnimationFrame(loop);
     };
