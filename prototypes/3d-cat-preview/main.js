@@ -413,6 +413,100 @@ function applyProceduralLayer(dt, t) {
   }
 }
 
+// ---------- autonomous behavior state machine ----------
+const auto = {
+  enabled: true,
+  behavior: null,
+  behaviorEndsAt: 0,
+  moveTargetX: null,
+  faceY: 0,
+  moveSpeed: 0,
+  afterBehavior: null, // forced next (wake chain: sleep -> stretch -> walk)
+  sleepAllowedAt: 0,   // cooldown: no sleeping again right away
+};
+const BEHAVIORS = [
+  { clip: 'idle',    weight: 2,   dur: [3, 6] },
+  { clip: 'walk',    weight: 2,   dur: [3, 6] },
+  { clip: 'sit',     weight: 2,   dur: [5, 10] },
+  { clip: 'lie',     weight: 1.5, dur: [5, 10] },
+  { clip: 'sleep',   weight: 0.5, dur: [6, 10] },
+  { clip: 'stretch', weight: 1,   dur: [3, 4.5] },
+  { clip: 'groom',   weight: 1.5, dur: [4, 7] },
+  { clip: 'paw',     weight: 0.8, dur: [2, 3] },
+  { clip: 'run',     weight: 0.5, dur: [2, 3] },
+];
+function pickBehavior(t) {
+  const pool = BEHAVIORS.filter(b => b.clip !== 'sleep' || t >= auto.sleepAllowedAt);
+  const total = pool.reduce((s, b) => s + b.weight, 0);
+  let r = Math.random() * total;
+  for (const b of pool) { r -= b.weight; if (r <= 0) return b; }
+  return pool[0];
+}
+function findClip(name) { return state.clips.find(c => c.name === name); }
+function startBehavior(def, t) {
+  auto.behavior = def;
+  const d = def.dur[0] + Math.random() * (def.dur[1] - def.dur[0]);
+  auto.behaviorEndsAt = t + d;
+  const clip = findClip(def.clip);
+  if (clip) {
+    playClip(clip);
+    const i = state.clips.indexOf(clip);
+    if (i >= 0) animSelect.value = String(i);
+  }
+  if (def.clip === 'walk' || def.clip === 'run') {
+    auto.moveTargetX = (Math.random() * 2 - 1) * 1.1;
+    auto.faceY = (auto.moveTargetX > state.current.position.x ? 1 : -1) * Math.PI / 2;
+    auto.moveSpeed = def.clip === 'run' ? 1.3 : 0.55;
+  } else {
+    auto.moveTargetX = null;
+    auto.faceY = 0;
+  }
+  // wake chain: sleep -> stretch -> walk (cats get active after naps)
+  if (def.clip === 'sleep') {
+    auto.sleepAllowedAt = t + 45;
+    auto.afterBehavior = BEHAVIORS.find(b => b.clip === 'stretch');
+    auto.afterBehavior.next = BEHAVIORS.find(b => b.clip === 'walk');
+  } else {
+    auto.afterBehavior = def.next || null;
+    if (auto.afterBehavior) auto.afterBehavior.next = null;
+  }
+}
+function updateAutonomy(dt, t) {
+  if (!state.current || !state.mixer) return;
+  const root = state.current;
+  if (auto.behavior && auto.moveTargetX !== null) {
+    // walking / running across the scene
+    const dx = auto.moveTargetX - root.position.x;
+    const step = auto.moveSpeed * dt;
+    if (Math.abs(dx) <= step) root.position.x = auto.moveTargetX;
+    else root.position.x += Math.sign(dx) * step;
+    const targetY = Math.abs(dx) > 0.02 ? auto.faceY : 0;
+    root.rotation.y += (targetY - root.rotation.y) * Math.min(1, dt * 6);
+    if (Math.abs(auto.moveTargetX - root.position.x) < 0.02 && t < auto.behaviorEndsAt - 0.5) {
+      auto.behaviorEndsAt = Math.min(auto.behaviorEndsAt, t + 0.8);
+    }
+  } else if (auto.behavior) {
+    // drift back to face the camera
+    root.rotation.y += (0 - root.rotation.y) * Math.min(1, dt * 4);
+  }
+  if (t >= auto.behaviorEndsAt) {
+    if (auto.afterBehavior) {
+      startBehavior(auto.afterBehavior, t);
+    } else {
+      let next = pickBehavior(t);
+      if (auto.behavior && next.clip === auto.behavior.clip && next.clip !== 'idle') next = BEHAVIORS[0];
+      startBehavior(next, t);
+    }
+  }
+}
+
+// UI: auto toggle + manual override
+const autoChk = document.getElementById('autobehave');
+autoChk.addEventListener('change', () => { auto.enabled = autoChk.checked; });
+animSelect.addEventListener('change', () => {
+  auto.enabled = false; autoChk.checked = false;
+});
+
 // ---------- animation loop ----------
 const clock = new THREE.Clock();
 let nextBlink = 1.5, blinkT = -1;
@@ -426,6 +520,7 @@ function animate() {
   if (state.current) {
     // animation mixer
     if (state.mixer) state.mixer.update(dt);
+    if (auto.enabled) updateAutonomy(dt, t);
     applyProceduralLayer(dt, t);
     // look: rotate head bone (if not animated) or gently turn whole body
     if (state.headBone && !state.mixer) {
