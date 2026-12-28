@@ -22,6 +22,8 @@
     color: #9aa3b2; font: 13px "Segoe UI", system-ui, sans-serif;
     background: rgba(20,22,28,.7); padding: 8px 14px; border-radius: 8px; }
   body.dragging #drop-tip { color: #ffd76e; border: 1px dashed #ffd76e; }
+  #panel button { background: #3a3f4d; color: #e8e4da; border: none; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  #panel button.active { background: #f5a54a; color: #1c1f27; }
 </style>
 <script type="importmap">
 {
@@ -37,9 +39,17 @@
 <div id="panel">
   <h1>3D 猫 · 第一步观感验证</h1>
   <label>毛色 <input type="color" id="fur" value="#f5a54a"></label>
+  <label>动作 <select id="anim" style="display:none"></select></label>
   <label>转头幅度 <input type="range" id="look" min="0" max="1" step="0.05" value="0.6"></label>
   <label>呼吸节奏 <input type="range" id="breath" min="0.5" max="3" step="0.1" value="1.4"></label>
   <label>Toon 渲染 <input type="checkbox" id="toon" checked></label>
+  <label>模型
+    <span>
+      <button id="btn-proc">程序猫</button>
+      <button id="btn-glb">虎斑猫</button>
+      <button id="btn-real">真猫</button>
+    </span>
+  </label>
   <div class="hint">点击猫有反应；把 .glb 拖进页面可替换为真实模型（Quaternius / Kenney 等免费低模均可）。</div>
 </div>
 <div id="drop-tip">拖入 .glb 模型文件</div>
