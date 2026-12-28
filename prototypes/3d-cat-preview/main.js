@@ -217,11 +217,14 @@ function pickIdle(clips) {
 }
 
 let activeAction = null;
+let fadingActions = [], fadingUntil = 0;
 function playClip(clip) {
   if (!state.mixer || !clip) return;
-  if (activeAction) activeAction.fadeOut(0.25);
+  if (activeAction) { activeAction.fadeOut(0.25); fadingActions.push(activeAction); }
   activeAction = state.mixer.clipAction(clip);
   activeAction.reset().setLoop(THREE.LoopRepeat).fadeIn(0.25).play();
+  fadingActions.push(activeAction);
+  fadingUntil = clock.elapsedTime + 0.4;
 }
 
 // built-in models
@@ -284,9 +287,11 @@ document.body.addEventListener('drop', (e) => {
 
 // ---------- interaction state ----------
 const pointer = new THREE.Vector2(0, 0);
+let lastPointerMove = -999;
 window.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -((e.clientY / window.innerHeight) * 2 - 1);
+  lastPointerMove = clock.elapsedTime;
 });
 let reaction = 0;
 window.addEventListener('pointerdown', () => { reaction = 1; });
@@ -318,10 +323,12 @@ const tmpQuat = new THREE.Quaternion();
 const baseQuats = new Map(); // bone name -> quaternion WITHOUT procedural offset
 // each frame: bones animated by the active clip are freshly written by the mixer
 // (their current value IS the base); non-animated bones keep their snapshot.
-function refreshBaseQuats() {
+function refreshBaseQuats(t) {
   const animated = new Set();
-  if (activeAction) {
-    for (const tr of activeAction.getClip().tracks) animated.add(tr.name.split('.')[0]);
+  const actions = [activeAction, ...(t < fadingUntil ? fadingActions : [])];
+  for (const a of actions) {
+    if (!a) continue;
+    for (const tr of a.getClip().tracks) animated.add(tr.name.split('.')[0]);
   }
   for (const [name, bone] of Object.entries(state.bones)) {
     if (animated.has(name) || !baseQuats.has(name)) {
@@ -337,6 +344,7 @@ function addBoneRot(name, x, y, z) {
   tmpQuat.setFromEuler(tmpEuler);
   bone.quaternion.copy(base).multiply(tmpQuat);
 }
+const lookCur = { x: 0, y: 0 };
 const procState = {
   nextBlink: 2, blinkT: -1,
   nextEarTwitch: 4, earTwitchT: -1, earSide: 1,
@@ -389,21 +397,28 @@ function applyProceduralLayer(dt, t) {
     // ease in, hold, ease out
     const env = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1;
     tiltZ = 0.3 * procState.headTiltDir * Math.max(0, env);
-    addBoneRot("head", 0, 0, 0.3 * procState.headTiltDir * Math.max(0, env));
     if (procState.headTiltT >= 1.6) {
       procState.headTiltT = -1;
       procState.nextHeadTilt = t + 6 + Math.random() * 9;
     }
   }
 
-  // -- look follow: additive on head/neck (works on top of any clip) --
-  const look = lookStrength;
-  addBoneRot("neck", -pointer.y * 0.12 * look, pointer.x * 0.18 * look, 0);
-  addBoneRot("head", -pointer.y * 0.22 * look, pointer.x * 0.3 * look, 0);
+  // -- look follow: smoothed, returns to neutral 2.5s after the mouse stops --
+  const mouseIdle = t - lastPointerMove > 2.5;
+  const lookTargetX = mouseIdle ? 0 : pointer.x;
+  const lookTargetY = mouseIdle ? 0 : pointer.y;
+  lookCur.x += (lookTargetX - lookCur.x) * Math.min(1, dt * 5);
+  lookCur.y += (lookTargetY - lookCur.y) * Math.min(1, dt * 5);
+  const clipName = activeAction ? activeAction.getClip().name : '';
+  // wakefulness damping: a sleeping cat should not track the cursor
+  const wake = /sleep/i.test(clipName) ? 0.1 : /lie/i.test(clipName) ? 0.4 : 1;
+  const look = lookStrength * wake;
+  addBoneRot("neck", -lookCur.y * 0.1 * look, lookCur.x * 0.14 * look, 0);
+  addBoneRot("head", -lookCur.y * 0.2 * look, lookCur.x * 0.26 * look, tiltZ);
 
   // -- tail wag: phase-offset sine along the chain --
-  const clipName = activeAction ? activeAction.getClip().name : '';
-  const locomotion = /walk|run/.test(clipName);
+  const tailClip = activeAction ? activeAction.getClip().name : '';
+  const locomotion = /walk|run/.test(tailClip);
   const wagAmp = locomotion ? 0.05 : 0.16 + reaction * 0.3;
   const wagSpeed = locomotion ? 6 : 2.4 + reaction * 7;
   for (let i = 1; i <= 6; i++) {
@@ -534,7 +549,7 @@ function animate() {
   if (state.current) {
     // animation mixer
     if (state.mixer) state.mixer.update(dt);
-    refreshBaseQuats();
+    refreshBaseQuats(t);
     if (auto.enabled) updateAutonomy(dt, t);
     applyProceduralLayer(dt, t);
     // look: rotate head bone (if not animated) or gently turn whole body
