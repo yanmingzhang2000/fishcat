@@ -165,7 +165,26 @@ function applyToon(root) {
   });
 }
 
-function showModelRoot(root, animations, { toon = false } = {}) {
+function collectRig(root, existingRest) {
+  state.bones = {}; state.skinMesh = null;
+  let headBone = null;
+  root.traverse((o) => {
+    const n = o.name || '';
+    const nl = n.toLowerCase();
+    if (!headBone && (nl === 'head' || nl.includes('head') || nl.includes('neck'))) headBone = o;
+    if (/^(head|neck|earL|earR|tail[1-6]|chest_skin)$/.test(n)) state.bones[n] = o;
+    if (o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary && o.morphTargetDictionary.blink !== undefined) {
+      state.skinMesh = o;
+    }
+  });
+  state.headBone = headBone;
+  if (existingRest) return existingRest;
+  const rest = new Map();
+  for (const [name, bone] of Object.entries(state.bones)) rest.set(name, bone.quaternion.clone());
+  return rest;
+}
+
+function showModelRoot(root, animations, { toon = false, rest: restIn = null } = {}) {
   if (state.current) { scene.remove(state.current); }
   scene.remove(cat);
   state.current = root; state.headBone = null; state.mixer = null; state.clips = [];
@@ -188,18 +207,9 @@ function showModelRoot(root, animations, { toon = false } = {}) {
     if (o.isMesh && o.material && /fur/i.test(o.material.name || '')) patchFurMaterial(o.material);
   });
 
-  let headBone = null;
-  state.bones = {}; state.skinMesh = null;
-  root.traverse((o) => {
-    const n = o.name || '';
-    const nl = n.toLowerCase();
-    if (!headBone && (nl === 'head' || nl.includes('head') || nl.includes('neck'))) headBone = o;
-    if (/^(head|neck|earL|earR|tail[1-6]|chest_skin)$/.test(n)) state.bones[n] = o;
-    if (o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary && o.morphTargetDictionary.blink !== undefined) {
-      state.skinMesh = o;
-    }
-  });
-  state.headBone = headBone;
+  const rest = restIn ? collectRig(root, restIn) : collectRig(root);
+  restQuats.clear();
+  for (const [name, q] of rest) restQuats.set(name, q.clone());
 
   if (animations && animations.length) {
     state.clips = animations;
@@ -238,12 +248,13 @@ function showProcedural() {
 function showBuiltIn(path, opts) {
   if (modelCache[path]) {
     const c = modelCache[path];
-    showModelRoot(c.root, c.clips, opts);
+    showModelRoot(c.root, c.clips, { ...opts, rest: c.rest });
     return;
   }
   loader.load(path, (g) => {
-    modelCache[path] = { root: g.scene, clips: g.animations || [] };
-    showModelRoot(g.scene, g.animations || [], opts);
+    const rest = collectRig(g.scene);
+    modelCache[path] = { root: g.scene, clips: g.animations || [], rest };
+    showModelRoot(g.scene, g.animations || [], { ...opts, rest });
   });
 }
 
@@ -282,7 +293,7 @@ document.body.addEventListener('drop', (e) => {
   const f = e.dataTransfer.files && e.dataTransfer.files[0];
   if (!f || !/\.glb$/i.test(f.name)) return;
   const url = URL.createObjectURL(f);
-  loader.load(url, (g) => { setActive(null); showModelRoot(g.scene, g.animations || [], { toon: useToon }); });
+  loader.load(url, (g) => { setActive(null); const rest = collectRig(g.scene); showModelRoot(g.scene, g.animations || [], { toon: useToon, rest }); });
 });
 
 // ---------- interaction state ----------
@@ -350,6 +361,25 @@ const procState = {
   nextEarTwitch: 4, earTwitchT: -1, earSide: 1,
   nextHeadTilt: 7, headTiltT: -1, headTiltDir: 1,
 };
+// ---- joint cone clamps: neck is a stalk, not a ball joint ----
+const restQuats = new Map(); // bone name -> bind-pose local quaternion
+const _rr = new THREE.Quaternion();
+function clampJoint(name, maxAngle) {
+  const bone = state.bones[name];
+  const rest = restQuats.get(name);
+  if (!bone || !rest) return;
+  _rr.copy(rest).invert().multiply(bone.quaternion); // deviation from bind pose
+  const w = THREE.MathUtils.clamp(_rr.w, -1, 1);
+  const angle = 2 * Math.acos(w);
+  if (angle <= maxAngle) return;
+  const half = maxAngle / 2;
+  let ax = _rr.x, ay = _rr.y, az = _rr.z;
+  if (w < 0) { ax = -ax; ay = -ay; az = -az; }
+  const len = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+  _rr.set(ax / len * Math.sin(half), ay / len * Math.sin(half), az / len * Math.sin(half), Math.cos(half));
+  bone.quaternion.copy(rest).multiply(_rr);
+}
+
 // ---- hard head-yaw clamp: head never twists more than 120 deg vs body ----
 const MAX_HEAD_YAW = THREE.MathUtils.degToRad(120);
 const _hq = new THREE.Quaternion(), _bq = new THREE.Quaternion(), _rel = new THREE.Quaternion(),
@@ -482,8 +512,10 @@ function applyProceduralLayer(dt, t) {
     state.bones.chest_skin.scale.setScalar(s);
   }
 
-  // -- hard clamp: head yaw vs body <= 120 deg, applied last --
+  // -- hard clamps, applied last: yaw vs body, then per-joint cones --
   clampHeadYaw();
+  clampJoint('head', THREE.MathUtils.degToRad(75));
+  clampJoint('neck', THREE.MathUtils.degToRad(60));
 }
 
 // ---------- autonomous behavior state machine ----------
@@ -516,6 +548,11 @@ function pickBehavior(t) {
   return pool[0];
 }
 function findClip(name) { return state.clips.find(c => c.name === name); }
+function chain2(...defs) {
+  for (let i = 0; i < defs.length - 1; i++) defs[i].next = defs[i + 1];
+  defs[defs.length - 1].next = null;
+  return defs[0];
+}
 function startBehavior(def, t) {
   auto.behavior = def;
   const d = def.dur[0] + Math.random() * (def.dur[1] - def.dur[0]);
@@ -534,11 +571,20 @@ function startBehavior(def, t) {
     auto.moveTargetX = null;
     auto.faceY = 0;
   }
-  // wake chain: sleep -> stretch -> walk (cats get active after naps)
+  // wake chain: lie -> sleep -> stretch -> walk; never fold straight from sit
   if (def.clip === 'sleep') {
     auto.sleepAllowedAt = t + 45;
-    auto.afterBehavior = BEHAVIORS.find(b => b.clip === 'stretch');
-    auto.afterBehavior.next = BEHAVIORS.find(b => b.clip === 'walk');
+    const lie = BEHAVIORS.find(b => b.clip === 'lie');
+    const stretch = BEHAVIORS.find(b => b.clip === 'stretch');
+    const walk = BEHAVIORS.find(b => b.clip === 'walk');
+    if (def.chained) {
+      auto.afterBehavior = chain2(stretch, walk);
+    } else {
+      const currentClip = activeAction ? activeAction.getClip().name : '';
+      auto.afterBehavior = currentClip === 'lie'
+        ? chain2(stretch, walk)
+        : chain2({ ...lie, dur: [2.5, 4] }, { ...def, chained: true }, stretch, walk);
+    }
   } else {
     auto.afterBehavior = def.next || null;
     if (auto.afterBehavior) auto.afterBehavior.next = null;
