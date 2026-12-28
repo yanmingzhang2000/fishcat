@@ -350,7 +350,51 @@ const procState = {
   nextEarTwitch: 4, earTwitchT: -1, earSide: 1,
   nextHeadTilt: 7, headTiltT: -1, headTiltDir: 1,
 };
+// ---- hard head-yaw clamp: head never twists more than 120 deg vs body ----
+const MAX_HEAD_YAW = THREE.MathUtils.degToRad(120);
+const _hq = new THREE.Quaternion(), _bq = new THREE.Quaternion(), _rel = new THREE.Quaternion(),
+      _twist = new THREE.Quaternion(), _swing = new THREE.Quaternion(), _pw = new THREE.Quaternion();
+const _up = new THREE.Vector3(0, 1, 0);
+
+function clampHeadYaw() {
+  const head = state.bones.head;
+  const root = state.current;
+  if (!head || !root) return;
+  head.getWorldQuaternion(_hq);
+  root.getWorldQuaternion(_bq);
+  // head orientation relative to the body
+  _rel.copy(_bq).invert().multiply(_hq);
+  // swing-twist decomposition around the body's up axis
+  const d = _rel.x * _up.x + _rel.y * _up.y + _rel.z * _up.z;
+  _twist.set(_up.x * d, _up.y * d, _up.z * d, _rel.w);
+  if (_twist.lengthSq() < 1e-8) return;
+  _twist.normalize();
+  const sinHalf = Math.sqrt(Math.max(0, 1 - _twist.w * _twist.w));
+  const angle = 2 * Math.acos(THREE.MathUtils.clamp(_twist.w, -1, 1));
+  if (angle <= MAX_HEAD_YAW || sinHalf < 1e-6) return;
+  // rescale the twist component to the max angle, keep the swing untouched
+  const s = Math.sin(MAX_HEAD_YAW / 2) / sinHalf;
+  _twist.set(_twist.x * s, _twist.y * s, _twist.z * s, Math.cos(MAX_HEAD_YAW / 2));
+  _swing.copy(_rel).multiply(_twist.clone().invert());
+  _rel.copy(_swing).multiply(_twist);
+  // back into head-bone local space
+  head.parent.getWorldQuaternion(_pw).invert();
+  _hq.copy(_bq).multiply(_rel);
+  head.quaternion.copy(_pw).multiply(_hq);
+}
+
+// per-clip attention profile: busy actions get zero cursor tracking & micro-actions
+function attentionLevel(clipName) {
+  if (/groom|paw|stretch/i.test(clipName)) return { look: 0, micro: 0 };
+  if (/sleep/i.test(clipName)) return { look: 0.1, micro: 0.2 };
+  if (/walk|run/i.test(clipName)) return { look: 0.2, micro: 0.4 };
+  if (/lie/i.test(clipName)) return { look: 0.4, micro: 0.6 };
+  return { look: 1, micro: 1 };
+}
+
 function applyProceduralLayer(dt, t) {
+  const clipName = activeAction ? activeAction.getClip().name : '';
+  const attn = attentionLevel(clipName);
   // -- blink (morph target): quick close-open --
   if (state.skinMesh) {
     let close = 0;
@@ -377,7 +421,7 @@ function applyProceduralLayer(dt, t) {
   if (procState.earTwitchT >= 0) {
     procState.earTwitchT += dt;
     const p = procState.earTwitchT / 0.3;
-    const a = Math.sin(Math.min(1, p) * Math.PI) * 0.28 * procState.earSide;
+    const a = Math.sin(Math.min(1, p) * Math.PI) * 0.28 * procState.earSide * attn.micro;
     addBoneRot(procState.earSide < 0 ? "earL" : "earR", 0, 0, a);
     if (procState.earTwitchT >= 0.3) {
       procState.earTwitchT = -1;
@@ -396,7 +440,7 @@ function applyProceduralLayer(dt, t) {
     const p = procState.headTiltT / 1.6;
     // ease in, hold, ease out
     const env = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1;
-    tiltZ = 0.3 * procState.headTiltDir * Math.max(0, env);
+    tiltZ = 0.3 * procState.headTiltDir * Math.max(0, env) * attn.micro;
     if (procState.headTiltT >= 1.6) {
       procState.headTiltT = -1;
       procState.nextHeadTilt = t + 6 + Math.random() * 9;
@@ -409,10 +453,7 @@ function applyProceduralLayer(dt, t) {
   const lookTargetY = mouseIdle ? 0 : pointer.y;
   lookCur.x += (lookTargetX - lookCur.x) * Math.min(1, dt * 5);
   lookCur.y += (lookTargetY - lookCur.y) * Math.min(1, dt * 5);
-  const clipName = activeAction ? activeAction.getClip().name : '';
-  // wakefulness damping: a sleeping cat should not track the cursor
-  const wake = /sleep/i.test(clipName) ? 0.1 : /lie/i.test(clipName) ? 0.4 : /walk|run/i.test(clipName) ? 0.2 : 1;
-  const look = lookStrength * wake;
+  const look = lookStrength * attn.look;
   addBoneRot("neck", -lookCur.y * 0.1 * look, lookCur.x * 0.14 * look, 0);
   addBoneRot("head", -lookCur.y * 0.2 * look, lookCur.x * 0.26 * look, tiltZ);
 
@@ -425,7 +466,7 @@ function applyProceduralLayer(dt, t) {
     const bone = state.bones["tail" + i];
     if (!bone) continue;
     const phase = (i - 1) * 0.55;
-    addBoneRot("tail" + i, 0, Math.sin(t * wagSpeed + phase) * wagAmp * (0.6 + i * 0.08), 0);
+    addBoneRot("tail" + i, 0, Math.sin(t * wagSpeed + phase) * wagAmp * (0.6 + i * 0.08) * Math.max(0.3, attn.micro), 0);
   }
 
   // -- ears back when startled --
@@ -440,6 +481,9 @@ function applyProceduralLayer(dt, t) {
     const s = 1 + Math.sin(t * breathRate) * 0.012;
     state.bones.chest_skin.scale.setScalar(s);
   }
+
+  // -- hard clamp: head yaw vs body <= 120 deg, applied last --
+  clampHeadYaw();
 }
 
 // ---------- autonomous behavior state machine ----------
