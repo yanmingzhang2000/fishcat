@@ -253,7 +253,7 @@ cd ..\fishcat-live2d
 启动提示：
 
 ```text
-请严格按仓库根目录的 VISUAL_UPGRADE_EXECUTION.md 执行。
+请严格按 docs/VISUAL_UPGRADE_EXECUTION.md 执行。
 当前任务是主互动猫的 Live2D 独立预览，不是位图序列帧升级，也不是修改打字猫。
 第一阶段只做需求理解、Live2D 管线调研和只读代码盘点，不修改文件。
 ```

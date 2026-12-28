@@ -96,4 +96,4 @@ PowerShell：
 | `README.md` | 项目入口、目录结构、开发与构建方式 |
 | `ROADMAP.md` | 产品方向、阶段状态、功能变更记录 |
 | `RELEASE.md` | 当前版本、发布产物、哈希、发布检查清单 |
-| `marketing/docs/` | 营销策略与阶段性快照；不承担当前发布元数据 |
+| 营销资料 | 已迁移至 [Fx-Matrix 仓库](https://github.com/yanmingzhang2000/Fx-Matrix)；本文件不承担营销文档职责 |

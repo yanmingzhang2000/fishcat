@@ -10,7 +10,7 @@ FishCat 是一个 Windows 桌面电子宠物项目，包含 Tauri 桌面应用�
 fishcat/
 ├─ desktop/       Tauri 桌面应用源码
 ├─ website/       网页落地页、中文运营看板、素材和 Windows 下载文件
-├─ marketing/     营销方案、小红书素材、埋点与回传说明
+
 ├─ scripts/       看板数据生成与开发辅助脚本
 ├─ qa/            桌面应用交互测试、落地页审计与视觉证据
 ├─ archive/       历史版本、重复构建和开发补丁
@@ -31,8 +31,9 @@ fishcat/
 | 中文运营看板 | [`website/dashboard/index.html`](website/dashboard/index.html) |
 | FishCat 发布记录 | [RELEASE.md](RELEASE.md) |
 | Windows 下载 | [GitHub Releases](https://github.com/yanmingzhang2000/fishcat/releases) |
-| 落地页与小红书营销方案 | [marketing/落地页改造与小红书营销.md](marketing/落地页改造与小红书营销.md) |
-| P0 埋点、漏斗与回传说明 | [marketing/analytics.md](marketing/analytics.md) |
+| 宣发资料总目录 | 已迁移至 [Fx-Matrix 仓库](https://github.com/yanmingzhang2000/Fx-Matrix)（marketing/README.md） |
+| 落地页与小红书营销方案 | [https://github.com/yanmingzhang2000/Fx-Matrix/blob/main/marketing/docs/落地页改造与小红书营销.md](https://github.com/yanmingzhang2000/Fx-Matrix/blob/main/marketing/docs/落地页改造与小红书营销.md) |
+| P0 埋点、漏斗与回传说明 | [https://github.com/yanmingzhang2000/Fx-Matrix/blob/main/marketing/docs/analytics.md](https://github.com/yanmingzhang2000/Fx-Matrix/blob/main/marketing/docs/analytics.md) |
 | 桌面交互验收 | [`qa/desktop-app/`](qa/desktop-app/) |
 | 历史归档 | [`archive/`](archive/) |
 

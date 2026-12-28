@@ -144,7 +144,7 @@ cd ..\fishcat-christmas
 给执行窗口的启动提示：
 
 ```text
-请严格按仓库根目录的 CHRISTMAS_HAT_IDLE_EXECUTION.md 执行。
+请严格按docs/CHRISTMAS_HAT_IDLE_EXECUTION.md 执行。
 你独占桌面运行时和打字猫行为，可以修改 desktop/src/main.js、desktop/src/styles.css、desktop/src/typing-cat、prototypes/typing-cat。
 不要修改 prototypes/visual-upgrade、qa/visual-refresh/visual-upgrade、角色 Brief，也不要重画互动猫主体。
 先完成圣诞帽，再做打字猫待机，最后接入 12/23～12/25 节日引导与拆礼物动效；每完成一项都做实际运行验证。

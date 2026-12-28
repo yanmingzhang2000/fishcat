@@ -61,3 +61,6 @@ index.new.html
 
 # History-rewrite backup bundle
 *.bundle
+
+# Local research repos (see CONTRIBUTING.md rule 8)
+.research/
