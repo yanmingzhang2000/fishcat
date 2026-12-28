@@ -626,7 +626,7 @@ animSelect.addEventListener('change', () => {
   auto.enabled = false; autoChk.checked = false;
 });
 
-const BUILD = 7;
+const BUILD = 8;
 document.getElementById('build').textContent = 'build ' + BUILD;
 console.log('[3d-cat-preview] build', BUILD);
 
