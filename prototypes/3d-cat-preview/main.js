@@ -315,11 +315,27 @@ document.getElementById('toon').addEventListener('change', (e) => {
 // ---------- procedural action layer (additive, applied after mixer) ----------
 const tmpEuler = new THREE.Euler();
 const tmpQuat = new THREE.Quaternion();
-function addBoneRot(bone, x, y, z) {
-  if (!bone) return;
+const baseQuats = new Map(); // bone name -> quaternion WITHOUT procedural offset
+// each frame: bones animated by the active clip are freshly written by the mixer
+// (their current value IS the base); non-animated bones keep their snapshot.
+function refreshBaseQuats() {
+  const animated = new Set();
+  if (activeAction) {
+    for (const tr of activeAction.getClip().tracks) animated.add(tr.name.split('.')[0]);
+  }
+  for (const [name, bone] of Object.entries(state.bones)) {
+    if (animated.has(name) || !baseQuats.has(name)) {
+      baseQuats.set(name, bone.quaternion.clone());
+    }
+  }
+}
+function addBoneRot(name, x, y, z) {
+  const bone = state.bones[name];
+  const base = baseQuats.get(name);
+  if (!bone || !base) return;
   tmpEuler.set(x, y, z);
   tmpQuat.setFromEuler(tmpEuler);
-  bone.quaternion.multiply(tmpQuat);
+  bone.quaternion.copy(base).multiply(tmpQuat);
 }
 const procState = {
   nextBlink: 2, blinkT: -1,
@@ -327,8 +343,6 @@ const procState = {
   nextHeadTilt: 7, headTiltT: -1, headTiltDir: 1,
 };
 function applyProceduralLayer(dt, t) {
-  const b = state.bones;
-
   // -- blink (morph target): quick close-open --
   if (state.skinMesh) {
     let close = 0;
@@ -356,7 +370,7 @@ function applyProceduralLayer(dt, t) {
     procState.earTwitchT += dt;
     const p = procState.earTwitchT / 0.3;
     const a = Math.sin(Math.min(1, p) * Math.PI) * 0.28 * procState.earSide;
-    addBoneRot(procState.earSide < 0 ? b.earL : b.earR, 0, 0, a);
+    addBoneRot(procState.earSide < 0 ? "earL" : "earR", 0, 0, a);
     if (procState.earTwitchT >= 0.3) {
       procState.earTwitchT = -1;
       procState.nextEarTwitch = t + 3 + Math.random() * 6;
@@ -375,7 +389,7 @@ function applyProceduralLayer(dt, t) {
     // ease in, hold, ease out
     const env = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1;
     tiltZ = 0.3 * procState.headTiltDir * Math.max(0, env);
-    addBoneRot(b.head, 0, 0, 0.3 * procState.headTiltDir * Math.max(0, env));
+    addBoneRot("head", 0, 0, 0.3 * procState.headTiltDir * Math.max(0, env));
     if (procState.headTiltT >= 1.6) {
       procState.headTiltT = -1;
       procState.nextHeadTilt = t + 6 + Math.random() * 9;
@@ -384,8 +398,8 @@ function applyProceduralLayer(dt, t) {
 
   // -- look follow: additive on head/neck (works on top of any clip) --
   const look = lookStrength;
-  addBoneRot(b.neck, -pointer.y * 0.12 * look, pointer.x * 0.18 * look, 0);
-  addBoneRot(b.head, -pointer.y * 0.22 * look, pointer.x * 0.3 * look, tiltZ ? 0 : 0);
+  addBoneRot("neck", -pointer.y * 0.12 * look, pointer.x * 0.18 * look, 0);
+  addBoneRot("head", -pointer.y * 0.22 * look, pointer.x * 0.3 * look, 0);
 
   // -- tail wag: phase-offset sine along the chain --
   const clipName = activeAction ? activeAction.getClip().name : '';
@@ -393,23 +407,23 @@ function applyProceduralLayer(dt, t) {
   const wagAmp = locomotion ? 0.05 : 0.16 + reaction * 0.3;
   const wagSpeed = locomotion ? 6 : 2.4 + reaction * 7;
   for (let i = 1; i <= 6; i++) {
-    const bone = b['tail' + i];
+    const bone = state.bones["tail" + i];
     if (!bone) continue;
     const phase = (i - 1) * 0.55;
-    addBoneRot(bone, 0, Math.sin(t * wagSpeed + phase) * wagAmp * (0.6 + i * 0.08), 0);
+    addBoneRot("tail" + i, 0, Math.sin(t * wagSpeed + phase) * wagAmp * (0.6 + i * 0.08), 0);
   }
 
   // -- ears back when startled --
   const startle = Math.sin(reaction * Math.PI);
   if (startle > 0.01) {
-    addBoneRot(b.earL, -startle * 0.3, 0, startle * 0.2);
-    addBoneRot(b.earR, -startle * 0.3, 0, -startle * 0.2);
+    addBoneRot("earL", -startle * 0.3, 0, startle * 0.2);
+    addBoneRot("earR", -startle * 0.3, 0, -startle * 0.2);
   }
 
   // -- breathing: subtle chest scale --
-  if (b.chest_skin) {
+  if (state.bones.chest_skin) {
     const s = 1 + Math.sin(t * breathRate) * 0.012;
-    b.chest_skin.scale.setScalar(s);
+    state.bones.chest_skin.scale.setScalar(s);
   }
 }
 
@@ -520,6 +534,7 @@ function animate() {
   if (state.current) {
     // animation mixer
     if (state.mixer) state.mixer.update(dt);
+    refreshBaseQuats();
     if (auto.enabled) updateAutonomy(dt, t);
     applyProceduralLayer(dt, t);
     // look: rotate head bone (if not animated) or gently turn whole body
