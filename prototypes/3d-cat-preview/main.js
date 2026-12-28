@@ -580,6 +580,36 @@ animSelect.addEventListener('change', () => {
   auto.enabled = false; autoChk.checked = false;
 });
 
+const BUILD = 7;
+document.getElementById('build').textContent = 'build ' + BUILD;
+console.log('[3d-cat-preview] build', BUILD);
+
+// debug hook: head yaw/pitch relative to body (degrees)
+window.__headDebug = function () {
+  const head = state.bones.head;
+  if (!head || !state.current) return { clip: null };
+  const hq = new THREE.Quaternion(), bq = new THREE.Quaternion(), rel = new THREE.Quaternion(),
+        twist = new THREE.Quaternion(), swing = new THREE.Quaternion();
+  head.getWorldQuaternion(hq);
+  state.current.getWorldQuaternion(bq);
+  rel.copy(bq).invert().multiply(hq);
+  const d = rel.y; // twist axis = body up
+  twist.set(0, d, 0, rel.w);
+  if (twist.lengthSq() > 1e-8) {
+    twist.normalize();
+    swing.copy(rel).multiply(twist.clone().invert());
+    const yaw = 2 * Math.acos(THREE.MathUtils.clamp(twist.w, -1, 1)) * (twist.y < 0 ? -1 : 1);
+    const e = new THREE.Euler().setFromQuaternion(swing, 'YXZ');
+    return {
+      clip: activeAction ? activeAction.getClip().name : null,
+      yawDeg: THREE.MathUtils.radToDeg(yaw).toFixed(0),
+      pitchDeg: THREE.MathUtils.radToDeg(e.x).toFixed(0),
+      rollDeg: THREE.MathUtils.radToDeg(e.z).toFixed(0),
+    };
+  }
+  return { clip: activeAction ? activeAction.getClip().name : null };
+};
+
 // ---------- animation loop ----------
 const clock = new THREE.Clock();
 let nextBlink = 1.5, blinkT = -1;
