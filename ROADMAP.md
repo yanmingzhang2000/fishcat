@@ -420,6 +420,12 @@ Lv12 与 12 项内容是最终方向，不是 P5-lite 的交付范围。
        - 视频：知识短片 [vibe-knowledge-film](https://github.com/HeyChengC/vibe-knowledge-film)（约 2.2k）、[whiteboard-teacher-video](https://github.com/liangdabiao/whiteboard-teacher-video)（约 671）、[vibe-knowledge-video](https://github.com/xiazhuo123456789/vibe-knowledge-video)（约 301）是讲解动画，不是实拍桌面。带货复刻只出提示词的是 [ecom-video-seedance-prompt](https://github.com/liangdabiao/ecom-video-seedance-prompt)（约 155）。抖音拆解 [huashu-douyin-kit](https://github.com/alchaincyf/huashu-douyin-kit)（约 181）。
        - 发布先不接：会登录账号去发的 [XiaohongshuSkills](https://github.com/white0dew/XiaohongshuSkills)（约 3.7k）、公众号排版草稿 [md2wechat-skill](https://github.com/geekjourneyx/md2wechat-skill)（约 3.9k）。[wechatDownload](https://github.com/qiye45/wechatDownload)（约 10.4k）只是下载文章，不是生成。
        - 卖光标先用图文这组做桌面截图和笔记。换光标的 15 秒视频不对上知识短片那组。
+     - 剪映 skill 和 MCP（2026-12-29，星数为当时页面数字；只读了 jianying-editor-skill 和 capcut-mate 的说明）：
+       - 直接剪：[jianying-editor-skill](https://github.com/isYangs/jianying-editor-skill)（736，仓库内有 SKILL.md；素材、配音、字幕、特效、导出 MP4；自动导出要求剪映专业版 5.9 或更低）。延续版 [harveyzhang/jianying-editor-skill](https://github.com/harveyzhang/jianying-editor-skill)（约 208）、[guoluhua38-max/jianying-editor-skill](https://github.com/guoluhua38-max/jianying-editor-skill)（约 70）。
+       - 草稿 API：[capcut-mate](https://github.com/Hommy-master/capcut-mate)（约 2.4k，HTTP API，不是 skill）配 [capcut-mate-skill](https://github.com/Hommy-master/capcut-mate-skill)（约 72）和 [capcut-mate-mcp](https://github.com/Hommy-master/capcut-mate-mcp)（约 16，2025-08 后无更新说明）。先出草稿再在剪映里收尾，版本风险比直接导出小。
+       - 选题到草稿：[story-studio](https://github.com/konlu/story-studio)（约 1.9k）、解说成片 [video-recap-skills](https://github.com/zenstory-ai/video-recap-skills)（约 738）、带货反推 [daihuo-fanpai](https://github.com/wangcanyu/daihuo-fanpai)（约 149）。[manju-laoli-skill](https://github.com/lixiaoxiao9888-create/manju-laoli-skill)（约 4.2k）是 AI 短剧，剪映只是字幕出口。
+       - 「剪映 MCP」搜索只有 31 个仓库。除 capcut-mate-mcp 外：[capcut-mcp](https://github.com/fancyboi999/capcut-mcp)（约 96，已归档）、[jianying-mcp](https://github.com/jedliuai/jianying-mcp)（约 8，Windows 本地）、[jianying-local-mcp](https://github.com/Capricornus-joe/jianying-local-mcp)（约 25，只写 Mac）、[cutcli-cookbook](https://github.com/xuliang2024/cutcli-cookbook)（约 189，草稿 CLI 食谱）。
+       - 15 秒换光标视频只看直接剪和草稿 API 这两组。短剧和带货那两套不用。
      - 不做光标合集，不做用户上传市场，不搬免费站的 IP 款。通用猫爪免费站已经很多，卖的是成套画风和「这一套是我的」，不是再转一份免费文件。
 
 ---
@@ -479,3 +485,4 @@ Lv12 与 12 项内容是最终方向，不是 P5-lite 的交付范围。
 | 2026-12-29 | 定制光标补上实现方案：AI 出图后去底、缩到 32/48、补齐各角色形状、标热点、打包；流水线跑通前不接任意对象 |
 | 2026-12-29 | 补记：GitHub 没有「一张图做成一套 Windows 光标」的 Agent Skill；仅 win2xcur 可做格式转换，其余是成品主题 |
 | 2026-12-29 | 想法池补上卖光标可用的自媒体 skill：图文、选题爆文、视频、发布。发布类先不接，视频类知识短片不对路 |
+| 2026-12-29 | 想法池补上剪映 skill 与 MCP：直接剪、草稿 API、选题到草稿、小型 MCP。15 秒换光标视频只看前两组 |
