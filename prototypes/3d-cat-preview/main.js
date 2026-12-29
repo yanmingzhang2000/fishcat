@@ -214,6 +214,7 @@ function showModelRoot(root, animations, { toon = false, rest: restIn = null } =
   if (animations && animations.length) {
     state.clips = animations;
     state.mixer = new THREE.AnimationMixer(root);
+    sanitizeClips(animations);
     playClip(pickIdle(animations));
     fillAnimSelect(animations);
   } else {
@@ -222,6 +223,23 @@ function showModelRoot(root, animations, { toon = false, rest: restIn = null } =
   fitCamera(root);
 }
 
+function sanitizeClips(animations) {
+  // adjacent quaternion keyframes with opposite signs make the mixer lerp the
+  // long way around; flip them so every step takes the short arc
+  const q = new THREE.Quaternion(), p = new THREE.Quaternion();
+  for (const clip of animations) {
+    for (const track of clip.tracks) {
+      if (!track.name.endsWith('.quaternion')) continue;
+      const v = track.values;
+      p.fromArray(v, 0);
+      for (let i = 4; i < v.length; i += 4) {
+        q.fromArray(v, i);
+        if (p.dot(q) < 0) { v[i] = -v[i]; v[i + 1] = -v[i + 1]; v[i + 2] = -v[i + 2]; v[i + 3] = -v[i + 3]; q.fromArray(v, i); }
+        p.copy(q);
+      }
+    }
+  }
+}
 function pickIdle(clips) {
   return clips.find(c => /idle|stand/i.test(c.name)) || clips[0];
 }
@@ -280,6 +298,8 @@ function setActive(btn) { btns.forEach(b => b.classList.toggle('active', b === b
 btnProc.addEventListener('click', () => { setActive(btnProc); showProcedural(); });
 btnTabby.addEventListener('click', () => { setActive(btnTabby); showBuiltIn('models/tabby-cat.glb', { toon: true }); });
 btnReal.addEventListener('click', () => { setActive(btnReal); showBuiltIn('models/ragdoll-cat.glb', { toon: false }); });
+const btnLight = document.getElementById('btn-light');
+btnLight.addEventListener('click', () => { setActive(btnLight); showBuiltIn('models/ragdoll-cat-light.glb', { toon: false }); });
 const btnTest = document.getElementById('btn-test');
 if (new URLSearchParams(location.search).has('test')) btnTest.style.display = '';
 if (btnTest) btnTest.addEventListener('click', () => { setActive(btnTest); showBuiltIn('models/test-cat.glb', { toon: false }); });
@@ -293,19 +313,62 @@ document.body.addEventListener('drop', (e) => {
   const f = e.dataTransfer.files && e.dataTransfer.files[0];
   if (!f || !/\.glb$/i.test(f.name)) return;
   const url = URL.createObjectURL(f);
-  loader.load(url, (g) => { setActive(null); const rest = collectRig(g.scene); showModelRoot(g.scene, g.animations || [], { toon: useToon, rest }); });
+  loader.load(url, (g) => { setActive(null); sanitizeClips(g.animations || []); const rest = collectRig(g.scene); showModelRoot(g.scene, g.animations || [], { toon: useToon, rest }); });
 });
 
 // ---------- interaction state ----------
 const pointer = new THREE.Vector2(0, 0);
-let lastPointerMove = -999;
+const raycaster = new THREE.Raycaster();
+let reaction = 0;
+
+// event-driven gaze: the head holds still and only turns on a stimulus
+const gaze = { yaw: 0, pitch: 0, holdUntil: 0, nextIdleLook: 6 };
+const GAZE_YAW_MAX = THREE.MathUtils.degToRad(40);
+const GAZE_PITCH_MAX = THREE.MathUtils.degToRad(25);
+let prevPointerX = null;
+let gazeCooldownUntil = 0;
+
+function clampGaze(yaw, pitch) {
+  const s = Math.max(0.15, lookStrength);
+  return {
+    yaw: THREE.MathUtils.clamp(yaw, -GAZE_YAW_MAX * s, GAZE_YAW_MAX * s),
+    pitch: THREE.MathUtils.clamp(pitch, -GAZE_PITCH_MAX * s, GAZE_PITCH_MAX * s),
+  };
+}
+// a glance: turn toward a point and hold, then drift home
+function lookAt(yaw, pitch, hold) {
+  const g = clampGaze(yaw, pitch);
+  gaze.yaw = g.yaw; gaze.pitch = g.pitch;
+  gaze.holdUntil = clock.elapsedTime + hold;
+}
 window.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -((e.clientY / window.innerHeight) * 2 - 1);
-  lastPointerMove = clock.elapsedTime;
+  const t = clock.elapsedTime;
+  // only a big, fast sweep earns a look; hovering and small moves are ignored
+  if (prevPointerX !== null && t >= gazeCooldownUntil && Math.abs(pointer.x - prevPointerX) > 0.55) {
+    lookAt(pointer.x * 0.5, -pointer.y * 0.25, 0.7 + Math.random() * 1.1);
+    gazeCooldownUntil = t + 2.5 + Math.random() * 1.5;
+  }
+  prevPointerX = pointer.x;
 });
-let reaction = 0;
-window.addEventListener('pointerdown', () => { reaction = 1; });
+window.addEventListener('pointerdown', (e) => {
+  reaction = 1;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -((e.clientY / window.innerHeight) * 2 - 1);
+  let side = Math.sign(pointer.x) || 1;
+  // side relative to the cat, not the screen: raycast the click onto the model
+  if (state.current) {
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(state.current, true);
+    if (hits.length) {
+      const local = state.current.worldToLocal(hits[0].point.clone());
+      if (Math.abs(local.x) > 0.02) side = Math.sign(local.x);
+    }
+  }
+  lookAt(side * (0.3 + Math.abs(pointer.x) * 0.35) * (0.85 + Math.random() * 0.3), -0.05 + Math.random() * 0.1, 1.6 + Math.random() * 1.4);
+  gazeCooldownUntil = clock.elapsedTime + 1.2;
+});
 
 // panel controls
 let lookStrength = 0.6, breathRate = 1.4, useToon = true;
@@ -351,15 +414,21 @@ function addBoneRot(name, x, y, z) {
   const bone = state.bones[name];
   const base = baseQuats.get(name);
   if (!bone || !base) return;
-  tmpEuler.set(x, y, z);
+  tmpEuler.set(x, y, z, 'YXZ');
   tmpQuat.setFromEuler(tmpEuler);
   bone.quaternion.copy(base).multiply(tmpQuat);
 }
-const lookCur = { x: 0, y: 0 };
+const gazeCur = { yaw: 0, pitch: 0 };
+// ease toward the target: fast at first, slowing as it arrives, with a little
+// unevenness so repeated turns never share the same rhythm
+function stepGaze(dt, wantYaw, wantPitch) {
+  const k = 1 - Math.exp(-dt * (2.4 + Math.random() * 1.2));
+  gazeCur.yaw += (wantYaw - gazeCur.yaw) * k;
+  gazeCur.pitch += (wantPitch - gazeCur.pitch) * k;
+}
 const procState = {
   nextBlink: 2, blinkT: -1,
   nextEarTwitch: 4, earTwitchT: -1, earSide: 1,
-  nextHeadTilt: 7, headTiltT: -1, headTiltDir: 1,
 };
 // ---- joint cone clamps: neck is a stalk, not a ball joint ----
 const restQuats = new Map(); // bone name -> bind-pose local quaternion
@@ -459,33 +528,25 @@ function applyProceduralLayer(dt, t) {
     }
   }
 
-  // -- head tilt (歪头): hold briefly --
-  let tiltZ = 0;
-  if (procState.headTiltT < 0 && t >= procState.nextHeadTilt) {
-    procState.headTiltT = 0;
-    procState.headTiltDir = Math.random() < 0.5 ? -1 : 1;
+  // -- gaze: event-driven, moves along the shortest arc, holds, then returns home --
+  if (attn.look <= 0) { gaze.holdUntil = 0; }
+  if (t >= gaze.holdUntil && (gaze.yaw !== 0 || gaze.pitch !== 0)) {
+    gaze.yaw = 0; gaze.pitch = 0;
   }
-  if (procState.headTiltT >= 0) {
-    procState.headTiltT += dt;
-    const p = procState.headTiltT / 1.6;
-    // ease in, hold, ease out
-    const env = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1;
-    tiltZ = 0.3 * procState.headTiltDir * Math.max(0, env) * attn.micro;
-    if (procState.headTiltT >= 1.6) {
-      procState.headTiltT = -1;
-      procState.nextHeadTilt = t + 6 + Math.random() * 9;
-    }
+  if (attn.look > 0.5 && t >= gaze.nextIdleLook && t >= gaze.holdUntil) {
+    const yaw = (Math.random() < 0.5 ? -1 : 1) * (0.18 + Math.random() * 0.34);
+    const pitch = (Math.random() - 0.5) * 0.16;
+    lookAt(yaw, pitch, 0.8 + Math.random() * 1.6);
+    gaze.nextIdleLook = t + 9 + Math.random() * 13;
+  } else if (t >= gaze.nextIdleLook) {
+    gaze.nextIdleLook = t + 9 + Math.random() * 13;
   }
-
-  // -- look follow: smoothed, returns to neutral 2.5s after the mouse stops --
-  const mouseIdle = t - lastPointerMove > 2.5;
-  const lookTargetX = mouseIdle ? 0 : pointer.x;
-  const lookTargetY = mouseIdle ? 0 : pointer.y;
-  lookCur.x += (lookTargetX - lookCur.x) * Math.min(1, dt * 5);
-  lookCur.y += (lookTargetY - lookCur.y) * Math.min(1, dt * 5);
-  const look = lookStrength * attn.look;
-  addBoneRot("neck", -lookCur.y * 0.1 * look, lookCur.x * 0.14 * look, 0);
-  addBoneRot("head", -lookCur.y * 0.2 * look, lookCur.x * 0.26 * look, tiltZ);
+  const gazeScale = attn.look;
+  const wantYaw = gaze.yaw * gazeScale;
+  const wantPitch = gaze.pitch * gazeScale;
+  stepGaze(dt, wantYaw, wantPitch);
+  addBoneRot("neck", gazeCur.pitch * 0.34, gazeCur.yaw * 0.34, 0);
+  addBoneRot("head", gazeCur.pitch * 0.66, gazeCur.yaw * 0.66, 0);
 
   // -- tail wag: phase-offset sine along the chain --
   const tailClip = activeAction ? activeAction.getClip().name : '';
@@ -626,7 +687,24 @@ animSelect.addEventListener('change', () => {
   auto.enabled = false; autoChk.checked = false;
 });
 
-const BUILD = 8;
+// QA helper: ?model=ragdoll|light|tabby&anim=sit pins model+pose for screenshots
+const qaParams = new URLSearchParams(location.search);
+const qaModel = qaParams.get('model');
+if (qaModel === 'ragdoll') btnReal.click();
+else if (qaModel === 'light') btnLight.click();
+else if (qaModel === 'tabby') btnTabby.click();
+const qaAnim = qaParams.get('anim');
+if (qaAnim) {
+  const iv = setInterval(() => {
+    const opt = Array.from(animSelect.options).find(o => o.textContent.trim().toLowerCase() === qaAnim.toLowerCase());
+    if (!opt) return;
+    clearInterval(iv);
+    animSelect.value = opt.value;
+    animSelect.dispatchEvent(new Event('change'));
+  }, 200);
+}
+
+const BUILD = 14;
 document.getElementById('build').textContent = 'build ' + BUILD;
 console.log('[3d-cat-preview] build', BUILD);
 
@@ -672,13 +750,8 @@ function animate() {
     refreshBaseQuats(t);
     if (auto.enabled) updateAutonomy(dt, t);
     applyProceduralLayer(dt, t);
-    // look: rotate head bone (if not animated) or gently turn whole body
-    if (state.headBone && !state.mixer) {
-      const targetY = pointer.x * 0.55 * lookStrength;
-      const targetX = -pointer.y * 0.3 * lookStrength;
-      state.headBone.rotation.y += (targetY - state.headBone.rotation.y) * Math.min(1, dt * 8);
-      state.headBone.rotation.x += (targetX - state.headBone.rotation.x) * Math.min(1, dt * 8);
-    } else if (!state.mixer) {
+    // gaze is handled by the procedural layer; only models without a mixer fall back to direct tracking
+    if (!state.mixer) {
       const targetRot = pointer.x * 0.22 * lookStrength;
       state.current.rotation.y += (targetRot - state.current.rotation.y) * Math.min(1, dt * 5);
     }
@@ -691,10 +764,9 @@ function animate() {
     if (catParts.body) catParts.body.scale.y = 0.95 + breath;
 
     const headObj = catParts.head;
-    const targetY = pointer.x * 0.55 * lookStrength;
-    const targetX = -pointer.y * 0.3 * lookStrength;
-    headObj.rotation.y += (targetY - headObj.rotation.y) * Math.min(1, dt * 8);
-    headObj.rotation.x += (targetX - headObj.rotation.x) * Math.min(1, dt * 8);
+    stepGaze(dt, gaze.yaw, gaze.pitch);
+    headObj.rotation.y = gazeCur.yaw;
+    headObj.rotation.x = gazeCur.pitch;
 
     if (blinkT < 0 && t >= nextBlink) blinkT = 0;
     if (blinkT >= 0) {

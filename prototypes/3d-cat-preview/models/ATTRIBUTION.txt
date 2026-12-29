@@ -4,3 +4,6 @@
 注意：最初身形由腾讯混元 3D 2.0 生成（AI 生成内容），外形/五官/花纹/绒毛/骨骼/动作由该项目脚本重做；
 不可用生成结果训练其他 AI 模型；欧盟/英国/韩国正式商用前需核对腾讯混元许可原文。
 models/test-cat.glb 不提交（来源仓库无授权声明，仅限本地观感对比，禁止商用/分发）
+models/ragdoll-cat-light.glb：同一作者的轻量版（无绒毛，11 MB，骨骼与 10 个动作未压缩），
+来源 https://github.com/lin-pycom/ragdoll-pet/releases/download/v1.1.0/ragdoll-cat-light.glb ，
+SHA-256 911e7a20f8d22657402fd4e38f91d3fc5242ed20f99b04be21dfc9ecb508c52e，署名要求同上。
