@@ -414,6 +414,12 @@ Lv12 与 12 项内容是最终方向，不是 P5-lite 的交付范围。
      - 再定制：不是光标编辑器，也不是猫的衍生。用户不标热点、不配角色。她指定一个对象（线条小狗、一个人，或其他角色，不必和猫有关），我们用 AI 出图，做成一套能直接安装的光标。她不参与制作。
      - 实现先做成一条流水线，再接任意对象。交付物是一套小图加每张图的热点坐标，打包成 `.cur`/`.ani`，没有别的程序功能。出图之后还要：缩到 32 或 48 像素仍认得出来；箭头、手型、文字、忙碌、十字是同一个角色的不同形状，不是一张图裁切；去底干净；热点落在尖端。自己从「一张参考图」跑到「可安装的包」能稳定在十几分钟、且认得出角色，才开放任意对象。跑不通就只卖现成套装，或只卖固定角色的配色。
      - GitHub 上没有现成的 Agent Skill 做这件事（2026-12-29 查过仓库名和 `cursor-theme` 话题）。能用的是格式转换 [win2xcur](https://github.com/quantum5/win2xcur)（`.cur`/`.ani` 与 Xcursor 互转）。[naiwa-cursors](https://github.com/WUCEYWE/naiwa-cursors)、[rohzzn/cursors](https://github.com/rohzzn/cursors) 以及 Capitaine、Blue Archive 都是成品主题或换指针工具，不生成新角色。出图、去底、认角色、标热点要自己写成步骤。
+     - 卖光标时用得上的自媒体 skill（2026-12-29，只按仓库名和描述归类，未读 SKILL.md；星数为当时页面数字）：
+       - 图文：小红书轮播和公众号封面 [guizang-social-card-skill](https://github.com/op7418/guizang-social-card-skill)（约 8.7k）；逐页视觉方案 [xhs-visual-director-skill](https://github.com/ziguishian/xhs-visual-director-skill)（约 1.7k）；封面提示词 [gbro-cover-design](https://github.com/pyang5166/gbro-cover-design)（约 1.1k）；笔记加图 [xhs-writer-skill](https://github.com/JuneYaooo/xhs-writer-skill)（约 246）；写笔记、生图、发布串起来的 [Auto-Redbook-Skills](https://github.com/comeonzhj/Auto-Redbook-Skills)（约 2.6k）。[huashu-design](https://github.com/alchaincyf/huashu-design)（约 33k）太大，不单是爆文。
+       - 选题和爆文：[viral-topic-distill](https://github.com/lonely-dance-lab/viral-topic-distill)（约 831，多平台爆款和复刻）；[bigpeng-hot-gzh](https://github.com/BigPengSays/bigpeng-hot-gzh)（约 300，只覆盖 AI 公众号）；[xiaohongshu-ops-skill](https://github.com/Xiangyu-CAS/xiaohongshu-ops-skill)（约 2.7k）；[xiaohongshu-ai-workbench](https://github.com/mengke-wang/xiaohongshu-ai-workbench)（约 669）；[self-media-content-workflow](https://github.com/yanhua1010/self-media-content-workflow)（约 800）；合集 [awesome-social-media-skills](https://github.com/UnderleveledBuilder/awesome-social-media-skills)（约 495）。
+       - 视频：知识短片 [vibe-knowledge-film](https://github.com/HeyChengC/vibe-knowledge-film)（约 2.2k）、[whiteboard-teacher-video](https://github.com/liangdabiao/whiteboard-teacher-video)（约 671）、[vibe-knowledge-video](https://github.com/xiazhuo123456789/vibe-knowledge-video)（约 301）是讲解动画，不是实拍桌面。带货复刻只出提示词的是 [ecom-video-seedance-prompt](https://github.com/liangdabiao/ecom-video-seedance-prompt)（约 155）。抖音拆解 [huashu-douyin-kit](https://github.com/alchaincyf/huashu-douyin-kit)（约 181）。
+       - 发布先不接：会登录账号去发的 [XiaohongshuSkills](https://github.com/white0dew/XiaohongshuSkills)（约 3.7k）、公众号排版草稿 [md2wechat-skill](https://github.com/geekjourneyx/md2wechat-skill)（约 3.9k）。[wechatDownload](https://github.com/qiye45/wechatDownload)（约 10.4k）只是下载文章，不是生成。
+       - 卖光标先用图文这组做桌面截图和笔记。换光标的 15 秒视频不对上知识短片那组。
      - 不做光标合集，不做用户上传市场，不搬免费站的 IP 款。通用猫爪免费站已经很多，卖的是成套画风和「这一套是我的」，不是再转一份免费文件。
 
 ---
@@ -472,3 +478,4 @@ Lv12 与 12 项内容是最终方向，不是 P5-lite 的交付范围。
 | 2026-12-29 | 定制光标的对象不限于猫：用户指定一个东西（线条小狗、一个人或其他角色），我们做成一套能安装的光标 |
 | 2026-12-29 | 定制光标补上实现方案：AI 出图后去底、缩到 32/48、补齐各角色形状、标热点、打包；流水线跑通前不接任意对象 |
 | 2026-12-29 | 补记：GitHub 没有「一张图做成一套 Windows 光标」的 Agent Skill；仅 win2xcur 可做格式转换，其余是成品主题 |
+| 2026-12-29 | 想法池补上卖光标可用的自媒体 skill：图文、选题爆文、视频、发布。发布类先不接，视频类知识短片不对路 |
